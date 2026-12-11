@@ -12,13 +12,17 @@ uv_run := "uv --directory server run --locked"
 # to use the version pinned in desktop/rust-toolchain.toml. They point cargo at the crate's manifest.
 desktop_manifest := "--manifest-path src-tauri/Cargo.toml"
 
+# uvx runs pre-commit at this version without a global install. The hooks are pinned in
+# .pre-commit-config.yaml.
+pre_commit := "uvx pre-commit@4.7.0"
+
 # List the recipes
 default:
     @just --list --unsorted
 
-# Install the server, web and desktop dependencies from their lockfiles
+# Install the server, web and desktop dependencies from their lockfiles, then the git hooks
 [parallel]
-setup: server-setup web-setup desktop-setup
+setup: server-setup web-setup desktop-setup && hooks-install
 
 # Lint and check formatting of the server, web and desktop without changing files
 [parallel]
@@ -36,8 +40,8 @@ typecheck: server-typecheck web-typecheck
 [parallel]
 test: server-test web-test desktop-test
 
-# Run lint, then typecheck, then test, for the server, web and desktop
-check: lint typecheck test
+# Run lint, then typecheck, then test, for the server, web and desktop, then the hook tests
+check: lint typecheck test hooks-test
 
 # Build the server packages, the web bundle and the desktop app
 [parallel]
@@ -45,6 +49,18 @@ build: server-build web-build desktop-build
 
 # Start the web dev server
 dev: web-dev
+
+# Install the pre-commit and commit-msg git hooks
+hooks-install:
+    {{ pre_commit }} install
+
+# Run every pre-commit hook on every file
+hooks-run:
+    {{ pre_commit }} run --all-files --show-diff-on-failure
+
+# Run the tests for the commit-msg checker
+hooks-test:
+    scripts/hooks/test-check-commit-msg.sh
 
 # Install the server and its dev tools from uv.lock
 server-setup:

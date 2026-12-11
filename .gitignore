@@ -45,6 +45,9 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 
+# Personal settings. The shared .claude/settings.json is tracked.
+.claude/settings.local.json
+
 # Always tracked: these rules come last so nothing above can ignore them
 !uv.lock
 !pnpm-lock.yaml

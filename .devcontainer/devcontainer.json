@@ -1,0 +1,109 @@
+// A development environment with everything `just setup` and `just check` need.
+// It has no GUI forwarding: the desktop app builds and its tests run here, but its window only
+// opens on your own machine. See "Development setup" in CONTRIBUTING.md.
+{
+  "name": "Gatehouse",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "features": {
+    // Ubuntu 24.04 ships Python 3.12, the version in server/.python-version.
+    "ghcr.io/devcontainers/features/python:1.8.2": {
+      "version": "os-provided",
+      "installTools": false
+    },
+    "ghcr.io/devcontainers-extra/features/uv:1.0.2": {
+      "version": "0.13.14"
+    },
+    // The Node.js major in web/.node-version. Corepack provides the pnpm pinned in web/package.json.
+    // The Node.js Feature always installs Yarn. From apt, Yarn goes to /usr/bin; from npm, it
+    // takes the bin/yarn path that the Corepack package also installs, and Corepack fails.
+    "ghcr.io/devcontainers/features/node:2.1.2": {
+      "version": "26",
+      "pnpmVersion": "none",
+      "installYarnUsingApt": true
+    },
+    "ghcr.io/devcontainers-extra/features/corepack:1.0.2": {
+      "version": "0.37.0"
+    },
+    // rustup installs this toolchain as the default. Keep it equal to the channel in
+    // desktop/rust-toolchain.toml, which rustup uses in desktop/, so it is downloaded only once.
+    "ghcr.io/devcontainers/features/rust:1.6.1": {
+      "version": "1.100.1",
+      "profile": "minimal",
+      "components": "rustfmt,clippy,rust-analyzer,rust-src"
+    }
+  },
+  "containerEnv": {
+    "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0",
+    "UV_LINK_MODE": "copy",
+    // web/node_modules is on its own volume, so pnpm would otherwise put its store in the
+    // workspace root. vscode is the base image's user.
+    "pnpm_config_store_dir": "/home/vscode/.local/share/pnpm/store"
+  },
+  // Volumes keep the container's virtual environment, node_modules and Rust build output apart
+  // from the ones on your machine, which the bind-mounted workspace would otherwise share.
+  "mounts": [
+    {
+      "type": "volume",
+      "source": "gatehouse-${devcontainerId}-venv",
+      "target": "${containerWorkspaceFolder}/server/.venv"
+    },
+    {
+      "type": "volume",
+      "source": "gatehouse-${devcontainerId}-node-modules",
+      "target": "${containerWorkspaceFolder}/web/node_modules"
+    },
+    {
+      "type": "volume",
+      "source": "gatehouse-${devcontainerId}-target",
+      "target": "${containerWorkspaceFolder}/desktop/src-tauri/target"
+    }
+  ],
+  // New volumes belong to root. Give them to the container user, then put pnpm on the PATH.
+  "onCreateCommand": "sudo chown \"$(id -u):$(id -g)\" server/.venv web/node_modules desktop/src-tauri/target && corepack enable pnpm",
+  "postCreateCommand": "just setup",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "charliermarsh.ruff",
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "biomejs.biome",
+        "rust-lang.rust-analyzer",
+        "tauri-apps.tauri-vscode",
+        "editorconfig.editorconfig",
+        "tamasfe.even-better-toml",
+        "nefrob.vscode-just-syntax"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "server/.venv/bin/python",
+        "rust-analyzer.linkedProjects": ["desktop/src-tauri/Cargo.toml"],
+        "[python]": {
+          "editor.defaultFormatter": "charliermarsh.ruff"
+        },
+        "[javascript]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[javascriptreact]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[typescript]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[typescriptreact]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[json]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[jsonc]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        },
+        "[css]": {
+          "editor.defaultFormatter": "biomejs.biome"
+        }
+      }
+    }
+  }
+}

@@ -42,20 +42,23 @@ just setup
 just check
 ```
 
-`just setup` installs the server, web and desktop dependencies. `just check` runs the same checks a pull request must pass.
+`just setup` installs the server, web and desktop dependencies and the git hooks. `just check` runs the same checks a pull request must pass.
 
 Every task is a `just` recipe. Run `just` on its own to list them. Each recipe runs from the repository root. The `server-*` recipes work on the Python project in `server/`, the `web-*` recipes work on the web UI in `web/`, the `desktop-*` recipes work on the Tauri app in `desktop/`, and the aggregate recipes run them together. The parts of an aggregate recipe run in parallel.
 
 | Recipe | What it does |
 | --- | --- |
-| `just setup` | Runs `server-setup`, `web-setup` and `desktop-setup`. |
+| `just setup` | Runs `server-setup`, `web-setup` and `desktop-setup`, then `hooks-install`. |
 | `just lint` | Runs `server-lint`, `web-lint` and `desktop-lint`. It changes no files. |
 | `just fmt` | Runs `server-fmt`, `web-fmt` and `desktop-fmt`. |
 | `just typecheck` | Runs `server-typecheck` and `web-typecheck`. |
 | `just test` | Runs `server-test`, `web-test` and `desktop-test`. |
-| `just check` | Runs `lint`, then `typecheck`, then `test`. |
+| `just check` | Runs `lint`, then `typecheck`, then `test`, then `hooks-test`. |
 | `just build` | Runs `server-build`, `web-build` and `desktop-build`. |
 | `just dev` | Starts the web dev server with `web-dev`. |
+| `just hooks-install` | Installs the `pre-commit` and `commit-msg` git hooks with `pre-commit install`. |
+| `just hooks-run` | Runs every pre-commit hook on every file. |
+| `just hooks-test` | Runs the tests for the commit message checker in `scripts/hooks/`. |
 | `just server-setup` | Installs the server and its dev tools from `server/uv.lock` with `uv sync --locked`. |
 | `just server-lint` | Runs `ruff check` and `ruff format --check`. It changes no files. |
 | `just server-fmt` | Applies Ruff's lint fixes, then formats the code with `ruff format`. |
@@ -77,6 +80,31 @@ Every task is a `just` recipe. Run `just` on its own to list them. Each recipe r
 | `just desktop-run` | Builds the app in debug mode and opens its window. |
 
 The `desktop-*` recipes use plain `cargo`, run in `desktop/` so that rustup finds the pinned toolchain, and point cargo at `desktop/src-tauri/Cargo.toml`.
+
+### Git hooks
+
+The repository uses [pre-commit](https://pre-commit.com/) to run checks when you commit. You don't need to install it: the recipes run it with `uvx`. `just setup` installs the hooks, and `just hooks-install` installs them on their own. The hooks and their versions are pinned in `.pre-commit-config.yaml`.
+
+When you commit, the hooks check the files you staged:
+
+- Every file: merge conflict markers, files over 500 KB, YAML, TOML and JSON syntax, a newline at the end, trailing whitespace, LF line endings, private keys, a shebang on executable files, broken symlinks, and secrets, with gitleaks.
+- `server/`: Ruff applies its lint fixes and formats the code, then Pyright type-checks the project.
+- `web/`: Biome applies its safe fixes and formats the code.
+- `desktop/`: `cargo fmt --check` checks the formatting. Clippy is too slow for a commit hook, so it runs in `just check` and CI.
+
+The `commit-msg` hook then checks the message. It rejects a commit with no `Signed-off-by:` trailer (see [Sign your commits](#sign-your-commits-dco)) and a message with tool attribution (see [AI-assisted contributions](#ai-assisted-contributions)). `just hooks-test` runs its tests.
+
+When a hook changes a file, the commit stops. Check the change, stage it and commit again. To run every hook on every file, run `just hooks-run`.
+
+To skip a hook for one commit, set `SKIP` to its id, for example `SKIP=pyright git commit -s`. CI runs the same checks, so a check you skip must still pass on the pull request.
+
+### Dev container
+
+For a ready-made setup, the repository has a [dev container](https://containers.dev/) in `.devcontainer/`. It has Python 3.12, uv, Node.js 26 with Corepack, Rust through rustup, just, and the system packages Tauri needs. Open the repository in VS Code and choose **Reopen in Container**, or use any other tool that supports dev containers. The container runs `just setup` when it is created, so `just check` works straight away, and VS Code installs the recommended extensions.
+
+The desktop app builds and its tests run in the container, but the container does not forward a display, so its window cannot open there. Run `just desktop-run` on your own machine.
+
+The container keeps its own `server/.venv`, `web/node_modules` and Rust build output in Docker volumes, so it does not change the ones on your machine. The git hooks are shared, because they live in `.git/hooks/`, and they point at the copy of pre-commit that installed them. If you commit both inside and outside the container, run `just hooks-install` again each time you switch.
 
 ## Branches
 
@@ -175,6 +203,7 @@ You are welcome to use AI tools to help write your contribution. The same rules 
 - You are the author. You are responsible for every line you submit, and you must understand it well enough to explain and defend it in review.
 - Your DCO sign-off applies to the whole change, whatever tools you used.
 - Commit messages, pull request titles and pull request descriptions do not name the tools you used. They carry no tool attribution and no co-author trailers for tools.
+- The repository's Claude Code settings in `.claude/settings.json` turn off tool attribution, and the `commit-msg` hook rejects attribution trailers.
 
 ## Reviews and merging
 

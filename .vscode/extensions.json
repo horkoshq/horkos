@@ -1,0 +1,13 @@
+{
+  "recommendations": [
+    "charliermarsh.ruff",
+    "ms-python.python",
+    "ms-python.vscode-pylance",
+    "biomejs.biome",
+    "rust-lang.rust-analyzer",
+    "tauri-apps.tauri-vscode",
+    "editorconfig.editorconfig",
+    "tamasfe.even-better-toml",
+    "nefrob.vscode-just-syntax"
+  ]
+}
