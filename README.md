@@ -14,6 +14,16 @@ A control room for AI coding agents: they plan and review, you give the GO, and 
 - A guard that stops review agents from changing shared state.
 - Switching between a Claude subscription sign-in, an API key and Managed Agents through config.
 
+## Contributing
+
+Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Security policy](SECURITY.md)
+- [Getting help](SUPPORT.md)
+- [Governance](GOVERNANCE.md)
+- [Roadmap](ROADMAP.md)
+
 ## License
 
 Gatehouse is licensed under the Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

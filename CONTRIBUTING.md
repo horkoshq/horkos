@@ -1,0 +1,147 @@
+# Contributing to Gatehouse
+
+Thank you for your interest in Gatehouse. This guide explains how to propose a change and what a change needs before it can be merged.
+
+Gatehouse is in early development and has one maintainer. Much of it does not exist yet. Read [ROADMAP.md](ROADMAP.md) to see what is planned and in what order.
+
+## Ways to help
+
+- **Report bugs.** Open an issue with the steps to reproduce, what you expected and what happened.
+- **Improve the docs.** Fix anything that is wrong, unclear or missing.
+- **Write code.** Pick an open issue, or propose a change as described below.
+- **Give design feedback.** Comment on proposals, ADRs and open questions in [GitHub Discussions](https://github.com/thomasbernier97/gatehouse/discussions).
+
+If you think you have found a security issue, do not open an issue. Follow [SECURITY.md](SECURITY.md).
+
+## Before you start
+
+You can open a pull request directly for a small fix: a typo, a broken link or an obvious one-line bug.
+
+For anything bigger, open an issue or start a Discussion first. Describe the problem before the solution. A change is agreed when a maintainer confirms the problem and the approach in that issue or Discussion. Changes to the architecture also need an ADR in `docs/adr/`, as described in [GOVERNANCE.md](GOVERNANCE.md).
+
+A pull request for a large change that was not agreed first may be closed, however good the code is. Asking first saves your time.
+
+## Development setup
+
+There is nothing to build or test yet. The tooling is coming in the next changes: [`just`](https://github.com/casey/just) as the task runner, [uv](https://docs.astral.sh/uv/) for the Python server and [pnpm](https://pnpm.io/) for the web UI and the desktop app. This section will be filled in when that tooling lands.
+
+## Branches
+
+Name your branch `type/short-description`, where `type` is one of the commit types below. Use lowercase words joined by hyphens. For example:
+
+- `fix/queue-board-sort-order`
+- `docs/clarify-dco-steps`
+
+## Commits
+
+Commit messages follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
+
+```text
+<type>[optional scope][!]: <description>
+
+[optional body]
+
+[optional footer(s)]
+```
+
+These are the types we use:
+
+| Type | Use it for |
+| --- | --- |
+| `feat` | A new feature |
+| `fix` | A bug fix |
+| `docs` | Documentation only |
+| `refactor` | A code change that neither fixes a bug nor adds a feature |
+| `perf` | A change that improves performance |
+| `test` | Adding or fixing tests |
+| `build` | The build system or dependencies |
+| `ci` | CI configuration and scripts |
+| `chore` | Maintenance that fits no other type |
+| `revert` | Reverting an earlier commit |
+
+The scope is optional. It names the part of the project the change touches, such as `server`, `web`, `desktop` or `docs`.
+
+Mark a breaking change with `!` after the type or scope, or with a `BREAKING CHANGE:` footer that explains what breaks and how to migrate:
+
+```text
+feat(server)!: require a token for the local terminal endpoint
+
+BREAKING CHANGE: clients must now send the token in the Authorization header.
+```
+
+Write the description in the imperative mood ("add", not "added"). Releases and the changelog are generated from these messages, so write them for someone reading the changelog.
+
+## Sign your commits (DCO)
+
+Every commit must be signed off under the [Developer Certificate of Origin 1.1](https://developercertificate.org/). By signing off, you certify that you wrote the change or have the right to submit it under the project's licence.
+
+Sign off with `git commit -s`. Git adds a line like this to the message, using your `user.name` and `user.email`:
+
+```text
+Signed-off-by: Jane Doe <jane@example.com>
+```
+
+The name and email in the sign-off must match the commit author.
+
+If you forgot to sign off:
+
+- For the last commit, run `git commit --amend --no-edit -s`.
+- For every commit on your branch, run `git rebase --signoff main`. Use the branch your work started from in place of `main` if it differs.
+
+Then update your pull request with `git push --force-with-lease`.
+
+A pull request with any commit that lacks a sign-off cannot be merged.
+
+## Pull requests
+
+- Keep each pull request small and focused on one change. Split unrelated changes into separate pull requests.
+- The pull request title becomes the commit message when it is squash merged, so it must follow Conventional Commits, for example `fix(web): keep the queue board sorted after a refresh`.
+- Link the issue it resolves in the description, for example `Closes #123`.
+- Say what changed, why, and how you tested it.
+- Open a draft pull request if you want early feedback.
+
+## Definition of done
+
+A pull request is ready for review when:
+
+- New logic has tests.
+- Type checks and linters pass with no new warnings.
+- Docs affected by the change are updated in the same pull request.
+- It contains no secrets: no keys, tokens, passwords or private hostnames.
+- It follows the 500-line rule.
+
+**The 500-line rule.** Every hand-written file is at most 500 lines. There are no exceptions. If a file grows past the limit, split it. Generated files are exempt only when they are listed in `.gatehouse/generated.txt` together with the command that writes them. CI enforces this rule.
+
+## AI-assisted contributions
+
+You are welcome to use AI tools to help write your contribution. The same rules apply as for any other change:
+
+- You are the author. You are responsible for every line you submit, and you must understand it well enough to explain and defend it in review.
+- Your DCO sign-off applies to the whole change, whatever tools you used.
+- Commit messages, pull request titles and pull request descriptions do not name the tools you used. They carry no tool attribution and no co-author trailers for tools.
+
+## Reviews and merging
+
+Reviewers look at whether the change:
+
+- Solves the problem that was agreed in the issue or Discussion.
+- Is correct, with tests that would catch a regression.
+- Keeps the security boundaries intact, especially the agent command guard and the handling of credentials.
+- Is easy to read and fits the existing design.
+- Meets the definition of done.
+
+During a review, push new commits rather than rewriting history, so reviewers can see what changed. All commits are squashed when the pull request is merged.
+
+Pull requests are merged with squash merge only. A maintainer may edit the pull request title before merging so that the history stays consistent.
+
+## Reporting security issues
+
+Never report a security issue in a public issue, Discussion or pull request. Follow [SECURITY.md](SECURITY.md).
+
+## Code of Conduct
+
+Everyone who takes part in this project agrees to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Licence of contributions
+
+Gatehouse is licensed under the [Apache License 2.0](LICENSE). Contributions are licensed under the same terms: inbound equals outbound. As section 5 of the licence states, any contribution you intentionally submit for inclusion in Gatehouse is licensed under the Apache License 2.0, with no additional terms. There is no contributor licence agreement.
