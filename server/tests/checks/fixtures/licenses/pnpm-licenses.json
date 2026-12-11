@@ -1,0 +1,84 @@
+{
+  "MIT": [
+    {
+      "name": "@adobe/css-tools",
+      "versions": [
+        "4.5.0"
+      ],
+      "paths": [
+        "web/node_modules/.pnpm/@adobe+css-tools@4.5.0/node_modules/@adobe/css-tools"
+      ],
+      "license": "MIT",
+      "author": "TJ Holowaychuk",
+      "homepage": "https://github.com/adobe/css-tools#readme",
+      "description": "A modern CSS parser and stringifier with TypeScript support"
+    },
+    {
+      "name": "react",
+      "versions": [
+        "19.3.1"
+      ],
+      "paths": [
+        "web/node_modules/.pnpm/react@19.3.1/node_modules/react"
+      ],
+      "license": "MIT",
+      "homepage": "https://react.dev/",
+      "description": "React is a JavaScript library for building user interfaces."
+    }
+  ],
+  "BlueOak-1.0.0": [
+    {
+      "name": "lru-cache",
+      "versions": [
+        "11.6.0"
+      ],
+      "paths": [
+        "web/node_modules/.pnpm/lru-cache@11.6.0/node_modules/lru-cache"
+      ],
+      "license": "BlueOak-1.0.0",
+      "author": "Isaac Z. Schlueter",
+      "homepage": "https://github.com/isaacs/node-lru-cache#readme",
+      "description": "A cache object that deletes the least-recently-used items."
+    }
+  ],
+  "MIT OR Apache-2.0": [
+    {
+      "name": "@biomejs/biome",
+      "versions": [
+        "2.6.10"
+      ],
+      "paths": [
+        "web/node_modules/.pnpm/@biomejs+biome@2.6.10/node_modules/@biomejs/biome"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "author": "Emanuele Stoppa",
+      "homepage": "https://biomejs.dev",
+      "description": "Biome is a toolchain for the web: formatter, linter and more"
+    },
+    {
+      "name": "@biomejs/cli-linux-x64",
+      "versions": [
+        "2.6.10"
+      ],
+      "paths": [
+        "web/node_modules/.pnpm/@biomejs+cli-linux-x64@2.6.10/node_modules/@biomejs/cli-linux-x64"
+      ],
+      "license": "MIT OR Apache-2.0",
+      "homepage": "https://biomejs.dev"
+    }
+  ],
+  "MPL-2.0": [
+    {
+      "name": "lightningcss",
+      "versions": [
+        "1.33.0"
+      ],
+      "paths": [
+        "web/node_modules/.pnpm/lightningcss@1.33.0/node_modules/lightningcss"
+      ],
+      "license": "MPL-2.0",
+      "homepage": "https://github.com/parcel-bundler/lightningcss#readme",
+      "description": "A CSS parser, transformer, and minifier written in Rust"
+    }
+  ]
+}

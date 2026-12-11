@@ -3,6 +3,11 @@ name: DCO
 # Checks that every non-merge commit in a pull request is signed off under the
 # Developer Certificate of Origin, with a Signed-off-by trailer that matches
 # the commit's author. See "Sign your commits (DCO)" in CONTRIBUTING.md.
+#
+# Dependabot cannot sign off. A commit skips the check only when the pull
+# request was opened by dependabot[bot] and the commit's author email is
+# Dependabot's noreply address. Any other commit in a Dependabot pull request,
+# such as one a maintainer pushes, is checked as usual.
 
 on:
   pull_request:
@@ -31,6 +36,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           set -euo pipefail
 
@@ -43,11 +49,19 @@ jobs:
           mapfile -t commits < <(git rev-list --no-merges --reverse "${merge_base}..${HEAD_SHA}")
           echo "Checking ${#commits[@]} commit(s) in ${merge_base:0:12}..${HEAD_SHA:0:12}"
 
+          # Dependabot's account is user 49699333 on GitHub.
+          dependabot_login='dependabot[bot]'
+          dependabot_email='49699333+dependabot[bot]@users.noreply.github.com'
+
           failed=()
           for sha in "${commits[@]}"; do
             name="$(git log -1 --format='%an' "$sha")"
             email="$(git log -1 --format='%ae' "$sha")"
             subject="$(git log -1 --format='%s' "$sha")"
+            if [[ "$PR_AUTHOR" == "$dependabot_login" && "$email" == "$dependabot_email" ]]; then
+              echo "skipped (dependabot) ${sha:0:12} ${subject}"
+              continue
+            fi
             expected="${name} <${email}>"
             found=no
             others=()

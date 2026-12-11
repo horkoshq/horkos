@@ -1,0 +1,204 @@
+name: Security
+
+# Scans for secrets with gitleaks, checks every dependency's licence against .horkos/licenses.toml,
+# audits the Python and web dependencies for known vulnerabilities, and reviews the dependencies a
+# pull request changes. See "Security checks" in CONTRIBUTING.md.
+#
+# `Security passed` is the one check to require: it fails unless every other job succeeded.
+# Dependency review runs on pull requests only, and counts as passed on other events.
+#
+# Every tool version is read from the repository, never written here:
+# - gitleaks: the `# frozen:` comment of its hook in .pre-commit-config.yaml.
+# - pip-audit: server/uv.lock (the server's dev dependency group).
+# - uv, Node.js, pnpm, Rust and just: as in ci.yml.
+#
+# Steps whose output comes from the pull request run through scripts/ci/without-workflow-commands.sh.
+# The licence check runs without it, as the line check does in repo-checks.yml: it prints GitHub
+# annotations, escapes every value in them, and prints every other line as one line.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  schedule:
+    # Mondays at 05:17 UTC, so a new advisory or a leak rule fails without any change here.
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  secrets:
+    name: Secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Check out the repository with its full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up gitleaks
+        uses: ./.github/actions/setup-gitleaks
+
+      # A pull request scans only its own commits. Every other event scans every commit of every
+      # branch. --redact keeps the secrets themselves out of the log and the SARIF report.
+      - name: Scan for secrets
+        id: scan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [[ "$EVENT_NAME" == pull_request ]]; then
+            log_opts="${BASE_SHA}..${HEAD_SHA}"
+          else
+            log_opts="--all"
+          fi
+          echo "Scanning: git log ${log_opts}"
+          scripts/ci/without-workflow-commands.sh \
+            gitleaks git --redact --no-banner --log-opts="${log_opts}" \
+              --report-format sarif --report-path gitleaks.sarif --exit-code 1 .
+
+      # Runs when the scan found something too, so the findings show in code scanning. A pull
+      # request from a fork gets a read-only token, so its findings show in the log only.
+      - name: Upload the findings to code scanning
+        if: >-
+          (success() || steps.scan.outcome == 'failure')
+          && (github.event_name != 'pull_request'
+              || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: gitleaks.sarif
+          category: gitleaks
+
+  licenses:
+    name: Licences
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: server/pyproject.toml
+          resolution-strategy: lowest
+          enable-cache: true
+          cache-python: true
+          cache-dependency-glob: server/uv.lock
+
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup-pnpm
+
+      # cargo metadata downloads the crates to read their manifests, so the registry is cached.
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+        with:
+          cache: "true"
+
+      - name: Set up just
+        uses: ./.github/actions/setup-just
+
+      - name: Install the web dependencies
+        run: scripts/ci/without-workflow-commands.sh just web-setup
+
+      - name: Check every dependency's licence
+        run: uv --directory server run --locked horkos check licenses --format github
+
+  audit:
+    name: Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: server/pyproject.toml
+          resolution-strategy: lowest
+          enable-cache: true
+          cache-python: true
+          cache-dependency-glob: server/uv.lock
+
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup-pnpm
+
+      - name: Set up just
+        uses: ./.github/actions/setup-just
+
+      # pip-audit and pnpm audit write JSON reports, which `horkos check audit` reads: it fails on
+      # an advisory that has a fixed version, and lists the rest. The recipe also prints the
+      # tools' own output, so the whole step runs with workflow commands off.
+      - name: Audit the Python and web dependencies
+        run: scripts/ci/without-workflow-commands.sh just deps-audit
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Covers the dependencies GitHub's dependency graph sees, which include the Cargo crates and
+      # the actions. Its licence allow list must equal .horkos/licenses.toml's: a test checks it.
+      - name: Review the dependencies this pull request changes
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          config-file: ./.github/dependency-review-config.yml
+
+  security-passed:
+    name: Security passed
+    if: always()
+    needs: [secrets, licenses, audit, dependency-review]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      # A skipped or cancelled job fails this check too, except Dependency review outside a pull
+      # request, where it is skipped by design.
+      - name: Fail unless every job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"${NEEDS}"
+          if ! jq -e --arg event "${EVENT_NAME}" '
+            all(to_entries[];
+              .value.result == "success"
+              or (.key == "dependency-review" and $event != "pull_request"
+                  and .value.result == "skipped"))
+          ' <<<"${NEEDS}" >/dev/null; then
+            echo "::error::At least one security job did not succeed."
+            exit 1
+          fi

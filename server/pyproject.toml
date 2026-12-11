@@ -34,6 +34,7 @@ Issues = "https://github.com/horkoshq/horkos/issues"
 
 [dependency-groups]
 dev = [
+    "pip-audit",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",

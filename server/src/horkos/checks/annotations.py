@@ -5,6 +5,8 @@ File names come from pull requests, so every value is escaped the way GitHub's r
 name can end the command early, add a property or start a new command on a line of its own.
 """
 
+from enum import StrEnum
+
 from horkos.checks.lines import MAX_LINES, Violation
 
 # `%` comes first, so that the `%` of the escapes added after it is not escaped again.
@@ -12,6 +14,13 @@ _DATA_ESCAPES = (("%", "%25"), ("\r", "%0D"), ("\n", "%0A"))
 _PROPERTY_ESCAPES = (*_DATA_ESCAPES, (":", "%3A"), (",", "%2C"))
 
 LIMIT_TITLE = f"File over {MAX_LINES} lines"
+
+
+class OutputFormat(StrEnum):
+    """How a check reports what it finds: plain lines, or GitHub Actions error annotations."""
+
+    TEXT = "text"
+    GITHUB = "github"
 
 
 def _replace_all(value: str, escapes: tuple[tuple[str, str], ...]) -> str:

@@ -119,6 +119,41 @@ Each step runs the same `just` recipe you run locally, with the tool versions pi
 
 The check that matters is **CI passed**. It succeeds only when every job above succeeds on every platform, so it is the one to watch on your pull request. Windows joins the workflow in a later release.
 
+## Security checks
+
+These workflows look for secrets, vulnerabilities and licence problems:
+
+- **Security** (`.github/workflows/security.yml`) runs on every pull request, every push to `main`, weekly, and on demand. It has four jobs:
+  - **Secrets:** [gitleaks](https://github.com/gitleaks/gitleaks) scans the pull request's commits, or the full history of every branch on the other events. It redacts any secret it finds, uploads its findings to code scanning, and fails the job. The gitleaks version is the one pinned on its pre-commit hook in `.pre-commit-config.yaml`.
+  - **Licences:** `horkos check licenses` checks the licence of every Python, web and desktop dependency against `.horkos/licenses.toml`.
+  - **Audit:** [pip-audit](https://github.com/pypa/pip-audit) checks every package in `server/uv.lock`, and `pnpm audit` checks the web dependencies. The job fails on any known vulnerability that has a fixed version, and lists the ones with no fix yet without failing.
+  - **Dependency review:** on pull requests only, [dependency-review-action](https://github.com/actions/dependency-review-action) checks the dependencies the pull request adds or changes, as GitHub's dependency graph sees them. It fails on a vulnerability of high or critical severity, or on a licence outside the allow list in `.github/dependency-review-config.yml`, which must equal the one in `.horkos/licenses.toml`. A server test fails if the two lists differ.
+
+  **Security passed** succeeds only when every job succeeds. Dependency review counts as passed outside pull requests.
+- **CodeQL** (`.github/workflows/codeql.yml`) analyses the GitHub Actions workflows, the JavaScript and TypeScript, the Python and the Rust code with the `security-extended` queries, on every pull request, every push to `main`, and weekly. It builds nothing.
+- **Scorecard** (`.github/workflows/scorecard.yml`) runs the [OpenSSF Scorecard](https://github.com/ossf/scorecard) checks on `main` and publishes the results.
+- **Dependabot** (`.github/dependabot.yml`) proposes updates once a week for the uv, pnpm and Cargo dependencies, the actions, the pre-commit hooks and the dev container. Minor and patch updates come in one pull request per ecosystem, and each major update in its own. A new release must be 5 days old before it is proposed. The DCO check skips Dependabot's own commits in Dependabot's pull requests, because Dependabot cannot sign off.
+
+All their results show in the repository's code scanning and Dependabot alerts.
+
+Run the licence check and the audit locally with `just security`, or one at a time with `just licenses-check` and `just deps-audit`. They need the network, so `just check` leaves them out. The lowest severity of web advisory the audit shows is `web_audit_level` in the `justfile`.
+
+**When the licence check fails**, its output names the package, its version, the source it came from (`python`, `web` or `desktop`) and the licence string it found. Then:
+
+- If the licence string means a licence that is already allowed, written another way (for example `Apache 2.0`, or a Python licence classifier), add it under `[aliases]` in `.horkos/licenses.toml`.
+- If the package is acceptable for another reason, add an exception that names the package, the exact licence string the check reported, and the reason. Read the package's licence file before you write the reason:
+
+  ```toml
+  [[exceptions]]
+  package = "nodeenv"
+  license = "BSD"
+  reason = "Its LICENSE file is the 3-clause BSD licence (BSD-3-Clause); its metadata says only BSD."
+  ```
+
+- Otherwise, replace the dependency. A new licence goes on the allow list only after it has been agreed in an issue, and it must go on both lists.
+
+**Tool versions updated by hand.** Dependabot does not update these files, so update them in a pull request of their own: `web/.node-version`, `desktop/rust-toolchain.toml`, `.just-version`, and `required-version` in `server/pyproject.toml`.
+
 ## Branches
 
 Name your branch `type/short-description`, where `type` is one of the commit types below. Use lowercase words joined by hyphens. For example:

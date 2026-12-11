@@ -1,0 +1,56 @@
+{
+  "packages": [
+    {
+      "name": "adler2",
+      "version": "2.0.1",
+      "id": "registry+https://github.com/rust-lang/crates.io-index#adler2@2.0.1",
+      "license": "0BSD OR MIT OR Apache-2.0",
+      "license_file": null,
+      "source": "registry+https://github.com/rust-lang/crates.io-index"
+    },
+    {
+      "name": "cssparser",
+      "version": "0.38.0",
+      "id": "registry+https://github.com/rust-lang/crates.io-index#cssparser@0.38.0",
+      "license": "MPL-2.0",
+      "license_file": null,
+      "source": "registry+https://github.com/rust-lang/crates.io-index"
+    },
+    {
+      "name": "horkos-desktop",
+      "version": "0.0.0",
+      "id": "path+file:///repo/desktop/src-tauri#horkos-desktop@0.0.0",
+      "license": "Apache-2.0",
+      "license_file": null,
+      "source": null
+    },
+    {
+      "name": "serde",
+      "version": "1.0.230",
+      "id": "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.230",
+      "license": "MIT OR Apache-2.0",
+      "license_file": null,
+      "source": "registry+https://github.com/rust-lang/crates.io-index"
+    },
+    {
+      "name": "target-lexicon",
+      "version": "0.13.5",
+      "id": "registry+https://github.com/rust-lang/crates.io-index#target-lexicon@0.13.5",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "license_file": null,
+      "source": "registry+https://github.com/rust-lang/crates.io-index"
+    },
+    {
+      "name": "bs58",
+      "version": "0.5.1",
+      "id": "registry+https://github.com/rust-lang/crates.io-index#bs58@0.5.1",
+      "license": "MIT/Apache-2.0",
+      "license_file": null,
+      "source": "registry+https://github.com/rust-lang/crates.io-index"
+    }
+  ],
+  "workspace_members": [
+    "path+file:///repo/desktop/src-tauri#horkos-desktop@0.0.0"
+  ],
+  "version": 1
+}

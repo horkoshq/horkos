@@ -12,6 +12,10 @@ uv_run := "uv --directory server run --locked"
 # to use the version pinned in desktop/rust-toolchain.toml. They point cargo at the crate's manifest.
 desktop_manifest := "--manifest-path src-tauri/Cargo.toml"
 
+# The lowest severity of web advisory that `deps-audit` shows: info, low, moderate, high or
+# critical. pnpm leaves out the advisories below it, so they never fail the audit.
+web_audit_level := "low"
+
 # uvx runs pre-commit at this version without a global install. The hooks are pinned in
 # .pre-commit-config.yaml.
 pre_commit := "uvx pre-commit@4.7.0"
@@ -60,6 +64,33 @@ check-lines:
 # Rerun each command in .horkos/generated.txt and fail if its files differ from what is committed
 check-generated:
     {{ uv_run }} horkos check generated
+
+# The security recipes read package registries and advisory databases over the network, so `check`
+# leaves them out. CI runs them in .github/workflows/security.yml.
+
+# Check every dependency's licence, then audit the dependencies for known vulnerabilities
+security: licenses-check deps-audit
+
+# Fail if any server, web or desktop dependency's licence breaks .horkos/licenses.toml
+licenses-check: web-setup
+    {{ uv_run }} horkos check licenses
+
+# Audit the server and web dependencies for known vulnerabilities, failing on any with a fix
+deps-audit:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    work="$(mktemp -d)"
+    trap 'rm -rf "$work"' EXIT
+    # Every package in server/uv.lock, every dependency group included, pinned and hashed.
+    uv --directory server export --locked --all-groups --no-emit-project --quiet \
+        --format requirements-txt --output-file "$work/requirements.txt"
+    # Both tools exit with 1 when they find an advisory. `horkos check audit` decides what fails,
+    # and fails with 2 if a tool stopped without writing its report.
+    {{ uv_run }} pip-audit --disable-pip --requirement "$work/requirements.txt" \
+        --progress-spinner off --format json --output "$work/pip-audit.json" || true
+    pnpm --dir web audit --json --audit-level {{ web_audit_level }} >"$work/pnpm-audit.json" || true
+    {{ uv_run }} horkos check audit \
+        --pip-audit "$work/pip-audit.json" --pnpm-audit "$work/pnpm-audit.json"
 
 # Install the pre-commit and commit-msg git hooks
 hooks-install:

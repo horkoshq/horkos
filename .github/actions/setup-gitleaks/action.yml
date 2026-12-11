@@ -1,0 +1,72 @@
+name: Set up gitleaks
+description: >-
+  Installs the gitleaks version pinned on the gitleaks hook in .pre-commit-config.yaml, the one
+  place that version is written, from the gitleaks release for Linux x64. The archive is checked
+  against the checksums file published with the release before it is unpacked. Needs the
+  repository checked out, and a Linux x64 runner.
+
+outputs:
+  version:
+    description: The gitleaks version installed, without the leading v.
+    value: ${{ steps.install.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install gitleaks
+      id: install
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        # The `rev:` line under the gitleaks repo entry ends in `# frozen: vX.Y.Z`, as
+        # `pre-commit autoupdate --freeze` writes it, and Dependabot keeps it current.
+        version="$(awk '
+          /^[[:space:]]*-[[:space:]]+repo:[[:space:]]/ {
+            in_gitleaks = ($NF == "https://github.com/gitleaks/gitleaks")
+            next
+          }
+          in_gitleaks && /^[[:space:]]*rev:/ {
+            if (match($0, /# frozen: v[0-9]+\.[0-9]+\.[0-9]+[[:space:]]*$/)) {
+              found = substr($0, RSTART + 11, RLENGTH - 11)
+              gsub(/[[:space:]]/, "", found)
+              print found
+            }
+            exit
+          }
+        ' .pre-commit-config.yaml)"
+        if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error file=.pre-commit-config.yaml::No '# frozen: vX.Y.Z' comment on the rev of the gitleaks repo entry, so the gitleaks version is unknown."
+          exit 1
+        fi
+        echo "gitleaks version from .pre-commit-config.yaml: ${version}"
+
+        if [[ "${RUNNER_OS}" != Linux || "${RUNNER_ARCH}" != X64 ]]; then
+          echo "::error::setup-gitleaks supports Linux x64 runners only, not ${RUNNER_OS} ${RUNNER_ARCH}."
+          exit 1
+        fi
+
+        archive="gitleaks_${version}_linux_x64.tar.gz"
+        checksums="gitleaks_${version}_checksums.txt"
+        base="https://github.com/gitleaks/gitleaks/releases/download/v${version}"
+        work="${RUNNER_TEMP}/gitleaks"
+        mkdir -p "${work}/bin"
+        cd "$work"
+        curl --fail --silent --show-error --location --retry 3 --output "$archive" "${base}/${archive}"
+        curl --fail --silent --show-error --location --retry 3 --output "$checksums" "${base}/${checksums}"
+
+        # Exactly one line of the checksums file must name the archive, and its hash must match.
+        expected="$(awk -v name="$archive" '$2 == name { print; count++ } END { exit count != 1 }' "$checksums")" || {
+          echo "::error::${checksums} has no single entry for ${archive}."
+          exit 1
+        }
+        sha256sum --check --strict <<<"$expected"
+
+        tar --extract --gzip --file "$archive" --directory bin gitleaks
+        installed="$(bin/gitleaks version)"
+        if [[ "$installed" != "$version" ]]; then
+          echo "::error::The gitleaks binary reports version ${installed}, not ${version}."
+          exit 1
+        fi
+        echo "${work}/bin" >>"${GITHUB_PATH}"
+        echo "version=${version}" >>"${GITHUB_OUTPUT}"
