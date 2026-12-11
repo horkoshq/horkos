@@ -29,6 +29,8 @@ You need:
 
 - [Python 3.12 or later](https://www.python.org/downloads/). uv can also [install Python for you](https://docs.astral.sh/uv/guides/install-python/).
 - [uv](https://docs.astral.sh/uv/getting-started/installation/), which manages the Python server's environment and dependencies.
+- [Node.js 26](https://nodejs.org/en/download), the current Active LTS release, for the web UI.
+- pnpm, through [Corepack](https://github.com/nodejs/corepack#readme). Node.js 25 and later no longer include Corepack, so install it with `npm install --global corepack@latest`, then run `corepack enable`. Corepack then uses the pnpm version pinned in `web/package.json`.
 - [just](https://just.systems/man/en/packages.html), the task runner.
 
 Then, from the repository root:
@@ -38,21 +40,35 @@ just setup
 just check
 ```
 
-`just setup` installs the server and its dev tools. `just check` runs the same checks a pull request must pass.
+`just setup` installs the server and web dependencies. `just check` runs the same checks a pull request must pass.
 
-Every task is a `just` recipe. Run `just` on its own to list them. Each recipe runs from the repository root and works on the Python project in `server/`.
+Every task is a `just` recipe. Run `just` on its own to list them. Each recipe runs from the repository root. The `server-*` recipes work on the Python project in `server/`, the `web-*` recipes work on the web UI in `web/`, and the aggregate recipes run both. The server and web halves of an aggregate recipe run in parallel.
 
 | Recipe | What it does |
 | --- | --- |
-| `just setup` | Installs the server and its dev tools from `server/uv.lock` with `uv sync --locked`. |
-| `just lint` | Runs `ruff check` and `ruff format --check`. It changes no files. |
-| `just fmt` | Applies Ruff's lint fixes, then formats the code with `ruff format`. |
-| `just typecheck` | Type-checks `src/` and `tests/` with Pyright in strict mode. |
-| `just test` | Runs the tests with pytest and fails if branch coverage drops under 90%. |
+| `just setup` | Runs `server-setup` and `web-setup`. |
+| `just lint` | Runs `server-lint` and `web-lint`. It changes no files. |
+| `just fmt` | Runs `server-fmt` and `web-fmt`. |
+| `just typecheck` | Runs `server-typecheck` and `web-typecheck`. |
+| `just test` | Runs `server-test` and `web-test`. |
 | `just check` | Runs `lint`, then `typecheck`, then `test`. |
-| `just build` | Builds the wheel and the sdist into `server/dist/`. |
+| `just build` | Runs `server-build` and `web-build`. |
+| `just dev` | Starts the web dev server with `web-dev`. |
+| `just server-setup` | Installs the server and its dev tools from `server/uv.lock` with `uv sync --locked`. |
+| `just server-lint` | Runs `ruff check` and `ruff format --check`. It changes no files. |
+| `just server-fmt` | Applies Ruff's lint fixes, then formats the code with `ruff format`. |
+| `just server-typecheck` | Type-checks `src/` and `tests/` with Pyright in strict mode. |
+| `just server-test` | Runs the tests with pytest and fails if branch coverage drops under 90%. |
+| `just server-build` | Builds the wheel and the sdist into `server/dist/`. |
+| `just web-setup` | Installs the web dependencies from `web/pnpm-lock.yaml` with `pnpm install --frozen-lockfile`. |
+| `just web-lint` | Runs `biome ci`, which lints the code and checks its formatting. It changes no files. |
+| `just web-fmt` | Applies Biome's safe lint fixes and formats the code with `biome check --write`. |
+| `just web-typecheck` | Type-checks the web code with `tsc -b` in strict mode. |
+| `just web-test` | Runs the tests with Vitest and fails if coverage drops under 90%. |
+| `just web-build` | Type-checks the web code, then builds it into `web/dist/` with Vite. |
+| `just web-dev` | Starts the Vite dev server. |
 
-The web UI and desktop app setup arrives in later changes, together with their `just` recipes.
+The desktop app setup arrives in a later change, together with its `just` recipes.
 
 ## Branches
 
