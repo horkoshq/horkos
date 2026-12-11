@@ -3,5 +3,20 @@
     "commit": "",
     "pr": "",
     "sessionUrl": false
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv --directory \"${CLAUDE_PROJECT_DIR}/server\" run --locked gatehouse hooks line-cap || exit 1",
+            "timeout": 30,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ]
   }
 }

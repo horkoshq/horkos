@@ -6,7 +6,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from gatehouse.checks.files import CheckError, list_files, repo_root, run_git, tracked_files
+from gatehouse.checks.files import (
+    CheckError,
+    is_ignored,
+    list_files,
+    repo_root,
+    run_git,
+    tracked_files,
+)
 
 if TYPE_CHECKING:
     from conftest import Repo
@@ -83,3 +90,14 @@ def test_tracked_files_lists_only_the_index(repo: Repo) -> None:
     repo.write("dir/tracked.txt", "x\n")
     repo.git("add", "dir/tracked.txt")
     assert tracked_files(repo.root) == ["README.md", "dir/tracked.txt"]
+
+
+def test_is_ignored_follows_the_ignore_rules(repo: Repo) -> None:
+    repo.write(".gitignore", "build/\n")
+    assert is_ignored(repo.root, "build/new/out.txt")
+    assert not is_ignored(repo.root, "src/new.py")
+
+
+def test_is_ignored_reports_a_git_error(repo: Repo) -> None:
+    with pytest.raises(CheckError, match=r"git check-ignore --quiet -- \.\./out\.txt failed"):
+        is_ignored(repo.root, "../out.txt")
