@@ -20,6 +20,7 @@ from horkos.checks.generated import (
     is_exempt,
     load_entries,
 )
+from horkos.checks.hashes_cli import HASHES_HELP, hashes_command
 from horkos.checks.lines import MAX_LINES, find_violations
 from horkos.checks.security_cli import AUDIT_HELP, LICENSES_HELP, audit_command, licenses_command
 
@@ -27,8 +28,9 @@ check_app = typer.Typer(
     name="check",
     help=(
         f"Check that every hand-written file is {MAX_LINES} lines or fewer, that every file "
-        f"exempt as generated is really written by its listed command, and that dependencies "
-        f"have allowed licences and no fixable known vulnerability."
+        f"exempt as generated is really written by its listed command, that dependencies "
+        f"have allowed licences and no fixable known vulnerability, and that exported files match "
+        f"their SHA-256 manifest."
     ),
     no_args_is_help=True,
 )
@@ -156,3 +158,4 @@ def generated_command(
 
 check_app.command("licenses", help=LICENSES_HELP)(licenses_command)
 check_app.command("audit", help=AUDIT_HELP)(audit_command)
+check_app.command("hashes", help=HASHES_HELP)(hashes_command)

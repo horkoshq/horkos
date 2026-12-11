@@ -1,4 +1,12 @@
-# Horkos
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="design/assets/social/readme-header-dark.svg">
+  <img alt="Horkos. Every verdict is bound to the commit it was sworn on." src="design/assets/social/readme-header-light.svg" width="560">
+</picture>
+
+[![CI](https://img.shields.io/github/actions/workflow/status/horkoshq/horkos/ci.yml?branch=main&style=flat)](https://github.com/horkoshq/horkos/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/horkos-cli?color=016f85&style=flat)](https://pypi.org/project/horkos-cli/)
+[![Licence](https://img.shields.io/badge/licence-Apache--2.0-53595c?style=flat)](LICENSE)
+[![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/horkoshq/horkos?style=flat)](https://scorecard.dev/viewer/?uri=github.com/horkoshq/horkos)
 
 Horkos is the Greek god of oaths: every verdict is bound to the commit it was sworn on.
 

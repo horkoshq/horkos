@@ -1,0 +1,115 @@
+{
+  "$description": "Horkos design tokens, W3C Design Tokens format. Generated; do not edit by hand.",
+  "spacing": {
+    "space-2": {"$type": "dimension", "$value": "2px", "$description": "Hairline gaps: icon to count, pill padding block."},
+    "space-4": {"$type": "dimension", "$value": "4px", "$description": "Icon to label; tight stacks."},
+    "space-6": {"$type": "dimension", "$value": "6px", "$description": "Pill inline padding; compact row block padding."},
+    "space-8": {"$type": "dimension", "$value": "8px", "$description": "Default gap between controls; list item padding."},
+    "space-12": {"$type": "dimension", "$value": "12px", "$description": "Panel inner padding (compact); card padding."},
+    "space-16": {"$type": "dimension", "$value": "16px", "$description": "Panel inner padding (comfortable); section gaps."},
+    "space-20": {"$type": "dimension", "$value": "20px", "$description": "Dialog body padding."},
+    "space-24": {"$type": "dimension", "$value": "24px", "$description": "Between panel sections; page gutters."},
+    "space-32": {"$type": "dimension", "$value": "32px", "$description": "Between page sections."},
+    "space-40": {"$type": "dimension", "$value": "40px", "$description": "Empty-state spacing."},
+    "space-48": {"$type": "dimension", "$value": "48px", "$description": "Large empty states; error page."},
+    "space-64": {"$type": "dimension", "$value": "64px", "$description": "Error page top margin."}
+  },
+  "radius": {
+    "radius-0": {"$type": "dimension", "$value": "0px", "$description": "Tables, log rows, diff rows: flush."},
+    "radius-2": {"$type": "dimension", "$value": "2px", "$description": "Kbd chips, file chips' inner tags, checkboxes."},
+    "radius-4": {"$type": "dimension", "$value": "4px", "$description": "Controls, state pills, badges, inputs, buttons."},
+    "radius-6": {"$type": "dimension", "$value": "6px", "$description": "Cards, panels, popovers, menus, toasts."},
+    "radius-8": {"$type": "dimension", "$value": "8px", "$description": "Dialogs and the command palette."},
+    "radius-round": {"$type": "dimension", "$value": "9999px", "$description": "Toggles' track and thumb, status dots. Never pills of text."}
+  },
+  "borderWidth": {
+    "border-1": {"$type": "dimension", "$value": "1px", "$description": "Every divider and control border."},
+    "border-2": {"$type": "dimension", "$value": "2px", "$description": "Selected card outline, outline-style pills in high contrast."},
+    "focus-ring-width": {"$type": "dimension", "$value": "2px", "$description": "Focus ring thickness."},
+    "focus-ring-offset": {"$type": "dimension", "$value": "2px", "$description": "Gap between a control and its focus ring."}
+  },
+  "duration": {
+    "duration-instant": {"$type": "duration", "$value": "0ms", "$description": "Reduced-motion value for every transition."},
+    "duration-fast": {"$type": "duration", "$value": "90ms", "$description": "Hover and press feedback."},
+    "duration-base": {"$type": "duration", "$value": "150ms", "$description": "State pill changes, toggles, tabs."},
+    "duration-panel": {"$type": "duration", "$value": "200ms", "$description": "Panels, drawers, popovers entering."},
+    "duration-slow": {"$type": "duration", "$value": "260ms", "$description": "Dialogs and the palette entering; toasts."}
+  },
+  "easing": {
+    "ease-standard": {"$type": "cubicBezier", "$value": [0.2, 0.0, 0.0, 1.0], "$description": "Moves and resizes."},
+    "ease-enter": {"$type": "cubicBezier", "$value": [0.0, 0.0, 0.2, 1.0], "$description": "Things appearing."},
+    "ease-exit": {"$type": "cubicBezier", "$value": [0.4, 0.0, 1.0, 1.0], "$description": "Things leaving. Use duration-fast."}
+  },
+  "zIndex": {
+    "z-base": {"$type": "number", "$value": 0, "$description": "Page content."},
+    "z-sticky": {"$type": "number", "$value": 10, "$description": "Sticky table headers, the composer."},
+    "z-panel": {"$type": "number", "$value": 20, "$description": "Overlay panels at narrow widths."},
+    "z-dropdown": {"$type": "number", "$value": 30, "$description": "Menus, selects, mention lists."},
+    "z-overlay": {"$type": "number", "$value": 40, "$description": "Dialog scrim."},
+    "z-dialog": {"$type": "number", "$value": 50, "$description": "Dialogs."},
+    "z-palette": {"$type": "number", "$value": 60, "$description": "Command palette."},
+    "z-toast": {"$type": "number", "$value": 70, "$description": "Toasts."},
+    "z-tooltip": {"$type": "number", "$value": 80, "$description": "Tooltips: always on top."}
+  },
+  "breakpoint": {
+    "bp-narrow": {"$type": "dimension", "$value": "960px", "$description": "Below: one panel at a time, sidebar becomes a rail."},
+    "bp-laptop": {"$type": "dimension", "$value": "1280px", "$description": "Below: inspector overlays instead of docking."},
+    "bp-desktop": {"$type": "dimension", "$value": "1600px", "$description": "At and above: log, unit panel and inspector side by side."},
+    "bp-wide": {"$type": "dimension", "$value": "1920px", "$description": "Content stops growing; extra space goes to the log."}
+  },
+  "size": {
+    "control-sm": {"$type": "dimension", "$value": "24px", "$description": "Compact: small buttons, pill height, toolbar icons."},
+    "control-md": {"$type": "dimension", "$value": "28px", "$description": "Compact: buttons, inputs, selects, tabs."},
+    "control-lg": {"$type": "dimension", "$value": "32px", "$description": "Compact: the composer's single line, palette input."},
+    "row": {"$type": "dimension", "$value": "28px", "$description": "Compact: table, queue and list rows."},
+    "control-sm-comfortable": {"$type": "dimension", "$value": "28px", "$description": "Comfortable: small controls."},
+    "control-md-comfortable": {"$type": "dimension", "$value": "32px", "$description": "Comfortable: buttons and inputs."},
+    "control-lg-comfortable": {"$type": "dimension", "$value": "40px", "$description": "Comfortable: composer and palette input."},
+    "row-comfortable": {"$type": "dimension", "$value": "36px", "$description": "Comfortable: rows."},
+    "icon-sm": {"$type": "dimension", "$value": "14px", "$description": "Icons in pills and dense rows."},
+    "icon-md": {"$type": "dimension", "$value": "16px", "$description": "Default icon."},
+    "icon-lg": {"$type": "dimension", "$value": "20px", "$description": "Empty states, the top bar."},
+    "avatar-sm": {"$type": "dimension", "$value": "20px", "$description": "Avatars in rows and pills."},
+    "avatar-md": {"$type": "dimension", "$value": "28px", "$description": "Avatars in the log."},
+    "avatar-lg": {"$type": "dimension", "$value": "40px", "$description": "Agent view header."},
+    "sidebar": {"$type": "dimension", "$value": "232px", "$description": "Sidebar width."},
+    "sidebar-rail": {"$type": "dimension", "$value": "48px", "$description": "Collapsed sidebar."},
+    "inspector": {"$type": "dimension", "$value": "360px", "$description": "Inspector and unit panel minimum width."},
+    "prose": {"$type": "dimension", "$value": "720px", "$description": "Maximum line length for Markdown and docs text."},
+    "dialog-sm": {"$type": "dimension", "$value": "440px", "$description": "Confirm dialogs."},
+    "dialog-md": {"$type": "dimension", "$value": "600px", "$description": "GO dialog, credential entry."},
+    "palette": {"$type": "dimension", "$value": "640px", "$description": "Command palette width."},
+    "target-min": {"$type": "dimension", "$value": "24px", "$description": "Smallest pointer target (WCAG 2.5.8)."}
+  },
+  "opacity": {
+    "opacity-scrim": {"$type": "number", "$value": 0.6, "$description": "Dialog scrim over bg-canvas."},
+    "opacity-drag": {"$type": "number", "$value": 0.85, "$description": "The card being dragged."}
+  },
+  "brand": {
+    "brand-name": {"$type": "string", "$value": "Horkos", "$description": "The product name. The only place the name lives; the wordmark is generated from it."}
+  },
+  "fontFamily": {
+    "sans": {"$type": "fontFamily", "$value": ["Atkinson Hyperlegible Next", "ui-sans-serif", "system-ui", "Segoe UI", "sans-serif"]},
+    "mono": {"$type": "fontFamily", "$value": ["Atkinson Hyperlegible Mono", "ui-monospace", "Cascadia Mono", "Menlo", "Consolas", "monospace"]}
+  },
+  "typography": {
+    "display": {"$type": "typography", "$value": {"fontFamily": "{fontFamily.sans}", "fontSize": "28px", "lineHeight": "34px", "fontWeight": 700, "letterSpacing": "-0.01em"}, "$description": "Error page title, empty room welcome. Once per view at most."},
+    "title-lg": {"$type": "typography", "$value": {"fontFamily": "{fontFamily.sans}", "fontSize": "20px", "lineHeight": "28px", "fontWeight": 650}, "$description": "View titles: Room, Queue, Settings."},
+    "title": {"$type": "typography", "$value": {"fontFamily": "{fontFamily.sans}", "fontSize": "16px", "lineHeight": "22px", "fontWeight": 650}, "$description": "Panel and dialog titles; unit title in the unit panel."},
+    "heading": {"$type": "typography", "$value": {"fontFamily": "{fontFamily.sans}", "fontSize": "14px", "lineHeight": "20px", "fontWeight": 650}, "$description": "Section headings inside panels; table group headers."},
+    "body": {"$type": "typography", "$value": {"fontFamily": "{fontFamily.sans}", "fontSize": "13px", "lineHeight": "20px", "fontWeight": 400}, "$description": "Default text: messages, table cells, form values."},
+    "body-strong": {"$type": "typography", "$value": {"fontFamily": "{fontFamily.sans}", "fontSize": "13px", "lineHeight": "20px", "fontWeight": 650}, "$description": "Names in the log, emphasised values, button labels."},
+    "label": {"$type": "typography", "$value": {"fontFamily": "{fontFamily.sans}", "fontSize": "12px", "lineHeight": "16px", "fontWeight": 600, "letterSpacing": "0.01em"}, "$description": "Form labels, pill labels, tab labels, column headers."},
+    "caption": {"$type": "typography", "$value": {"fontFamily": "{fontFamily.sans}", "fontSize": "12px", "lineHeight": "16px", "fontWeight": 400}, "$description": "Timestamps, helper text, counts. Never smaller than 12px."},
+    "title-comfortable": {"$type": "typography", "$value": {"fontFamily": "{fontFamily.sans}", "fontSize": "17px", "lineHeight": "24px", "fontWeight": 650}, "$description": "Panel titles at comfortable density."},
+    "body-comfortable": {"$type": "typography", "$value": {"fontFamily": "{fontFamily.sans}", "fontSize": "14px", "lineHeight": "22px", "fontWeight": 400}, "$description": "Default text at comfortable density."},
+    "body-strong-comfortable": {"$type": "typography", "$value": {"fontFamily": "{fontFamily.sans}", "fontSize": "14px", "lineHeight": "22px", "fontWeight": 650}, "$description": "Names and button labels at comfortable density."},
+    "label-comfortable": {"$type": "typography", "$value": {"fontFamily": "{fontFamily.sans}", "fontSize": "13px", "lineHeight": "18px", "fontWeight": 600, "letterSpacing": "0.01em"}, "$description": "Labels at comfortable density."},
+    "caption-comfortable": {"$type": "typography", "$value": {"fontFamily": "{fontFamily.sans}", "fontSize": "12px", "lineHeight": "18px", "fontWeight": 400}, "$description": "Captions at comfortable density."},
+    "code": {"$type": "typography", "$value": {"fontFamily": "{fontFamily.mono}", "fontSize": "12px", "lineHeight": "18px", "fontWeight": 400}, "$description": "Code blocks, diffs, YAML, the terminal (compact)."},
+    "code-comfortable": {"$type": "typography", "$value": {"fontFamily": "{fontFamily.mono}", "fontSize": "13px", "lineHeight": "20px", "fontWeight": 400}, "$description": "Code at comfortable density."},
+    "hash": {"$type": "typography", "$value": {"fontFamily": "{fontFamily.mono}", "fontSize": "12px", "lineHeight": "16px", "fontWeight": 500}, "$description": "SHAs, patch-ids, unit ids. Always 9 characters in rows; full value in copy and tooltip."},
+    "log": {"$type": "typography", "$value": {"fontFamily": "{fontFamily.mono}", "fontSize": "12px", "lineHeight": "18px", "fontWeight": 400}, "$description": "Log and runbook output lines."},
+    "kbd": {"$type": "typography", "$value": {"fontFamily": "{fontFamily.mono}", "fontSize": "11px", "lineHeight": "16px", "fontWeight": 600}, "$description": "Keyboard hints in kbd chips only (uppercase letters, symbols)."}
+  }
+}

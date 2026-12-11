@@ -79,7 +79,8 @@ def _is_checkable(path: Path) -> bool:
     return not path.is_symlink() and path.is_file()
 
 
-def _relative(root: Path, given: str) -> str:
+def relative_path(root: Path, given: str) -> str:
+    """Return `given`, resolved against `root`, as a repo-relative path with `/` separators."""
     absolute = Path(os.path.normpath(root / given))
     try:
         return absolute.relative_to(root).as_posix()
@@ -95,7 +96,7 @@ def list_files(root: Path, paths: Sequence[str] = ()) -> list[str]:
     Symlinks, directories and files that no longer exist are skipped.
     """
     if paths:
-        candidates = {_relative(root, given) for given in paths}
+        candidates = {relative_path(root, given) for given in paths}
     else:
         output = run_git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
         candidates = set(_split_z(output))

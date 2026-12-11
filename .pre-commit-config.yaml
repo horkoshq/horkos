@@ -37,12 +37,19 @@ repos:
         # JSON with comments: TypeScript configs, which Biome checks, and the dev container config,
         # which the Dev Containers CLI reads.
         exclude: ((^|/)tsconfig[^/]*|^\.devcontainer/devcontainer)\.json$
+      # The three fixers below skip design/: it holds byte-exact exports, guarded by
+      # design/SHA256SUMS, and any fix would change their hashes. Many of its SVGs and
+      # tokens/states.json end without a newline. design/README.md is hand-written, so the
+      # fixers still cover it.
       - id: end-of-file-fixer
+        exclude: ^design/(?!README\.md$)
       - id: trailing-whitespace
         # Two trailing spaces are a hard line break in Markdown.
         args: [--markdown-linebreak-ext=md]
+        exclude: ^design/(?!README\.md$)
       - id: mixed-line-ending
         args: [--fix=lf]
+        exclude: ^design/(?!README\.md$)
       - id: detect-private-key
       - id: check-executables-have-shebangs
       - id: check-symlinks
