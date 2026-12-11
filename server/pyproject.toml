@@ -1,0 +1,95 @@
+[project]
+name = "gatehouse"
+version = "0.0.0"
+description = "A control room for coding agents: they plan and review, the operator gives the GO."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+# LICENSE and NOTICE are symlinks to the repository root, because license files must sit
+# inside the project directory.
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Thomas Bernier" }]
+keywords = ["agents", "code-review", "developer-tools", "orchestration", "workflow"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+dependencies = [
+    "typer>=0.29.3",
+]
+
+[project.scripts]
+gatehouse = "gatehouse.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/thomasbernier97/gatehouse"
+Repository = "https://github.com/thomasbernier97/gatehouse"
+Issues = "https://github.com/thomasbernier97/gatehouse/issues"
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.7",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+# Ship the tests in the sdist so downstream packagers can run them.
+source-include = ["tests/**"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4", "S", "N", "PT", "RUF", "TID"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101"]
+
+[tool.ruff.format]
+quote-style = "double"
+line-ending = "lf"
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+
+[tool.pytest]
+minversion = "9.0"
+testpaths = ["tests"]
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+    "--import-mode=importlib",
+    "--cov",
+    "--cov-report=term-missing",
+]
+xfail_strict = true
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["src/gatehouse"]
+branch = true
+# Measure the `python -m gatehouse` subprocess that the tests start.
+patch = ["subprocess"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true

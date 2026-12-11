@@ -25,7 +25,34 @@ Issues and pull requests are labelled by type, area and status. Issues marked `g
 
 ## Development setup
 
-There is nothing to build or test yet. The tooling is coming in the next changes: [`just`](https://github.com/casey/just) as the task runner, [uv](https://docs.astral.sh/uv/) for the Python server and [pnpm](https://pnpm.io/) for the web UI and the desktop app. This section will be filled in when that tooling lands.
+You need:
+
+- [Python 3.12 or later](https://www.python.org/downloads/). uv can also [install Python for you](https://docs.astral.sh/uv/guides/install-python/).
+- [uv](https://docs.astral.sh/uv/getting-started/installation/), which manages the Python server's environment and dependencies.
+- [just](https://just.systems/man/en/packages.html), the task runner.
+
+Then, from the repository root:
+
+```sh
+just setup
+just check
+```
+
+`just setup` installs the server and its dev tools. `just check` runs the same checks a pull request must pass.
+
+Every task is a `just` recipe. Run `just` on its own to list them. Each recipe runs from the repository root and works on the Python project in `server/`.
+
+| Recipe | What it does |
+| --- | --- |
+| `just setup` | Installs the server and its dev tools from `server/uv.lock` with `uv sync --locked`. |
+| `just lint` | Runs `ruff check` and `ruff format --check`. It changes no files. |
+| `just fmt` | Applies Ruff's lint fixes, then formats the code with `ruff format`. |
+| `just typecheck` | Type-checks `src/` and `tests/` with Pyright in strict mode. |
+| `just test` | Runs the tests with pytest and fails if branch coverage drops under 90%. |
+| `just check` | Runs `lint`, then `typecheck`, then `test`. |
+| `just build` | Builds the wheel and the sdist into `server/dist/`. |
+
+The web UI and desktop app setup arrives in later changes, together with their `just` recipes.
 
 ## Branches
 
