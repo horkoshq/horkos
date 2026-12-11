@@ -1,0 +1,90 @@
+# Git hooks, run by the pre-commit framework: https://pre-commit.com/
+# Install them with `just hooks-install` (also run by `just setup`) and run every hook on every
+# file with `just hooks-run`. CI runs the same checks, so skipping a hook locally with
+# SKIP=<hook-id> only moves the failure to the pull request.
+#
+# Remote hooks are pinned to a full commit SHA, as `pre-commit autoupdate --freeze` writes them.
+# Ruff, Pyright and Biome run from the projects' own lockfiles, so their versions are pinned there.
+
+minimum_pre_commit_version: "4.4.0"
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # frozen: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: check-yaml
+        # pnpm writes web/pnpm-lock.yaml as several YAML documents in one file.
+        args: [--allow-multiple-documents]
+      - id: check-toml
+      - id: check-json
+        # JSON with comments: TypeScript configs, which Biome checks, and the dev container config,
+        # which the Dev Containers CLI reads.
+        exclude: ((^|/)tsconfig[^/]*|^\.devcontainer/devcontainer)\.json$
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+        # Two trailing spaces are a hard line break in Markdown.
+        args: [--markdown-linebreak-ext=md]
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: detect-private-key
+      - id: check-executables-have-shebangs
+      - id: check-symlinks
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # frozen: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: local
+    hooks:
+      # The Ruff hooks use the Ruff version pinned in server/uv.lock, on the staged files under
+      # server/. scripts/hooks/ruff.sh runs `uv --directory server run --locked ruff` with the
+      # arguments below and removes the leading server/ from each file path.
+      - id: ruff-check
+        name: ruff check
+        entry: scripts/hooks/ruff.sh check --fix --force-exclude
+        language: unsupported
+        files: ^server/.*\.pyi?$
+        require_serial: true
+
+      - id: ruff-format
+        name: ruff format
+        entry: scripts/hooks/ruff.sh format --force-exclude
+        language: unsupported
+        files: ^server/.*\.pyi?$
+        require_serial: true
+
+      - id: pyright
+        name: pyright
+        # Uses the Pyright version pinned in server/uv.lock and checks the whole project.
+        entry: uv --directory server run --locked pyright
+        language: unsupported
+        files: ^server/.*\.pyi?$
+        pass_filenames: false
+
+      - id: biome
+        name: biome check
+        # Uses the Biome version pinned in web/package.json, on the staged files under web/.
+        entry: scripts/hooks/biome-check.sh
+        language: unsupported_script
+        files: ^web/
+        types: [text]
+
+      - id: cargo-fmt
+        name: cargo fmt
+        # Runs in desktop/ so that rustup uses the toolchain pinned in desktop/rust-toolchain.toml.
+        entry: bash -c 'cd desktop && cargo fmt --manifest-path src-tauri/Cargo.toml --check'
+        language: unsupported
+        files: ^desktop/.*\.rs$
+        pass_filenames: false
+
+      - id: check-commit-msg
+        name: check commit message
+        entry: scripts/hooks/check-commit-msg.sh
+        language: unsupported_script
+        stages: [commit-msg]
