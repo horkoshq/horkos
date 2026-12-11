@@ -32,6 +32,8 @@ You need:
 - [Node.js 26](https://nodejs.org/en/download), the current Active LTS release, for the web UI.
 - pnpm, through [Corepack](https://github.com/nodejs/corepack#readme). Node.js 25 and later no longer include Corepack, so install it with `npm install --global corepack@latest`, then run `corepack enable`. Corepack then uses the pnpm version pinned in `web/package.json`.
 - [just](https://just.systems/man/en/packages.html), the task runner.
+- [Rust through rustup](https://www.rust-lang.org/tools/install), for the desktop app. You don't need to pick a Rust version: rustup installs the toolchain pinned in `desktop/rust-toolchain.toml`, with rustfmt and Clippy, the first time a `desktop-*` recipe runs.
+- [Tauri's system prerequisites](https://v2.tauri.app/start/prerequisites/), for the desktop app. On Linux that means WebKitGTK 4.1 and a few other system packages; the page gives the install command for each distribution. On macOS, the Xcode Command Line Tools are enough: run `xcode-select --install`. You don't need the Tauri CLI.
 
 Then, from the repository root:
 
@@ -40,19 +42,19 @@ just setup
 just check
 ```
 
-`just setup` installs the server and web dependencies. `just check` runs the same checks a pull request must pass.
+`just setup` installs the server, web and desktop dependencies. `just check` runs the same checks a pull request must pass.
 
-Every task is a `just` recipe. Run `just` on its own to list them. Each recipe runs from the repository root. The `server-*` recipes work on the Python project in `server/`, the `web-*` recipes work on the web UI in `web/`, and the aggregate recipes run both. The server and web halves of an aggregate recipe run in parallel.
+Every task is a `just` recipe. Run `just` on its own to list them. Each recipe runs from the repository root. The `server-*` recipes work on the Python project in `server/`, the `web-*` recipes work on the web UI in `web/`, the `desktop-*` recipes work on the Tauri app in `desktop/`, and the aggregate recipes run them together. The parts of an aggregate recipe run in parallel.
 
 | Recipe | What it does |
 | --- | --- |
-| `just setup` | Runs `server-setup` and `web-setup`. |
-| `just lint` | Runs `server-lint` and `web-lint`. It changes no files. |
-| `just fmt` | Runs `server-fmt` and `web-fmt`. |
+| `just setup` | Runs `server-setup`, `web-setup` and `desktop-setup`. |
+| `just lint` | Runs `server-lint`, `web-lint` and `desktop-lint`. It changes no files. |
+| `just fmt` | Runs `server-fmt`, `web-fmt` and `desktop-fmt`. |
 | `just typecheck` | Runs `server-typecheck` and `web-typecheck`. |
-| `just test` | Runs `server-test` and `web-test`. |
+| `just test` | Runs `server-test`, `web-test` and `desktop-test`. |
 | `just check` | Runs `lint`, then `typecheck`, then `test`. |
-| `just build` | Runs `server-build` and `web-build`. |
+| `just build` | Runs `server-build`, `web-build` and `desktop-build`. |
 | `just dev` | Starts the web dev server with `web-dev`. |
 | `just server-setup` | Installs the server and its dev tools from `server/uv.lock` with `uv sync --locked`. |
 | `just server-lint` | Runs `ruff check` and `ruff format --check`. It changes no files. |
@@ -67,8 +69,14 @@ Every task is a `just` recipe. Run `just` on its own to list them. Each recipe r
 | `just web-test` | Runs the tests with Vitest and fails if coverage drops under 90%. |
 | `just web-build` | Type-checks the web code, then builds it into `web/dist/` with Vite. |
 | `just web-dev` | Starts the Vite dev server. |
+| `just desktop-setup` | Downloads the desktop app's crates from `desktop/src-tauri/Cargo.lock` with `cargo fetch --locked`. |
+| `just desktop-lint` | Runs `cargo fmt --check`, then Clippy with every warning treated as an error. It changes no files. |
+| `just desktop-fmt` | Formats the Rust code with `cargo fmt`. |
+| `just desktop-test` | Runs the Rust tests with `cargo test`. |
+| `just desktop-build` | Builds the app in release and production mode into `desktop/src-tauri/target/release/`. |
+| `just desktop-run` | Builds the app in debug mode and opens its window. |
 
-The desktop app setup arrives in a later change, together with its `just` recipes.
+The `desktop-*` recipes use plain `cargo`, run in `desktop/` so that rustup finds the pinned toolchain, and point cargo at `desktop/src-tauri/Cargo.toml`.
 
 ## Branches
 

@@ -1,42 +1,47 @@
 # Every project task starts here. Run `just` to list the recipes.
 # Recipes run from the repository root. `server-*` recipes target the Python project in server/,
-# `web-*` recipes target the web UI in web/, and the aggregate recipes run both.
+# `web-*` recipes target the web UI in web/, `desktop-*` recipes target the Tauri app in desktop/,
+# and the aggregate recipes run them together.
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 # `--locked` fails if uv.lock is out of date instead of silently rewriting it.
 uv_run := "uv --directory server run --locked"
 
+# rustup picks the toolchain from the current directory, so the `desktop-*` recipes run in desktop/
+# to use the version pinned in desktop/rust-toolchain.toml. They point cargo at the crate's manifest.
+desktop_manifest := "--manifest-path src-tauri/Cargo.toml"
+
 # List the recipes
 default:
     @just --list --unsorted
 
-# Install the server and web dependencies from their lockfiles
+# Install the server, web and desktop dependencies from their lockfiles
 [parallel]
-setup: server-setup web-setup
+setup: server-setup web-setup desktop-setup
 
-# Lint and check formatting of the server and web without changing files
+# Lint and check formatting of the server, web and desktop without changing files
 [parallel]
-lint: server-lint web-lint
+lint: server-lint web-lint desktop-lint
 
-# Apply lint fixes and format the server and web code
+# Apply lint fixes and format the server and web code, and format the desktop code
 [parallel]
-fmt: server-fmt web-fmt
+fmt: server-fmt web-fmt desktop-fmt
 
 # Type-check the server and web in strict mode
 [parallel]
 typecheck: server-typecheck web-typecheck
 
-# Run the server and web tests with coverage
+# Run the server and web tests with coverage, and the desktop tests
 [parallel]
-test: server-test web-test
+test: server-test web-test desktop-test
 
-# Run lint, then typecheck, then test, for the server and web
+# Run lint, then typecheck, then test, for the server, web and desktop
 check: lint typecheck test
 
-# Build the server packages and the web bundle
+# Build the server packages, the web bundle and the desktop app
 [parallel]
-build: server-build web-build
+build: server-build web-build desktop-build
 
 # Start the web dev server
 dev: web-dev
@@ -94,3 +99,34 @@ web-build:
 # Start the Vite dev server for the web UI
 web-dev:
     pnpm --dir web dev
+
+# Download the desktop app's crates from Cargo.lock
+[working-directory: 'desktop']
+desktop-setup:
+    cargo fetch --locked {{ desktop_manifest }}
+
+# Check the desktop code's formatting and lint it with Clippy, failing on any warning
+[working-directory: 'desktop']
+desktop-lint:
+    cargo fmt {{ desktop_manifest }} --check
+    cargo clippy {{ desktop_manifest }} --all-targets --locked -- -D warnings
+
+# Format the desktop code with rustfmt
+[working-directory: 'desktop']
+desktop-fmt:
+    cargo fmt {{ desktop_manifest }}
+
+# Run the desktop tests
+[working-directory: 'desktop']
+desktop-test:
+    cargo test {{ desktop_manifest }} --locked
+
+# Build the desktop app in release and production mode into desktop/src-tauri/target/release/
+[working-directory: 'desktop']
+desktop-build:
+    cargo build {{ desktop_manifest }} --locked --release --features custom-protocol
+
+# Build and open the desktop app in a debug build
+[working-directory: 'desktop']
+desktop-run:
+    cargo run {{ desktop_manifest }} --locked

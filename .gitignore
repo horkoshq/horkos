@@ -25,6 +25,7 @@ test-results/
 
 # Rust and Tauri (desktop/)
 desktop/src-tauri/target/
+desktop/src-tauri/gen/schemas/
 
 # MkDocs
 site/
