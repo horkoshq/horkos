@@ -5,10 +5,12 @@ repository, or a malformed `.gatehouse/generated.txt`).
 """
 
 from collections.abc import Sequence
+from enum import StrEnum
 from typing import Annotated, NoReturn
 
 import typer
 
+from gatehouse.checks.annotations import violation_annotation
 from gatehouse.checks.files import CheckError, list_files, repo_root
 from gatehouse.checks.generated import (
     DEFAULT_TIMEOUT_SECONDS,
@@ -28,6 +30,13 @@ check_app = typer.Typer(
     ),
     no_args_is_help=True,
 )
+
+
+class OutputFormat(StrEnum):
+    """How `gatehouse check lines` reports a file over the limit."""
+
+    TEXT = "text"
+    GITHUB = "github"
 
 
 def _fail(message: str) -> NoReturn:
@@ -55,6 +64,14 @@ def lines_command(
             show_default=False,
         ),
     ] = None,
+    output_format: Annotated[
+        OutputFormat,
+        typer.Option(
+            "--format",
+            help="text: one line per file over the limit. github: one GitHub Actions error "
+            "annotation per file, which shows inline on the pull request.",
+        ),
+    ] = OutputFormat.TEXT,
 ) -> None:
     try:
         root = repo_root()
@@ -65,7 +82,10 @@ def lines_command(
     exempt = sum(1 for path in files if is_exempt(path, entries))
     violations = find_violations(root, files, lambda path: is_exempt(path, entries))
     for violation in violations:
-        typer.echo(f"{violation.path}: {violation.lines} lines (limit {MAX_LINES})")
+        if output_format is OutputFormat.GITHUB:
+            typer.echo(violation_annotation(violation))
+        else:
+            typer.echo(f"{violation.path}: {violation.lines} lines (limit {MAX_LINES})")
     checked = f"{_files(len(files))} checked, {exempt} exempt as generated"
     if violations:
         typer.echo(f"{_files(len(violations))} over the {MAX_LINES}-line limit ({checked}).")

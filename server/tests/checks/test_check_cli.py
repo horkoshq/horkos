@@ -58,6 +58,64 @@ def test_lines_with_explicit_paths_checks_only_those(repo: Repo) -> None:
     assert "1 file over the 500-line limit (1 file checked" in out
 
 
+def test_lines_resolves_paths_against_the_root_from_a_subdirectory(
+    repo: Repo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # pre-commit passes root-relative paths, and `uv --directory server` runs in server/.
+    repo.write("server/big.py", repo.lines_of(501))
+    repo.write("web/small.ts", "x\n")
+    monkeypatch.chdir(repo.root / "server")
+    code, out, _ = gatehouse("lines", "server/big.py", "web/small.ts")
+    assert code == 1
+    assert out.splitlines() == [
+        "server/big.py: 501 lines (limit 500)",
+        "1 file over the 500-line limit (2 files checked, 0 exempt as generated).",
+    ]
+
+
+def test_lines_format_github_prints_annotations_then_the_summary(repo: Repo) -> None:
+    repo.write("z/big.py", repo.lines_of(700))
+    repo.write("a/big.py", repo.lines_of(501))
+    code, out, _ = gatehouse("lines", "--format", "github")
+    assert code == 1
+    assert out.splitlines() == [
+        "::error file=a/big.py,line=501,title=File over 500 lines"
+        "::a/big.py is 501 lines (limit 500)",
+        "::error file=z/big.py,line=501,title=File over 500 lines"
+        "::z/big.py is 700 lines (limit 500)",
+        "2 files over the 500-line limit (3 files checked, 0 exempt as generated).",
+    ]
+
+
+def test_lines_format_github_passes_with_only_the_summary(repo: Repo) -> None:
+    repo.write("ok.py", repo.lines_of(500))
+    code, out, _ = gatehouse("lines", "--format", "github")
+    assert code == 0
+    assert out == "No file over the 500-line limit (2 files checked, 0 exempt as generated).\n"
+
+
+def test_lines_format_text_is_the_default(repo: Repo) -> None:
+    repo.write("big.py", repo.lines_of(501))
+    assert gatehouse("lines", "--format", "text") == gatehouse("lines")
+
+
+def test_lines_format_github_escapes_a_crafted_file_name(repo: Repo) -> None:
+    repo.write("x\n::warning::y,z:w%.py", repo.lines_of(501))
+    code, out, _ = gatehouse("lines", "--format", "github")
+    assert code == 1
+    assert out.splitlines() == [
+        "::error file=x%0A%3A%3Awarning%3A%3Ay%2Cz%3Aw%25.py,line=501,title=File over 500 lines"
+        "::x%0A::warning::y,z:w%25.py is 501 lines (limit 500)",
+        "1 file over the 500-line limit (2 files checked, 0 exempt as generated).",
+    ]
+
+
+def test_lines_rejects_an_unknown_format(repo: Repo) -> None:
+    code, _, err = gatehouse("lines", "--format", "json")
+    assert code == 2
+    assert "--format" in err
+
+
 def test_listed_generated_file_is_exempt_and_unlisted_fails(repo: Repo) -> None:
     repo.write("gen/big.lock", repo.lines_of(600))
     code, out, _ = gatehouse("lines")

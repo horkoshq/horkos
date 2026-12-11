@@ -44,6 +44,12 @@ dev = [
 requires = ["uv_build>=0.13.13,<0.14"]
 build-backend = "uv_build"
 
+[tool.uv]
+# The uv versions this project works with, and the one source of truth for the uv version. uv
+# refuses to run outside this range. CI installs the lowest version in it (setup-uv reads this
+# setting with `resolution-strategy: lowest`), and the dev container pins the same version.
+required-version = ">=0.13.13,<0.14"
+
 [tool.uv.build-backend]
 # Ship the tests in the sdist so downstream packagers can run them.
 source-include = ["tests/**"]
