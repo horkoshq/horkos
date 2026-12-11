@@ -1,4 +1,4 @@
-"""The one glob matcher used for `.gatehouse/generated.txt`.
+"""The one glob matcher used for `.horkos/generated.txt`.
 
 Globs match repo-relative paths that use `/` as the separator. The whole path must match.
 

@@ -1,4 +1,4 @@
-"""The `gatehouse hooks` commands, which Claude Code runs as hooks for contributors to this repo.
+"""The `horkos hooks` commands, which Claude Code runs as hooks for contributors to this repo.
 
 They are set up in `.claude/settings.json` and are not meant to be run by hand.
 """
@@ -7,8 +7,8 @@ from pathlib import Path
 
 import typer
 
-from gatehouse.checks import line_cap_hook
-from gatehouse.checks.lines import MAX_LINES
+from horkos.checks import line_cap_hook
+from horkos.checks.lines import MAX_LINES
 
 hooks_app = typer.Typer(
     name="hooks",

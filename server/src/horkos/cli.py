@@ -1,16 +1,16 @@
-"""The `gatehouse` command line. Subcommands are added to `app`."""
+"""The `horkos` command line. Subcommands are added to `app`."""
 
 from typing import Annotated
 
 import typer
 
-from gatehouse import __version__
-from gatehouse.checks.cli import check_app
-from gatehouse.hooks_cli import hooks_app
+from horkos import __version__
+from horkos.checks.cli import check_app
+from horkos.hooks_cli import hooks_app
 
 app = typer.Typer(
-    name="gatehouse",
-    help="Gatehouse: a control room for coding agents.",
+    name="horkos",
+    help="Horkos: a control room for coding agents.",
     no_args_is_help=True,
     add_completion=False,
 )
@@ -36,9 +36,9 @@ def root(
         ),
     ] = False,
 ) -> None:
-    """Gatehouse: a control room for coding agents."""
+    """Horkos: a control room for coding agents."""
 
 
 def main() -> None:
-    """Run the command line. This is the `gatehouse` console script."""
+    """Run the command line. This is the `horkos` console script."""
     app()

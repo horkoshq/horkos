@@ -1,4 +1,4 @@
-//! The Gatehouse desktop app.
+//! The Horkos desktop app.
 //!
 //! For now it opens one window on a bundled placeholder page. Later it will open the room's web UI,
 //! served by the local server.
@@ -11,7 +11,7 @@
 pub fn run() {
     tauri::Builder::default()
         .run(tauri::generate_context!())
-        .expect("the Gatehouse desktop app failed to start");
+        .expect("the Horkos desktop app failed to start");
 }
 
 #[cfg(test)]
@@ -27,14 +27,14 @@ mod tests {
     #[test]
     fn config_sets_app_identity_and_one_window() {
         let config = config();
-        assert_eq!(config.identifier, "dev.thomasbernier.gatehouse");
-        assert_eq!(config.product_name.as_deref(), Some("Gatehouse"));
+        assert_eq!(config.identifier, "dev.thomasbernier.horkos");
+        assert_eq!(config.product_name.as_deref(), Some("Horkos"));
 
         let [window] = config.app.windows.as_slice() else {
             panic!("expected exactly one window");
         };
         assert_eq!(window.label, "main");
-        assert_eq!(window.title, "Gatehouse");
+        assert_eq!(window.title, "Horkos");
         assert_eq!((window.width, window.height), (1200.0, 800.0));
     }
 

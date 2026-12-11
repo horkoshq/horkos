@@ -1,6 +1,6 @@
 name: Repository checks
 
-# Enforces the 500-line rule on every file, and reruns the commands in .gatehouse/generated.txt
+# Enforces the 500-line rule on every file, and reruns the commands in .horkos/generated.txt
 # to prove that every file exempt from the rule is really generated. See "The 500-line rule" in
 # CONTRIBUTING.md.
 #
@@ -47,7 +47,7 @@ jobs:
       # File names come from the pull request. `--format github` escapes them, so each violation
       # is one error annotation that shows inline on the pull request and no name can add another.
       - name: Check every file against the 500-line limit
-        run: uv --directory server run --locked --no-dev gatehouse check lines --format github
+        run: uv --directory server run --locked --no-dev horkos check lines --format github
 
   generated-files:
     name: Generated files
@@ -117,12 +117,12 @@ jobs:
 
       # File names and command output come from the pull request. Stop the runner from reading
       # them as workflow commands, and start it again however the step ends.
-      - name: Rerun the commands in .gatehouse/generated.txt
+      - name: Rerun the commands in .horkos/generated.txt
         run: |
           token="generated-$(openssl rand -hex 16)"
           echo "::stop-commands::${token}"
           trap 'echo "::${token}::"' EXIT
-          uv --directory server run --locked --no-dev gatehouse check generated
+          uv --directory server run --locked --no-dev horkos check generated
 
       - name: Show what the commands changed
         if: failure()

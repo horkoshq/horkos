@@ -5,8 +5,8 @@ import sys
 import pytest
 from typer.testing import CliRunner
 
-from gatehouse import __version__
-from gatehouse.cli import app, version_callback
+from horkos import __version__
+from horkos.cli import app, version_callback
 
 runner = CliRunner()
 
@@ -32,7 +32,7 @@ def test_version_callback_does_nothing_without_the_flag(
 
 def test_python_dash_m_prints_version() -> None:
     completed = subprocess.run(
-        [sys.executable, "-m", "gatehouse", "--version"],
+        [sys.executable, "-m", "horkos", "--version"],
         capture_output=True,
         text=True,
         check=False,
@@ -45,5 +45,5 @@ def test_python_dash_m_prints_version() -> None:
 def test_importing_main_module_does_not_run_the_cli(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    importlib.import_module("gatehouse.__main__")
+    importlib.import_module("horkos.__main__")
     assert capsys.readouterr().out == ""

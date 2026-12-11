@@ -1,7 +1,7 @@
-"""The `gatehouse check` commands.
+"""The `horkos check` commands.
 
 Exit codes: 0 when the check passes, 1 when it finds a problem, 2 when it cannot run (not in a git
-repository, or a malformed `.gatehouse/generated.txt`).
+repository, or a malformed `.horkos/generated.txt`).
 """
 
 from collections.abc import Sequence
@@ -10,9 +10,9 @@ from typing import Annotated, NoReturn
 
 import typer
 
-from gatehouse.checks.annotations import violation_annotation
-from gatehouse.checks.files import CheckError, list_files, repo_root
-from gatehouse.checks.generated import (
+from horkos.checks.annotations import violation_annotation
+from horkos.checks.files import CheckError, list_files, repo_root
+from horkos.checks.generated import (
     DEFAULT_TIMEOUT_SECONDS,
     GENERATED_LIST,
     EntryResult,
@@ -20,7 +20,7 @@ from gatehouse.checks.generated import (
     is_exempt,
     load_entries,
 )
-from gatehouse.checks.lines import MAX_LINES, find_violations
+from horkos.checks.lines import MAX_LINES, find_violations
 
 check_app = typer.Typer(
     name="check",
@@ -33,7 +33,7 @@ check_app = typer.Typer(
 
 
 class OutputFormat(StrEnum):
-    """How `gatehouse check lines` reports a file over the limit."""
+    """How `horkos check lines` reports a file over the limit."""
 
     TEXT = "text"
     GITHUB = "github"

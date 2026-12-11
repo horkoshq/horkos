@@ -1,12 +1,12 @@
 import pytest
 
-from gatehouse.checks.annotations import (
+from horkos.checks.annotations import (
     error_command,
     escape_data,
     escape_property,
     violation_annotation,
 )
-from gatehouse.checks.lines import Violation
+from horkos.checks.lines import Violation
 
 # Undo the escapes as GitHub's runner does (ActionCommand.cs in actions/runner).
 _DATA_UNESCAPES = (("%0D", "\r"), ("%0A", "\n"), ("%25", "%"))

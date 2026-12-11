@@ -141,7 +141,7 @@ wheels = [
 ]
 
 [[package]]
-name = "gatehouse"
+name = "horkos-cli"
 version = "0.0.0"
 source = { editable = "." }
 dependencies = [

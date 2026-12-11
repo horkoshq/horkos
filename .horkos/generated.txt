@@ -2,7 +2,7 @@
 #
 # Every hand-written file in this repository is 500 lines or fewer, with no exceptions. A file is
 # exempt only when it is listed here together with the command that writes it, and every entry
-# must name that command. `gatehouse check generated` reruns each command from the repository root
+# must name that command. `horkos check generated` reruns each command from the repository root
 # and fails if its files differ from what is committed, so no hand-written file can hide here.
 #
 # Format: one entry per line, `<glob> | <command>`, split on the first ` | `. The glob is a path
