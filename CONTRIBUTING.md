@@ -194,7 +194,19 @@ A pull request is ready for review when:
 - It contains no secrets: no keys, tokens, passwords or private hostnames.
 - It follows the 500-line rule.
 
-**The 500-line rule.** Every hand-written file is at most 500 lines. There are no exceptions. If a file grows past the limit, split it. Generated files are exempt only when they are listed in `.gatehouse/generated.txt` together with the command that writes them. CI enforces this rule.
+**The 500-line rule.** Every hand-written file is at most 500 lines. There are no exceptions. If a file grows past the limit, split it. Generated files are exempt only when they are listed in `.gatehouse/generated.txt` together with the command that writes them.
+
+`gatehouse check lines` (or `just check-lines`, which `just check` runs) fails if any file is over the limit. It checks the tracked files and the untracked files that are not ignored, or only the paths you pass it. It skips binary files and symlinks.
+
+Each line of `.gatehouse/generated.txt` is `<glob> | <command>`: a path relative to the repository root, where `*` and `?` match within one directory and `**` matches any number of directories, then one bash command, run from the repository root, that writes the matching files. Blank lines and lines starting with `#` are ignored. For example:
+
+```text
+server/uv.lock | uv --directory server lock
+```
+
+`gatehouse check generated` (or `just check-generated`) reruns every command and fails if the files differ from what is committed, or if a glob matches no tracked file, so no hand-written file can hide on that list. It may change your working tree and never reverts anything, so `just check` leaves it out. Its output tells you how to restore the files with `git restore`.
+
+A pre-commit hook and a CI job that enforce both checks come next. Until then, run them yourself before you open a pull request.
 
 ## AI-assisted contributions
 
