@@ -1,0 +1,52 @@
+# Lockfiles (uv.lock, pnpm-lock.yaml, Cargo.lock) and .gatehouse/ are tracked: never ignore them.
+
+# Python (server/)
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Node and Vite (web/)
+node_modules/
+.vite/
+*.tsbuildinfo
+vite.config.*.timestamp-*
+coverage/
+playwright-report/
+test-results/
+
+# Rust and Tauri (desktop/)
+desktop/src-tauri/target/
+
+# MkDocs
+site/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+*.swp
+.vscode/*
+!.vscode/extensions.json
+
+# Always tracked: these rules come last so nothing above can ignore them
+!uv.lock
+!pnpm-lock.yaml
+!Cargo.lock
+!.gatehouse/
+!.gatehouse/**
