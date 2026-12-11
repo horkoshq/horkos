@@ -1,0 +1,13 @@
+# The system packages Tauri 2 needs to build on Debian and Ubuntu, as listed on
+# https://v2.tauri.app/start/prerequisites/
+# The dev container (.devcontainer/Dockerfile) and the desktop job in .github/workflows/ci.yml both
+# install this list. One package per line; text after `#` is ignored.
+build-essential
+curl
+file
+libayatana-appindicator3-dev
+librsvg2-dev
+libssl-dev
+libwebkit2gtk-4.1-dev
+libxdo-dev
+wget

@@ -1,0 +1,13 @@
+name: Set up just
+description: >-
+  Installs just at the version in .just-version with scripts/install-just.sh, the same script the
+  dev container uses, and puts it on the PATH. Needs the repository checked out.
+
+runs:
+  using: composite
+  steps:
+    - name: Install just
+      shell: bash
+      run: |
+        scripts/install-just.sh "${RUNNER_TEMP}/just/bin"
+        echo "${RUNNER_TEMP}/just/bin" >>"${GITHUB_PATH}"

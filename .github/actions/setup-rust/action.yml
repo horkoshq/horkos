@@ -1,0 +1,80 @@
+name: Set up Rust
+description: >-
+  Installs the Rust toolchain that desktop/rust-toolchain.toml selects and, when asked, the Linux
+  packages Tauri needs and a Cargo cache. Needs the repository checked out.
+
+inputs:
+  cache:
+    description: Restore and save the Cargo registry and the desktop app's build output.
+    default: "false"
+  linux-packages:
+    description: On Linux, install the system packages listed in desktop/linux-packages.txt.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    # The packages are about 90 MB, and a slow Ubuntu mirror once took six minutes to serve them, so
+    # the downloaded .deb files are cached. apt checks each one against the package index and
+    # downloads any newer version, so a cached file can only save a download. The key includes the
+    # runner image's version, so the cache starts again when GitHub updates the image.
+    - name: Name the cache for the Linux packages
+      id: apt-key
+      if: runner.os == 'Linux' && inputs.linux-packages == 'true'
+      shell: bash
+      env:
+        LIST_HASH: ${{ hashFiles('desktop/linux-packages.txt') }}
+      run: echo "key=apt-${ImageOS:-unknown}-${ImageVersion:-unknown}-${LIST_HASH}" >>"${GITHUB_OUTPUT}"
+
+    - name: Restore the Linux packages from the cache
+      id: apt-cache
+      if: runner.os == 'Linux' && inputs.linux-packages == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/apt-archives
+        key: ${{ steps.apt-key.outputs.key }}
+
+    - name: Install the Linux packages Tauri needs
+      if: runner.os == 'Linux' && inputs.linux-packages == 'true'
+      shell: bash
+      run: |
+        archives="${HOME}/.cache/apt-archives"
+        mkdir -p "$archives"
+        if compgen -G "${archives}/*.deb" >/dev/null; then
+          sudo cp "${archives}"/*.deb /var/cache/apt/archives/
+        fi
+        sudo apt-get update
+        sed -e 's/#.*//' desktop/linux-packages.txt \
+          | sudo DEBIAN_FRONTEND=noninteractive xargs apt-get install -y --no-install-recommends \
+            -o APT::Keep-Downloaded-Packages=true
+        if compgen -G "/var/cache/apt/archives/*.deb" >/dev/null; then
+          cp /var/cache/apt/archives/*.deb "$archives"/
+        fi
+
+    - name: Save the Linux packages to the cache
+      if: >-
+        runner.os == 'Linux' && inputs.linux-packages == 'true'
+        && steps.apt-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/apt-archives
+        key: ${{ steps.apt-key.outputs.key }}
+
+    # rustup is on the runner. With no argument, it installs the toolchain that
+    # desktop/rust-toolchain.toml selects in desktop/. RUSTUP_TOOLCHAIN makes every later step use
+    # that toolchain from any directory, including the cache action below, which runs rustc from the
+    # repository root and puts its version in the cache key.
+    - name: Install the Rust toolchain
+      shell: bash
+      working-directory: desktop
+      run: |
+        rustup toolchain install
+        toolchain="$(rustup show active-toolchain)"
+        echo "RUSTUP_TOOLCHAIN=${toolchain%% *}" >>"${GITHUB_ENV}"
+        cargo --version
+
+    - name: Cache Cargo
+      if: inputs.cache == 'true'
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        workspaces: desktop/src-tauri -> target

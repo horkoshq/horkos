@@ -27,11 +27,11 @@ Issues and pull requests are labelled by type, area and status. Issues marked `g
 
 You need:
 
-- [Python 3.12 or later](https://www.python.org/downloads/). uv can also [install Python for you](https://docs.astral.sh/uv/guides/install-python/).
+- [Python](https://www.python.org/downloads/), at a version that `requires-python` in `server/pyproject.toml` allows. uv can also [install Python for you](https://docs.astral.sh/uv/guides/install-python/).
 - [uv](https://docs.astral.sh/uv/getting-started/installation/), which manages the Python server's environment and dependencies.
-- [Node.js 26](https://nodejs.org/en/download), the current Active LTS release, for the web UI.
+- [Node.js](https://nodejs.org/en/download), at the version in `web/.node-version`, for the web UI.
 - pnpm, through [Corepack](https://github.com/nodejs/corepack#readme). Node.js 25 and later no longer include Corepack, so install it with `npm install --global corepack@latest`, then run `corepack enable`. Corepack then uses the pnpm version pinned in `web/package.json`.
-- [just](https://just.systems/man/en/packages.html), the task runner.
+- [just](https://just.systems/man/en/packages.html), the task runner. CI and the dev container use the version in `.just-version`. To install that version, run `scripts/install-just.sh ~/.local/bin`, or name any other directory on your `PATH`. The script checks the download against a pinned SHA-256.
 - [Rust through rustup](https://www.rust-lang.org/tools/install), for the desktop app. You don't need to pick a Rust version: rustup installs the toolchain pinned in `desktop/rust-toolchain.toml`, with rustfmt and Clippy, the first time a `desktop-*` recipe runs.
 - [Tauri's system prerequisites](https://v2.tauri.app/start/prerequisites/), for the desktop app. On Linux that means WebKitGTK 4.1 and a few other system packages; the page gives the install command for each distribution. On macOS, the Xcode Command Line Tools are enough: run `xcode-select --install`. You don't need the Tauri CLI.
 
@@ -100,11 +100,24 @@ To skip a hook for one commit, set `SKIP` to its id, for example `SKIP=pyright g
 
 ### Dev container
 
-For a ready-made setup, the repository has a [dev container](https://containers.dev/) in `.devcontainer/`. It has Python 3.12, uv, Node.js 26 with Corepack, Rust through rustup, just, and the system packages Tauri needs. Open the repository in VS Code and choose **Reopen in Container**, or use any other tool that supports dev containers. The container runs `just setup` when it is created, so `just check` works straight away, and VS Code installs the recommended extensions.
+For a ready-made setup, the repository has a [dev container](https://containers.dev/) in `.devcontainer/`. It has uv, Node.js with Corepack, Rust through rustup, just, and the system packages Tauri needs, each at the version pinned in the repository: the same files CI reads. uv installs the Python version in `server/.python-version` when `just setup` runs. Open the repository in VS Code and choose **Reopen in Container**, or use any other tool that supports dev containers. The container runs `just setup` when it is created, so `just check` works straight away, and VS Code installs the recommended extensions.
 
 The desktop app builds and its tests run in the container, but the container does not forward a display, so its window cannot open there. Run `just desktop-run` on your own machine.
 
 The container keeps its own `server/.venv`, `web/node_modules` and Rust build output in Docker volumes, so it does not change the ones on your machine. The git hooks are shared, because they live in `.git/hooks/`, and they point at the copy of pre-commit that installed them. If you commit both inside and outside the container, run `just hooks-install` again each time you switch.
+
+## Continuous integration
+
+The CI workflow, `.github/workflows/ci.yml`, runs on every pull request and every push to `main`. It runs on Linux (`ubuntu-latest`) and macOS (`macos-latest`):
+
+- **Server:** `server-lint`, `server-typecheck` and `server-test`, on Python 3.12 and 3.13 on Linux, and on Python 3.13 on macOS. One run uploads the coverage report as an artifact.
+- **Web:** `web-setup`, `web-lint`, `web-typecheck`, `web-test` and `web-build`.
+- **Desktop:** `desktop-lint` and `desktop-test`. On Linux, it first installs the system packages in `desktop/linux-packages.txt`, the same list the dev container installs.
+- **Hooks:** `hooks-test`, then every pre-commit hook on every file. This job runs on Linux only.
+
+Each step runs the same `just` recipe you run locally, with the tool versions pinned in the repository, so passing locally and passing in CI mean the same thing.
+
+The check that matters is **CI passed**. It succeeds only when every job above succeeds on every platform, so it is the one to watch on your pull request. Windows joins the workflow in a later release.
 
 ## Branches
 

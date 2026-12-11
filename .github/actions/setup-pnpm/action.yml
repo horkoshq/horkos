@@ -1,0 +1,41 @@
+name: Set up Node.js and pnpm
+description: >-
+  Installs the Node.js version in web/.node-version, then Corepack, which provides the pnpm version
+  pinned in the packageManager field of web/package.json. Caches Corepack's download of pnpm and
+  the pnpm package store. Needs the repository checked out.
+
+runs:
+  using: composite
+  steps:
+    # Caching is done below, once Corepack is installed: setup-node can only cache for a package
+    # manager that is already installed.
+    - name: Set up Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: web/.node-version
+        package-manager-cache: false
+
+    # Node.js 25 and later no longer include Corepack. This installs it the way CONTRIBUTING.md
+    # tells contributors to. Corepack then checks pnpm against the hash in web/package.json.
+    # The store goes in the runner's temporary directory, on the same disk as the checkout, so pnpm
+    # can hard-link packages from it into web/node_modules.
+    - name: Install Corepack
+      shell: bash
+      run: |
+        npm install --global corepack@latest
+        echo "pnpm_config_store_dir=${RUNNER_TEMP}/pnpm-store" >>"${GITHUB_ENV}"
+
+    - name: Cache pnpm and its package store
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cache/node/corepack
+          ${{ runner.temp }}/pnpm-store
+        key: pnpm-store-${{ runner.os }}-${{ hashFiles('web/package.json', 'web/pnpm-lock.yaml') }}
+        restore-keys: pnpm-store-${{ runner.os }}-
+
+    - name: Enable pnpm through Corepack
+      shell: bash
+      run: |
+        corepack enable pnpm
+        pnpm --dir web --version

@@ -1,0 +1,258 @@
+name: CI
+
+# Lints, type-checks, tests and builds the server, web and desktop projects on Linux and macOS, and
+# runs every pre-commit hook on every file. Each step runs the same `just` recipe contributors run,
+# so passing locally and passing here mean the same thing. See "Continuous integration" in
+# CONTRIBUTING.md.
+#
+# `CI passed` is the one check to require: it fails unless every other job succeeded, so adding a
+# matrix leg never changes the name of the required check.
+#
+# Every tool version is read from the repository, never written here:
+# - just: .just-version, installed by scripts/install-just.sh, as in the dev container.
+# - uv: required-version in server/pyproject.toml, the lowest version it allows.
+# - Python: the matrix below. `python-version` sets UV_PYTHON, which overrides server/.python-version.
+# - Node.js: web/.node-version.
+# - pnpm: the packageManager field of web/package.json, through Corepack.
+# - Rust: desktop/rust-toolchain.toml.
+# - Tauri's Linux packages: desktop/linux-packages.txt, as in the dev container.
+#
+# Steps that run project code go through scripts/ci/without-workflow-commands.sh: their output
+# comes from the pull request, so the runner must not read it as workflow commands.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  server:
+    name: Server (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    # Both Python versions run on Linux. macOS runs only the newer one: a difference between Python
+    # versions shows up on either system, and macOS runners are scarce, so each leg there is a wait.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.12", "3.13"]
+        exclude:
+          - os: macos-latest
+            python: "3.12"
+        # One leg uploads the coverage report: it shows which lines the tests cover, not where.
+        include:
+          - os: ubuntu-latest
+            python: "3.12"
+            coverage: true
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv and Python ${{ matrix.python }}
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: server/pyproject.toml
+          resolution-strategy: lowest
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+          cache-python: true
+          cache-dependency-glob: server/uv.lock
+
+      - name: Set up just
+        uses: ./.github/actions/setup-just
+
+      # Fails the leg if uv picked any other Python, for example the one in server/.python-version.
+      - name: Check that the server runs on Python ${{ matrix.python }}
+        env:
+          EXPECTED: ${{ matrix.python }}
+        run: |
+          actual="$(uv --directory server run --locked python -c \
+            'import sys; print(f"{sys.version_info[0]}.{sys.version_info[1]}")')"
+          uv --directory server run --locked python -VV
+          if [[ "$actual" != "$EXPECTED" ]]; then
+            echo "::error::uv runs the server on Python ${actual}, not ${EXPECTED}."
+            exit 1
+          fi
+
+      - name: Lint
+        run: scripts/ci/without-workflow-commands.sh just server-lint
+
+      - name: Type-check
+        run: scripts/ci/without-workflow-commands.sh just server-typecheck
+
+      - name: Test with coverage
+        run: scripts/ci/without-workflow-commands.sh just server-test
+
+      - name: Write the coverage report
+        if: matrix.coverage
+        run: |
+          scripts/ci/without-workflow-commands.sh \
+            uv --directory server run --locked coverage html --directory htmlcov
+          scripts/ci/without-workflow-commands.sh \
+            uv --directory server run --locked coverage xml -o coverage.xml
+
+      - name: Upload the coverage report
+        if: matrix.coverage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: server-coverage
+          path: |
+            server/htmlcov/
+            server/coverage.xml
+          if-no-files-found: error
+          retention-days: 14
+
+  web:
+    name: Web (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup-pnpm
+
+      - name: Set up just
+        uses: ./.github/actions/setup-just
+
+      - name: Install dependencies
+        run: scripts/ci/without-workflow-commands.sh just web-setup
+
+      - name: Lint
+        run: scripts/ci/without-workflow-commands.sh just web-lint
+
+      - name: Type-check
+        run: scripts/ci/without-workflow-commands.sh just web-typecheck
+
+      - name: Test with coverage
+        run: scripts/ci/without-workflow-commands.sh just web-test
+
+      - name: Build
+        run: scripts/ci/without-workflow-commands.sh just web-build
+
+  desktop:
+    name: Desktop (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+        with:
+          cache: "true"
+          linux-packages: "true"
+
+      - name: Set up just
+        uses: ./.github/actions/setup-just
+
+      - name: Check formatting and lint with Clippy
+        run: scripts/ci/without-workflow-commands.sh just desktop-lint
+
+      - name: Test
+        run: scripts/ci/without-workflow-commands.sh just desktop-test
+
+  hooks:
+    name: Hooks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: server/pyproject.toml
+          resolution-strategy: lowest
+          enable-cache: true
+          cache-python: true
+          cache-dependency-glob: server/uv.lock
+
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup-pnpm
+
+      # The cargo-fmt hook needs only rustfmt, so this job builds nothing and caches no build output.
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+
+      - name: Set up just
+        uses: ./.github/actions/setup-just
+
+      # The environments pre-commit builds for the remote hooks, such as gitleaks.
+      - name: Cache the pre-commit hook environments
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml', 'justfile') }}
+          restore-keys: pre-commit-${{ runner.os }}-
+
+      # The Biome hook runs the Biome in web/node_modules.
+      - name: Install the web dependencies
+        run: scripts/ci/without-workflow-commands.sh just web-setup
+
+      - name: Test the commit message checker
+        run: scripts/ci/without-workflow-commands.sh just hooks-test
+
+      # Catches what a contributor skipped locally, for example with SKIP=<hook-id>. A hook that
+      # changes a file fails the step, and `--show-diff-on-failure` prints the change.
+      - name: Run every pre-commit hook on every file
+        run: scripts/ci/without-workflow-commands.sh just hooks-run
+
+  ci-passed:
+    name: CI passed
+    if: always()
+    needs: [server, web, desktop, hooks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      # A skipped or cancelled job fails this check too: only success counts.
+      - name: Fail unless every job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"${NEEDS}"
+          if ! jq -e 'all(.[]; .result == "success")' <<<"${NEEDS}" >/dev/null; then
+            echo "::error::At least one CI job did not succeed."
+            exit 1
+          fi
