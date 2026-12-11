@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Questions and ideas
-    url: https://github.com/thomasbernier97/gatehouse/discussions
+    url: https://github.com/horkoshq/horkos/discussions
     about: Ask questions and share ideas in GitHub Discussions. Please search first.
   - name: Report a security vulnerability
-    url: https://github.com/thomasbernier97/gatehouse/security/advisories/new
+    url: https://github.com/horkoshq/horkos/security/advisories/new
     about: Report vulnerabilities privately. Never in a public issue. See SECURITY.md.

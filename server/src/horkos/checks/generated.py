@@ -1,8 +1,8 @@
-"""Parse `.gatehouse/generated.txt` and check that every file listed there really is generated.
+"""Parse `.horkos/generated.txt` and check that every file listed there really is generated.
 
 The format is UTF-8 text. Blank lines and lines starting with `#` are ignored. Every other line is
 `<glob> | <command>`, split on the first ` | `. The glob is a repo-relative path (see
-`gatehouse.checks.globs` for what `*`, `**` and `?` match), and the command is one bash command
+`horkos.checks.globs` for what `*`, `**` and `?` match), and the command is one bash command
 line, run from the repository root. A file that matches any glob is exempt from the 500-line rule.
 """
 
@@ -13,17 +13,17 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from gatehouse.checks.files import CheckError, run_git, tracked_files
-from gatehouse.checks.globs import glob_matches
+from horkos.checks.files import CheckError, run_git, tracked_files
+from horkos.checks.globs import glob_matches
 
-GENERATED_LIST = Path(".gatehouse") / "generated.txt"
+GENERATED_LIST = Path(".horkos") / "generated.txt"
 SEPARATOR = " | "
 DEFAULT_TIMEOUT_SECONDS = 300.0
 OUTPUT_TAIL_LINES = 20
 
 
 class GeneratedListError(CheckError):
-    """`.gatehouse/generated.txt` cannot be read or has a malformed line."""
+    """`.horkos/generated.txt` cannot be read or has a malformed line."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,7 +144,7 @@ def _run_command(root: Path, command: str, timeout: float) -> tuple[str | None, 
 def check_entry(root: Path, entry: Entry, tracked: Sequence[str], timeout: float) -> EntryResult:
     """Rerun one entry's command and report any difference from what is committed.
 
-    The command comes from the repository's own `.gatehouse/generated.txt`. It is trusted config,
+    The command comes from the repository's own `.horkos/generated.txt`. It is trusted config,
     at the same level as the `justfile`: it runs unsandboxed, with bash, from the repository root.
 
     This never reverts or cleans anything. Files the command changed stay changed.

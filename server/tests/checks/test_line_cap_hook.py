@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from gatehouse.checks.line_cap_hook import Decision, decide
+from horkos.checks.line_cap_hook import Decision, decide
 
 if TYPE_CHECKING:
     from conftest import Repo
@@ -48,7 +48,7 @@ def assert_denied(decision: Decision, path: str, lines: int) -> None:
     reason = specific["permissionDecisionReason"]
     assert reason.startswith(f"{path} would be {lines} lines, over the 500-line limit. {SPLIT}")
     assert "never a part1/part2 cut" in reason
-    assert "`.gatehouse/generated.txt` with the command that writes them" in reason
+    assert "`.horkos/generated.txt` with the command that writes them" in reason
 
 
 def assert_noted(decision: Decision, path: str, lines: int) -> None:
@@ -178,7 +178,7 @@ def test_edit_with_an_empty_old_string_on_a_file_with_content_passes(repo: Repo)
 
 
 def test_file_listed_as_generated_passes(repo: Repo) -> None:
-    repo.write(".gatehouse/generated.txt", "gen/*.txt | ./generate.sh\n")
+    repo.write(".horkos/generated.txt", "gen/*.txt | ./generate.sh\n")
     assert_silent(decide(write(repo.root / "gen" / "big.txt", repo.lines_of(600)), repo.root))
 
 

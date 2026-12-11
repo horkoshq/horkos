@@ -3,7 +3,7 @@
 // It has no GUI forwarding: the desktop app builds and its tests run here, but its window only
 // opens on your own machine. See "Development setup" in CONTRIBUTING.md.
 {
-  "name": "Gatehouse",
+  "name": "Horkos",
   "build": {
     "dockerfile": "Dockerfile",
     // The repository root, so the Dockerfile can read the files that pin each tool, the same
@@ -22,17 +22,17 @@
   "mounts": [
     {
       "type": "volume",
-      "source": "gatehouse-${devcontainerId}-venv",
+      "source": "horkos-${devcontainerId}-venv",
       "target": "${containerWorkspaceFolder}/server/.venv"
     },
     {
       "type": "volume",
-      "source": "gatehouse-${devcontainerId}-node-modules",
+      "source": "horkos-${devcontainerId}-node-modules",
       "target": "${containerWorkspaceFolder}/web/node_modules"
     },
     {
       "type": "volume",
-      "source": "gatehouse-${devcontainerId}-target",
+      "source": "horkos-${devcontainerId}-target",
       "target": "${containerWorkspaceFolder}/desktop/src-tauri/target"
     }
   ],

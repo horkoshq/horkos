@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from gatehouse.checks.files import (
+from horkos.checks.files import (
     CheckError,
     is_ignored,
     list_files,

@@ -1,20 +1,20 @@
 # Governance
 
-Gatehouse is a young project with one maintainer. This document describes how it is run today. It will change as the project grows.
+Horkos is a young project with one maintainer. This document describes how it is run today. It will change as the project grows.
 
 ## Current model
 
-Gatehouse has a single maintainer, Thomas Bernier ([@thomasbernier97](https://github.com/thomasbernier97)). The maintainer makes the final decision on scope, design, releases and who becomes a maintainer.
+Horkos has a single maintainer, Thomas Bernier ([@thomasbernier97](https://github.com/thomasbernier97)). The maintainer makes the final decision on scope, design, releases and who becomes a maintainer.
 
 ## Roles
 
-- **Users** run Gatehouse. They ask questions, report bugs and share ideas.
+- **Users** run Horkos. They ask questions, report bugs and share ideas.
 - **Contributors** improve the project with code, docs, bug reports, reviews or design feedback. Anyone can be a contributor. There is nothing to sign up for.
 - **Maintainers** review and merge pull requests, triage issues, publish releases and enforce the [Code of Conduct](CODE_OF_CONDUCT.md). Maintainers are listed in [`.github/CODEOWNERS`](.github/CODEOWNERS).
 
 ## How decisions are made
 
-Most decisions are made in public, in issues and [GitHub Discussions](https://github.com/thomasbernier97/gatehouse/discussions). Anyone can take part. The maintainer looks for agreement. When there is none, the maintainer decides and explains why.
+Most decisions are made in public, in issues and [GitHub Discussions](https://github.com/horkoshq/horkos/discussions). Anyone can take part. The maintainer looks for agreement. When there is none, the maintainer decides and explains why.
 
 Architectural decisions are recorded as an ADR (architecture decision record) in `docs/adr/`. This covers changes to the Review by Hash protocol, public APIs, configuration and storage formats, the security model, and new major dependencies. An ADR states the context, the decision and its consequences. It is proposed in a pull request and accepted when that pull request is merged. To change an accepted decision, write a new ADR that supersedes it.
 
@@ -32,6 +32,6 @@ This document changes by pull request, like any other file. A change to how deci
 
 ## If the maintainer steps away
 
-Gatehouse depends on one person for now. If the maintainer steps away, they will aim to say so in a pinned Discussion and either hand the project to a willing contributor or mark the repository as unmaintained. If there is no maintainer activity for six months and no notice, treat the project as unmaintained.
+Horkos depends on one person for now. If the maintainer steps away, they will aim to say so in a pinned Discussion and either hand the project to a willing contributor or mark the repository as unmaintained. If there is no maintainer activity for six months and no notice, treat the project as unmaintained.
 
-Gatehouse is licensed under the Apache License 2.0, so anyone may fork it and carry on the work under that licence.
+Horkos is licensed under the Apache License 2.0, so anyone may fork it and carry on the work under that licence.

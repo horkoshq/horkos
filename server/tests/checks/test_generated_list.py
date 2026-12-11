@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from gatehouse.checks.generated import (
+from horkos.checks.generated import (
     Entry,
     GeneratedListError,
     is_exempt,
@@ -47,7 +47,7 @@ def test_strips_whitespace_and_accepts_crlf() -> None:
 def test_malformed_lines_name_the_line_number(line: str, reason: str) -> None:
     with pytest.raises(GeneratedListError) as caught:
         parse_entries(f"# header\n\n{line}\n")
-    assert str(caught.value).startswith(".gatehouse/generated.txt:3: ")
+    assert str(caught.value).startswith(".horkos/generated.txt:3: ")
     assert reason in str(caught.value)
 
 
@@ -76,11 +76,11 @@ def test_load_without_a_list_has_no_entries(repo: Repo) -> None:
 
 
 def test_load_reads_the_list(repo: Repo) -> None:
-    repo.write(".gatehouse/generated.txt", "# c\nx.lock | true\n")
+    repo.write(".horkos/generated.txt", "# c\nx.lock | true\n")
     assert load_entries(repo.root) == [Entry(2, "x.lock", "true")]
 
 
 def test_load_rejects_invalid_utf8(repo: Repo) -> None:
-    repo.write(".gatehouse/generated.txt", b"x.lock | echo \xff\n")
+    repo.write(".horkos/generated.txt", b"x.lock | echo \xff\n")
     with pytest.raises(GeneratedListError, match="not valid UTF-8"):
         load_entries(repo.root)

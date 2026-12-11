@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest a new capability or a change to how Gatehouse works.
+description: Suggest a new capability or a change to how Horkos works.
 labels: ["type/feature", "status/needs-triage"]
 body:
   - type: markdown
@@ -7,7 +7,7 @@ body:
       value: |
         Thank you for the suggestion. Describe the problem before the solution: a clear problem is easier to agree on than a finished design.
 
-        Check the [roadmap](https://github.com/thomasbernier97/gatehouse/blob/main/ROADMAP.md) first, as it may already be planned. For an open-ended idea, [start a Discussion](https://github.com/thomasbernier97/gatehouse/discussions) instead.
+        Check the [roadmap](https://github.com/horkoshq/horkos/blob/main/ROADMAP.md) first, as it may already be planned. For an open-ended idea, [start a Discussion](https://github.com/horkoshq/horkos/discussions) instead.
 
   - type: textarea
     id: problem
@@ -36,7 +36,7 @@ body:
     id: area
     attributes:
       label: Area
-      description: The part of Gatehouse this touches. Pick all that apply.
+      description: The part of Horkos this touches. Pick all that apply.
       multiple: true
       options:
         - area/server

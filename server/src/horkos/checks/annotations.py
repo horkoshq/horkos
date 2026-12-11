@@ -5,7 +5,7 @@ File names come from pull requests, so every value is escaped the way GitHub's r
 name can end the command early, add a property or start a new command on a line of its own.
 """
 
-from gatehouse.checks.lines import MAX_LINES, Violation
+from horkos.checks.lines import MAX_LINES, Violation
 
 # `%` comes first, so that the `%` of the escapes added after it is not escaped again.
 _DATA_ESCAPES = (("%", "%25"), ("\r", "%0D"), ("\n", "%0A"))

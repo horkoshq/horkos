@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { App } from "./App.tsx";
 
 describe("App", () => {
-  it("shows the Gatehouse heading", () => {
+  it("shows the Horkos heading", () => {
     render(<App />);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Gatehouse" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Horkos" })).toBeVisible();
   });
 });

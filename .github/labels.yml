@@ -51,7 +51,7 @@
   description: "The agent command guard"
 - name: "area/engines"
   color: "5ba4e5"
-  description: "Agent engines and how Gatehouse drives them"
+  description: "Agent engines and how Horkos drives them"
 - name: "area/governance-kit"
   color: "84b9ef"
   description: "The governance kit that coding agent sessions run under"

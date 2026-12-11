@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING
 import pytest
 from typer.testing import CliRunner
 
-from gatehouse.checks.line_cap_hook import Decision, apply_edit, decide
-from gatehouse.cli import app
+from horkos.checks.line_cap_hook import Decision, apply_edit, decide
+from horkos.cli import app
 
 if TYPE_CHECKING:
     from conftest import Repo
@@ -72,9 +72,9 @@ def test_unknown_tool_passes_with_a_note(repo: Repo, tool: str | None) -> None:
 
 
 def test_malformed_generated_list_passes_with_a_note(repo: Repo) -> None:
-    repo.write(".gatehouse/generated.txt", "no separator here\n")
+    repo.write(".horkos/generated.txt", "no separator here\n")
     text = payload("Write", {"file_path": str(repo.root / "a.py"), "content": "x\n" * 600})
-    assert_passes_with_note(decide(text, repo.root), ".gatehouse/generated.txt:1: expected")
+    assert_passes_with_note(decide(text, repo.root), ".horkos/generated.txt:1: expected")
 
 
 def test_project_outside_a_repository_passes_with_a_note(repo: Repo, tmp_path: Path) -> None:

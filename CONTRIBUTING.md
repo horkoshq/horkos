@@ -1,15 +1,15 @@
-# Contributing to Gatehouse
+# Contributing to Horkos
 
-Thank you for your interest in Gatehouse. This guide explains how to propose a change and what a change needs before it can be merged.
+Thank you for your interest in Horkos. This guide explains how to propose a change and what a change needs before it can be merged.
 
-Gatehouse is in early development and has one maintainer. Much of it does not exist yet. Read [ROADMAP.md](ROADMAP.md) to see what is planned and in what order.
+Horkos is in early development and has one maintainer. Much of it does not exist yet. Read [ROADMAP.md](ROADMAP.md) to see what is planned and in what order.
 
 ## Ways to help
 
-- **Report bugs.** Open an issue with the [bug report form](https://github.com/thomasbernier97/gatehouse/issues/new?template=bug_report.yml). Give the steps to reproduce, what you expected and what happened.
-- **Improve the docs.** Fix anything that is wrong, unclear or missing, or report it with the [documentation form](https://github.com/thomasbernier97/gatehouse/issues/new?template=docs.yml).
+- **Report bugs.** Open an issue with the [bug report form](https://github.com/horkoshq/horkos/issues/new?template=bug_report.yml). Give the steps to reproduce, what you expected and what happened.
+- **Improve the docs.** Fix anything that is wrong, unclear or missing, or report it with the [documentation form](https://github.com/horkoshq/horkos/issues/new?template=docs.yml).
 - **Write code.** Pick an open issue, or propose a change as described below.
-- **Give design feedback.** Comment on proposals, ADRs and open questions in [GitHub Discussions](https://github.com/thomasbernier97/gatehouse/discussions).
+- **Give design feedback.** Comment on proposals, ADRs and open questions in [GitHub Discussions](https://github.com/horkoshq/horkos/discussions).
 
 If you think you have found a security issue, do not open an issue. Follow [SECURITY.md](SECURITY.md).
 
@@ -17,7 +17,7 @@ If you think you have found a security issue, do not open an issue. Follow [SECU
 
 You can open a pull request directly for a small fix: a typo, a broken link or an obvious one-line bug.
 
-For anything bigger, open an issue or start a Discussion first. To propose a feature, use the [feature request form](https://github.com/thomasbernier97/gatehouse/issues/new?template=feature_request.yml). Describe the problem before the solution. A change is agreed when a maintainer confirms the problem and the approach in that issue or Discussion. Changes to the architecture also need an ADR in `docs/adr/`, as described in [GOVERNANCE.md](GOVERNANCE.md).
+For anything bigger, open an issue or start a Discussion first. To propose a feature, use the [feature request form](https://github.com/horkoshq/horkos/issues/new?template=feature_request.yml). Describe the problem before the solution. A change is agreed when a maintainer confirms the problem and the approach in that issue or Discussion. Changes to the architecture also need an ADR in `docs/adr/`, as described in [GOVERNANCE.md](GOVERNANCE.md).
 
 A pull request for a large change that was not agreed first may be closed, however good the code is. Asking first saves your time.
 
@@ -207,21 +207,21 @@ A pull request is ready for review when:
 - It contains no secrets: no keys, tokens, passwords or private hostnames.
 - It follows the 500-line rule.
 
-**The 500-line rule.** Every hand-written file is at most 500 lines. There are no exceptions. If a file grows past the limit, split it. Generated files are exempt only when they are listed in `.gatehouse/generated.txt` together with the command that writes them.
+**The 500-line rule.** Every hand-written file is at most 500 lines. There are no exceptions. If a file grows past the limit, split it. Generated files are exempt only when they are listed in `.horkos/generated.txt` together with the command that writes them.
 
-`gatehouse check lines` (or `just check-lines`, which `just check` runs) fails if any file is over the limit. It checks the tracked files and the untracked files that are not ignored, or only the paths you pass it. It skips binary files and symlinks.
+`horkos check lines` (or `just check-lines`, which `just check` runs) fails if any file is over the limit. It checks the tracked files and the untracked files that are not ignored, or only the paths you pass it. It skips binary files and symlinks.
 
-Each line of `.gatehouse/generated.txt` is `<glob> | <command>`: a path relative to the repository root, where `*` and `?` match within one directory and `**` matches any number of directories, then one bash command, run from the repository root, that writes the matching files. Blank lines and lines starting with `#` are ignored. For example:
+Each line of `.horkos/generated.txt` is `<glob> | <command>`: a path relative to the repository root, where `*` and `?` match within one directory and `**` matches any number of directories, then one bash command, run from the repository root, that writes the matching files. Blank lines and lines starting with `#` are ignored. For example:
 
 ```text
 server/uv.lock | uv --directory server lock
 ```
 
-`gatehouse check generated` (or `just check-generated`) reruns every command and fails if the files differ from what is committed, or if a glob matches no tracked file, so no hand-written file can hide on that list. It may change your working tree and never reverts anything, so `just check` leaves it out. Its output tells you how to restore the files with `git restore`.
+`horkos check generated` (or `just check-generated`) reruns every command and fails if the files differ from what is committed, or if a glob matches no tracked file, so no hand-written file can hide on that list. It may change your working tree and never reverts anything, so `just check` leaves it out. Its output tells you how to restore the files with `git restore`.
 
-Both checks are enforced for you. The `check-lines` pre-commit hook runs `gatehouse check lines` on the files you stage, and it runs first, so a file over the limit is reported before any other hook changes files, and the commit fails. On every pull request and every push to `main`, the Repository checks workflow checks every file in the repository with `gatehouse check lines --format github`, and reruns the commands in `.gatehouse/generated.txt` with `gatehouse check generated`. With `--format github`, each file over the limit is printed as a GitHub error annotation, so it shows inline on the pull request, next to the file. If the generated-file check fails, the job log shows `git status --porcelain` and `git diff --stat`, so you can see which files the commands changed.
+Both checks are enforced for you. The `check-lines` pre-commit hook runs `horkos check lines` on the files you stage, and it runs first, so a file over the limit is reported before any other hook changes files, and the commit fails. On every pull request and every push to `main`, the Repository checks workflow checks every file in the repository with `horkos check lines --format github`, and reruns the commands in `.horkos/generated.txt` with `horkos check generated`. With `--format github`, each file over the limit is printed as a GitHub error annotation, so it shows inline on the pull request, next to the file. If the generated-file check fails, the job log shows `git status --porcelain` and `git diff --stat`, so you can see which files the commands changed.
 
-A third layer gives Claude Code feedback before a file is written. The project's `.claude/settings.json` runs `gatehouse hooks line-cap` as a PreToolUse hook on every `Write` and `Edit` call. It refuses a call that would leave a file over the limit and longer than it was, and tells Claude when a change leaves a file that was already over the limit still over it. It skips files exempt in `.gatehouse/generated.txt` and files git ignores. It does not see files written through shell commands, such as a heredoc, `sed -i` or a generator, and it lets a call through whenever it cannot judge it, so the pre-commit hook and CI remain the gate.
+A third layer gives Claude Code feedback before a file is written. The project's `.claude/settings.json` runs `horkos hooks line-cap` as a PreToolUse hook on every `Write` and `Edit` call. It refuses a call that would leave a file over the limit and longer than it was, and tells Claude when a change leaves a file that was already over the limit still over it. It skips files exempt in `.horkos/generated.txt` and files git ignores. It does not see files written through shell commands, such as a heredoc, `sed -i` or a generator, and it lets a call through whenever it cannot judge it, so the pre-commit hook and CI remain the gate.
 
 ## AI-assisted contributions
 
@@ -256,4 +256,4 @@ Everyone who takes part in this project agrees to follow the [Code of Conduct](C
 
 ## Licence of contributions
 
-Gatehouse is licensed under the [Apache License 2.0](LICENSE). Contributions are licensed under the same terms: inbound equals outbound. As section 5 of the licence states, any contribution you intentionally submit for inclusion in Gatehouse is licensed under the Apache License 2.0, with no additional terms. There is no contributor licence agreement.
+Horkos is licensed under the [Apache License 2.0](LICENSE). Contributions are licensed under the same terms: inbound equals outbound. As section 5 of the licence states, any contribution you intentionally submit for inclusion in Horkos is licensed under the Apache License 2.0, with no additional terms. There is no contributor licence agreement.

@@ -1,8 +1,8 @@
 # Roadmap
 
-Gatehouse is built in six phases. Each phase ends at a gate: a check that must pass before the next phase starts.
+Horkos is built in six phases. Each phase ends at a gate: a check that must pass before the next phase starts.
 
-This is a plan, and it may change. Progress is tracked in the [milestones](https://github.com/thomasbernier97/gatehouse/milestones).
+This is a plan, and it may change. Progress is tracked in the [milestones](https://github.com/horkoshq/horkos/milestones).
 
 ## P0: Foundation
 

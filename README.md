@@ -1,10 +1,12 @@
-# Gatehouse
+# Horkos
+
+Horkos is the Greek god of oaths: every verdict is bound to the commit it was sworn on.
 
 A control room for AI coding agents: they plan and review, you give the GO, and nothing lands without a review by hash.
 
-No telemetry. Gatehouse runs on your machine and only talks to the services you configure.
+No telemetry. Horkos runs on your machine and only talks to the services you configure.
 
-**Status:** early development. Gatehouse is not usable yet. It is being built in public.
+**Status:** early development. Horkos is not usable yet. It is being built in public.
 
 ## What it will do
 
@@ -29,4 +31,4 @@ Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-Gatehouse is licensed under the Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Horkos is licensed under the Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

@@ -1,22 +1,22 @@
 # Privacy
 
-Gatehouse runs on your own machine and sends nothing to the project: no telemetry, no account and no project server. Your config, ledger, transcripts and logs are stored in a folder on your machine. Data leaves your machine only for services you configure yourself, such as your agent engine, and each of those services handles it under its own privacy policy and terms.
+Horkos runs on your own machine and sends nothing to the project: no telemetry, no account and no project server. Your config, ledger, transcripts and logs are stored in a folder on your machine. Data leaves your machine only for services you configure yourself, such as your agent engine, and each of those services handles it under its own privacy policy and terms.
 
-Gatehouse is in early development, and most of it is not built yet. Each point below is a commitment the project makes about how the software handles data, and Gatehouse is being built to keep it. The few safeguards that are planned for later are marked as planned.
+Horkos is in early development, and most of it is not built yet. Each point below is a commitment the project makes about how the software handles data, and Horkos is being built to keep it. The few safeguards that are planned for later are marked as planned.
 
 This statement describes how the software handles data; it is not a contract, and the warranty disclaimer in the [Apache License 2.0](LICENSE) still applies.
 
-## What Gatehouse never does
+## What Horkos never does
 
 - It sends no telemetry. There are no analytics, no usage tracking, no crash reporting, no update checks and no other calls home.
-- It has no Gatehouse account to sign up for, and the project runs no server that receives your data.
+- It has no Horkos account to sign up for, and the project runs no server that receives your data.
 - If a feature that sends data to the project is ever added, it will be opt-in and off by default, and it will be documented in this file before it ships.
 
 ## What stays on your machine
 
-Gatehouse keeps these in its state folder, inside your own user account:
+Horkos keeps these in its state folder, inside your own user account:
 
-- the config file, `gatehouse.yaml`, and the role files
+- the config file, `horkos.yaml`, and the role files
 - the event ledger
 - room transcripts and uploads
 - local agent memory
@@ -28,7 +28,7 @@ Treat this folder as sensitive. Transcripts and logs can hold your code, command
 
 ## What leaves your machine, and only when you configure it
 
-Gatehouse sends data only to the services you set up, and sends each one only what it needs to do its job. Once data reaches a service, that provider's privacy policy and terms apply to it, not this statement.
+Horkos sends data only to the services you set up, and sends each one only what it needs to do its job. Once data reaches a service, that provider's privacy policy and terms apply to it, not this statement.
 
 ### The agent engine
 
@@ -59,11 +59,11 @@ Check the privacy policy and terms of each service you connect. This statement d
 
 ### What this statement does not cover
 
-Agents run commands on your machine with your user account's access. A command an agent runs, such as installing a package, can reach the network on its own. That traffic comes from the command, not from Gatehouse, and this statement does not cover it. As [SECURITY.md](SECURITY.md) notes, the agent command guard is not a sandbox.
+Agents run commands on your machine with your user account's access. A command an agent runs, such as installing a package, can reach the network on its own. That traffic comes from the command, not from Horkos, and this statement does not cover it. As [SECURITY.md](SECURITY.md) notes, the agent command guard is not a sandbox.
 
 ## Secrets
 
-Gatehouse keeps API keys and tokens out of `gatehouse.yaml` and out of the event ledger.
+Horkos keeps API keys and tokens out of `horkos.yaml` and out of the event ledger.
 
 These safeguards are planned and not built yet:
 
@@ -71,19 +71,19 @@ These safeguards are planned and not built yet:
 - retention settings for stored data
 - export and delete of a room
 
-Until redaction exists, a secret that shows up in an agent's output or in a command's output can end up in a transcript or log. The [roadmap](ROADMAP.md) sets out the phases in which Gatehouse is being built.
+Until redaction exists, a secret that shows up in an agent's output or in a command's output can end up in a transcript or log. The [roadmap](ROADMAP.md) sets out the phases in which Horkos is being built.
 
 ## The docs site
 
-The Gatehouse documentation will be hosted on GitHub Pages. The project will add no analytics or tracking to it. GitHub hosts the site, so [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies to your visits.
+The Horkos documentation will be hosted on GitHub Pages. The project will add no analytics or tracking to it. GitHub hosts the site, so [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies to your visits.
 
 ## How this statement changes
 
 - Every change to this file goes through a pull request, like any other change, and is noted in the changelog.
 - A change that adds an outbound network call must update this file in the same pull request. The pull request template asks about this.
-- The [history of this file](https://github.com/thomasbernier97/gatehouse/commits/main/PRIVACY.md) shows every earlier version.
+- The [history of this file](https://github.com/horkoshq/horkos/commits/main/PRIVACY.md) shows every earlier version.
 
 ## Questions
 
-- **Questions about this statement:** ask in [GitHub Discussions](https://github.com/thomasbernier97/gatehouse/discussions).
+- **Questions about this statement:** ask in [GitHub Discussions](https://github.com/horkoshq/horkos/discussions).
 - **Anything that looks like a data leak or a vulnerability:** do not post it in public. Report it privately as [SECURITY.md](SECURITY.md) describes.

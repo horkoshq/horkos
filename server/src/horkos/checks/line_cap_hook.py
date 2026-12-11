@@ -1,6 +1,6 @@
 """A Claude Code PreToolUse hook that refuses a Write or Edit leaving a file over the limit.
 
-Claude Code runs `gatehouse hooks line-cap` before every `Write` and `Edit` call, as set up in
+Claude Code runs `horkos hooks line-cap` before every `Write` and `Edit` call, as set up in
 `.claude/settings.json`, and passes the call as JSON on standard input. The hook works out what
 the file would hold after the call and:
 
@@ -9,14 +9,14 @@ the file would hold after the call and:
 - allows it, with a note for Claude, when a file already over the limit stays the same or shrinks;
 - allows it silently otherwise.
 
-Files exempt in `.gatehouse/generated.txt`, files git ignores, binary content and files outside
+Files exempt in `.horkos/generated.txt`, files git ignores, binary content and files outside
 this project pass. This is the third layer of the 500-line rule, after the pre-commit hook and CI,
 which remain the gate: it only gives Claude feedback before a file is written.
 
 Known gap: files written through shell commands, such as a heredoc, `sed -i` or a generator, never
 reach this hook. The pre-commit hook and CI catch them.
 
-The hook never fails closed. A malformed payload, a malformed `.gatehouse/generated.txt`, a git
+The hook never fails closed. A malformed payload, a malformed `.horkos/generated.txt`, a git
 error or a file it cannot read lets the call through, with one note on standard error. It always
 exits 0 and prints its decision as JSON, the form the Claude Code hooks reference describes for
 structured control. It reads only the payload, the file, the generated-file list and git's ignore
@@ -34,9 +34,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO, cast
 
-from gatehouse.checks.files import CheckError, is_ignored, repo_root, run_git
-from gatehouse.checks.generated import GENERATED_LIST, is_exempt, load_entries
-from gatehouse.checks.lines import MAX_LINES, count_lines, is_binary
+from horkos.checks.files import CheckError, is_ignored, repo_root, run_git
+from horkos.checks.generated import GENERATED_LIST, is_exempt, load_entries
+from horkos.checks.lines import MAX_LINES, count_lines, is_binary
 
 WRITE = "Write"
 EDIT = "Edit"

@@ -17,26 +17,26 @@ RUN --mount=type=bind,source=desktop/linux-packages.txt,target=/tmp/linux-packag
     && rm -rf /var/lib/apt/lists/*
 
 # just, the task runner, at the version in .just-version.
-RUN --mount=type=bind,source=.just-version,target=/tmp/gatehouse/.just-version \
-    --mount=type=bind,source=scripts/install-just.sh,target=/tmp/gatehouse/scripts/install-just.sh \
-    bash /tmp/gatehouse/scripts/install-just.sh /usr/local/bin
+RUN --mount=type=bind,source=.just-version,target=/tmp/horkos/.just-version \
+    --mount=type=bind,source=scripts/install-just.sh,target=/tmp/horkos/scripts/install-just.sh \
+    bash /tmp/horkos/scripts/install-just.sh /usr/local/bin
 
 # uv, at the lowest version required-version in server/pyproject.toml allows. uv installs the
 # Python version in server/.python-version when `just setup` first runs it.
-RUN --mount=type=bind,source=.devcontainer/install-tool.sh,target=/tmp/gatehouse/.devcontainer/install-tool.sh \
-    --mount=type=bind,source=server/pyproject.toml,target=/tmp/gatehouse/server/pyproject.toml \
-    bash /tmp/gatehouse/.devcontainer/install-tool.sh uv
+RUN --mount=type=bind,source=.devcontainer/install-tool.sh,target=/tmp/horkos/.devcontainer/install-tool.sh \
+    --mount=type=bind,source=server/pyproject.toml,target=/tmp/horkos/server/pyproject.toml \
+    bash /tmp/horkos/.devcontainer/install-tool.sh uv
 
 # Node.js, at the version in web/.node-version, with Corepack, which provides the pnpm version
 # pinned in web/package.json.
-RUN --mount=type=bind,source=.devcontainer/install-tool.sh,target=/tmp/gatehouse/.devcontainer/install-tool.sh \
-    --mount=type=bind,source=web/.node-version,target=/tmp/gatehouse/web/.node-version \
-    bash /tmp/gatehouse/.devcontainer/install-tool.sh node
+RUN --mount=type=bind,source=.devcontainer/install-tool.sh,target=/tmp/horkos/.devcontainer/install-tool.sh \
+    --mount=type=bind,source=web/.node-version,target=/tmp/horkos/web/.node-version \
+    bash /tmp/horkos/.devcontainer/install-tool.sh node
 
 # rustup and the toolchain in desktop/rust-toolchain.toml, for vscode, the base image's user.
 USER vscode
 ENV PATH=/home/vscode/.cargo/bin:${PATH}
-RUN --mount=type=bind,source=.devcontainer/install-tool.sh,target=/tmp/gatehouse/.devcontainer/install-tool.sh \
-    --mount=type=bind,source=desktop/rust-toolchain.toml,target=/tmp/gatehouse/desktop/rust-toolchain.toml \
-    bash /tmp/gatehouse/.devcontainer/install-tool.sh rust
+RUN --mount=type=bind,source=.devcontainer/install-tool.sh,target=/tmp/horkos/.devcontainer/install-tool.sh \
+    --mount=type=bind,source=desktop/rust-toolchain.toml,target=/tmp/horkos/desktop/rust-toolchain.toml \
+    bash /tmp/horkos/.devcontainer/install-tool.sh rust
 USER root

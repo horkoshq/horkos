@@ -1,17 +1,17 @@
 [package]
-name = "gatehouse-desktop"
+name = "horkos-desktop"
 version = "0.0.0"
-description = "Desktop app for Gatehouse: a native window onto the room's web UI"
+description = "Desktop app for Horkos: a native window onto the room's web UI"
 edition = "2024"
 rust-version = "1.100.1"
 license = "Apache-2.0"
-repository = "https://github.com/thomasbernier97/gatehouse"
+repository = "https://github.com/horkoshq/horkos"
 publish = false
 
 [lib]
 # The `_lib` suffix keeps the library's name apart from the binary's. Without it, their debug
 # files collide on Windows: https://github.com/rust-lang/cargo/issues/8519
-name = "gatehouse_desktop_lib"
+name = "horkos_desktop_lib"
 
 [features]
 # Builds in production mode. Tauri's own `custom-protocol` feature turns off `cfg(dev)`, which the

@@ -1,15 +1,15 @@
 cff-version: 1.2.0
-message: "If you use Gatehouse in your work, please cite it using the metadata in this file."
+message: "If you use Horkos in your work, please cite it using the metadata in this file."
 type: software
-title: Gatehouse
+title: Horkos
 abstract: >-
-  Gatehouse is a control room for AI coding agents. Agents plan and review,
+  Horkos is a control room for AI coding agents. Agents plan and review,
   a human operator gives the GO, and no change lands without a review of
   its exact commit hash.
 authors:
   - given-names: Thomas
     family-names: Bernier
-repository-code: "https://github.com/thomasbernier97/gatehouse"
+repository-code: "https://github.com/horkoshq/horkos"
 license: Apache-2.0
 keywords:
   - ai-agents

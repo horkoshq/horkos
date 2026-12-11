@@ -1,4 +1,4 @@
-# Lockfiles (uv.lock, pnpm-lock.yaml, Cargo.lock) and .gatehouse/ are tracked: never ignore them.
+# Lockfiles (uv.lock, pnpm-lock.yaml, Cargo.lock) and .horkos/ are tracked: never ignore them.
 
 # Python (server/)
 .venv/
@@ -53,5 +53,5 @@ Thumbs.db
 !uv.lock
 !pnpm-lock.yaml
 !Cargo.lock
-!.gatehouse/
-!.gatehouse/**
+!.horkos/
+!.horkos/**

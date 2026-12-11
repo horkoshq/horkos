@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    gatehouse_desktop_lib::run();
+    horkos_desktop_lib::run();
 }

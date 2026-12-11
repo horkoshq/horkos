@@ -1,6 +1,6 @@
 import pytest
 
-from gatehouse.checks.globs import glob_matches
+from horkos.checks.globs import glob_matches
 
 
 @pytest.mark.parametrize(

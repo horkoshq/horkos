@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from gatehouse.checks.generated import Entry, EntryResult, check_entries, check_entry
+from horkos.checks.generated import Entry, EntryResult, check_entries, check_entry
 
 if TYPE_CHECKING:
     from conftest import Repo

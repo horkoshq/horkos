@@ -52,14 +52,14 @@ dev: web-dev
 
 # Fail if any hand-written file is over 500 lines
 check-lines:
-    {{ uv_run }} gatehouse check lines
+    {{ uv_run }} horkos check lines
 
-# `check-generated` reruns the lockfile commands listed in .gatehouse/generated.txt and may change
+# `check-generated` reruns the lockfile commands listed in .horkos/generated.txt and may change
 # the working tree, so `check` leaves it out. It never reverts anything: see its output to restore.
 
-# Rerun each command in .gatehouse/generated.txt and fail if its files differ from what is committed
+# Rerun each command in .horkos/generated.txt and fail if its files differ from what is committed
 check-generated:
-    {{ uv_run }} gatehouse check generated
+    {{ uv_run }} horkos check generated
 
 # Install the pre-commit and commit-msg git hooks
 hooks-install:

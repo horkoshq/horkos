@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from gatehouse.checks.lines import (
+from horkos.checks.lines import (
     BINARY_SNIFF_BYTES,
     MAX_LINES,
     Violation,
