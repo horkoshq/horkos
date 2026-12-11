@@ -1,0 +1,106 @@
+name: DCO
+
+# Checks that every non-merge commit in a pull request is signed off under the
+# Developer Certificate of Origin, with a Signed-off-by trailer that matches
+# the commit's author. See "Sign your commits (DCO)" in CONTRIBUTING.md.
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  dco:
+    name: DCO sign-off
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check sign-off on every commit
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+
+          # Author names and commit subjects come from the pull request. Stop
+          # the runner from reading them as workflow commands.
+          stop_token="dco-$(openssl rand -hex 16)"
+          echo "::stop-commands::${stop_token}"
+
+          merge_base="$(git merge-base "$BASE_SHA" "$HEAD_SHA")"
+          mapfile -t commits < <(git rev-list --no-merges --reverse "${merge_base}..${HEAD_SHA}")
+          echo "Checking ${#commits[@]} commit(s) in ${merge_base:0:12}..${HEAD_SHA:0:12}"
+
+          failed=()
+          for sha in "${commits[@]}"; do
+            name="$(git log -1 --format='%an' "$sha")"
+            email="$(git log -1 --format='%ae' "$sha")"
+            subject="$(git log -1 --format='%s' "$sha")"
+            expected="${name} <${email}>"
+            found=no
+            others=()
+            while IFS= read -r value; do
+              [[ -z "$value" ]] && continue
+              if [[ "$value" =~ ^(.*)\ \<(.*)\>$ ]] \
+                && [[ "${BASH_REMATCH[1]}" == "$name" ]] \
+                && [[ "${BASH_REMATCH[2],,}" == "${email,,}" ]]; then
+                found=yes
+              else
+                others+=("$value")
+              fi
+            done < <(git log -1 --format='%(trailers:key=Signed-off-by,valueonly,unfold)' "$sha")
+
+            if [[ "$found" == yes ]]; then
+              echo "ok    ${sha:0:12} ${subject}"
+            else
+              echo "FAIL  ${sha:0:12} ${subject}"
+              echo "      expected: Signed-off-by: ${expected}"
+              if [[ ${#others[@]} -eq 0 ]]; then
+                echo "      found:    no Signed-off-by line"
+              fi
+              for value in "${others[@]}"; do
+                echo "      found:    Signed-off-by: ${value}"
+              done
+              failed+=("$sha")
+            fi
+          done
+
+          echo "::${stop_token}::"
+
+          if [[ ${#failed[@]} -eq 0 ]]; then
+            echo "Every commit is signed off."
+            exit 0
+          fi
+
+          for sha in "${failed[@]}"; do
+            echo "::error::Commit ${sha:0:12} has no Signed-off-by trailer that matches its author."
+          done
+
+          echo
+          echo "${#failed[@]} of ${#commits[@]} commit(s) are not signed off, or the sign-off does"
+          echo "not match the commit author's name and email."
+          echo
+          echo "To fix it, set user.name and user.email to the author details you want,"
+          echo "then run, on your branch:"
+          echo
+          if [[ ${#commits[@]} -eq 1 ]]; then
+            echo "  git commit --amend --no-edit -s"
+          else
+            echo "  git rebase --signoff ${merge_base}"
+          fi
+          echo "  git push --force-with-lease"
+          echo
+          echo "See \"Sign your commits (DCO)\" in CONTRIBUTING.md."
+          exit 1

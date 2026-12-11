@@ -1,0 +1,35 @@
+name: Sync labels
+
+# Applies .github/labels.yml to the repository's labels. Labels that are not
+# in the file are deleted.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/labels.yml
+      - .github/workflows/labels.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    name: Sync labels
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # The action reads labels.yml through the API at the workflow's commit.
+      contents: read
+      issues: write
+    steps:
+      - name: Sync labels from .github/labels.yml
+        uses: crazy-max/ghaction-github-labeler@092cfbf23c7572d3b5d55be3d667ede3df412e52 # v7.0.0
+        with:
+          files: .github/labels.yml
+          skip-delete: false
