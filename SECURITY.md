@@ -69,3 +69,5 @@ If you are not sure whether your research fits this policy, ask in a private rep
 ## A note on what Gatehouse does
 
 Gatehouse runs coding agents that have a shell on the operator's machine. An agent can do what the operator's user account can do. The agent command guard reduces the risk that an agent changes what it should not, but it is not a sandbox. Run Gatehouse only on a machine and account you are willing to let agents use. The threat model will be published in the project documentation.
+
+For how Gatehouse handles your data, see [PRIVACY.md](PRIVACY.md).

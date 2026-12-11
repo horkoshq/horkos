@@ -2,6 +2,8 @@
 
 A control room for AI coding agents: they plan and review, you give the GO, and nothing lands without a review by hash.
 
+No telemetry. Gatehouse runs on your machine and only talks to the services you configure.
+
 **Status:** early development. Gatehouse is not usable yet. It is being built in public.
 
 ## What it will do
@@ -20,6 +22,7 @@ Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Security policy](SECURITY.md)
+- [Privacy](PRIVACY.md)
 - [Getting help](SUPPORT.md)
 - [Governance](GOVERNANCE.md)
 - [Roadmap](ROADMAP.md)

@@ -30,6 +30,7 @@ Closes #
 - [ ] Docs affected by the change are updated in this PR.
 - [ ] Every hand-written file is at most 500 lines.
 - [ ] It contains no secrets or private data.
+- [ ] If this adds an outbound network call, `PRIVACY.md` is updated.
 - [ ] A breaking change is marked with `!` or a `BREAKING CHANGE:` footer.
 - [ ] A change to the guard, credential handling, the terminal endpoint or runbooks includes a threat model note.
 - [ ] The PR title and description name no tools and carry no tool attribution.
