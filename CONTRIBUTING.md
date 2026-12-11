@@ -154,6 +154,14 @@ Run the licence check and the audit locally with `just security`, or one at a ti
 
 **Tool versions updated by hand.** Dependabot does not update these files, so update them in a pull request of their own: `web/.node-version`, `desktop/rust-toolchain.toml`, `.just-version`, and `required-version` in `server/pyproject.toml`.
 
+## Design files
+
+`design/` is exported from the Horkos design system, byte for byte: tokens, the state vocabulary, fonts, logos, icons and guidelines. Don't edit those files by hand. `design/SHA256SUMS` lists the SHA-256 of every exported file, and `horkos check hashes design/SHA256SUMS --complete design` fails on any file that differs, is missing or is not listed. `just check` runs it, and so does the **Design files** job in `.github/workflows/repo-checks.yml`.
+
+A design change starts in the design system. Its files are then exported again and replace the old ones together with `SHA256SUMS`, in one commit. `design/README.md` explains how. To propose a change, open an issue.
+
+Read the guidelines in `design/guidelines/` (start with `overview.md` and the state vocabulary) and the component guidelines in `design/components/`.
+
 ## Branches
 
 Name your branch `type/short-description`, where `type` is one of the commit types below. Use lowercase words joined by hyphens. For example:

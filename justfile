@@ -44,8 +44,8 @@ typecheck: server-typecheck web-typecheck
 [parallel]
 test: server-test web-test desktop-test
 
-# Check the 500-line rule, then run lint, typecheck and test for the server, web and desktop, then the hook tests
-check: check-lines lint typecheck test hooks-test
+# Check the 500-line rule and the design file hashes, then run lint, typecheck and test for the server, web and desktop, then the hook tests
+check: check-lines check-hashes lint typecheck test hooks-test
 
 # Build the server packages, the web bundle and the desktop app
 [parallel]
@@ -57,6 +57,10 @@ dev: web-dev
 # Fail if any hand-written file is over 500 lines
 check-lines:
     {{ uv_run }} horkos check lines
+
+# Fail if any file in design/ differs from design/SHA256SUMS, is missing, or is not listed
+check-hashes:
+    {{ uv_run }} horkos check hashes design/SHA256SUMS --complete design
 
 # `check-generated` reruns the lockfile commands listed in .horkos/generated.txt and may change
 # the working tree, so `check` leaves it out. It never reverts anything: see its output to restore.

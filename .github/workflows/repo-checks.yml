@@ -1,8 +1,8 @@
 name: Repository checks
 
-# Enforces the 500-line rule on every file, and reruns the commands in .horkos/generated.txt
-# to prove that every file exempt from the rule is really generated. See "The 500-line rule" in
-# CONTRIBUTING.md.
+# Enforces the 500-line rule on every file, reruns the commands in .horkos/generated.txt to prove
+# that every file exempt from the rule is really generated, and checks that the exported design
+# files match design/SHA256SUMS. See "The 500-line rule" and "Design files" in CONTRIBUTING.md.
 #
 # Every tool version is read from the repository, never written here:
 # - uv: required-version in server/pyproject.toml, the lowest version it allows.
@@ -48,6 +48,33 @@ jobs:
       # is one error annotation that shows inline on the pull request and no name can add another.
       - name: Check every file against the 500-line limit
         run: uv --directory server run --locked --no-dev horkos check lines --format github
+
+  design-files:
+    name: Design files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: server/pyproject.toml
+          resolution-strategy: lowest
+          enable-cache: true
+          cache-dependency-glob: server/uv.lock
+
+      # File names come from the pull request. `--format github` escapes them, so each failing file
+      # is one error annotation that shows inline on the pull request and no name can add another.
+      - name: Check design/ against design/SHA256SUMS
+        run: >-
+          uv --directory server run --locked --no-dev
+          horkos check hashes design/SHA256SUMS --complete design --format github
 
   generated-files:
     name: Generated files

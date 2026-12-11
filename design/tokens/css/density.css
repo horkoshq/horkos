@@ -1,0 +1,28 @@
+/* Generated from the Horkos design system tokens.json. Do not edit by hand; regenerate. */
+:root, [data-density="compact"] {
+  --control-sm-current: var(--control-sm);
+  --control-md-current: var(--control-md);
+  --control-lg-current: var(--control-lg);
+  --row-current: var(--row);
+  --text-body-size: 13px;
+  --text-body-line: 20px;
+  --text-label-size: 12px;
+  --text-code-size: 12px;
+  --text-code-line: 18px;
+  --panel-pad: var(--space-12);
+}
+[data-density="comfortable"] {
+  --control-sm-current: var(--control-sm-comfortable);
+  --control-md-current: var(--control-md-comfortable);
+  --control-lg-current: var(--control-lg-comfortable);
+  --row-current: var(--row-comfortable);
+  --text-body-size: 14px;
+  --text-body-line: 22px;
+  --text-label-size: 13px;
+  --text-code-size: 13px;
+  --text-code-line: 20px;
+  --panel-pad: var(--space-16);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-fast: 0ms; --duration-base: 0ms; --duration-panel: 0ms; --duration-slow: 0ms; }
+}
