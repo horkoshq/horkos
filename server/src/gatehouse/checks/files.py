@@ -15,11 +15,10 @@ class CheckError(Exception):
     """A problem that stops a check from running at all, such as not being in a git repository."""
 
 
-def run_git(cwd: Path, *args: str) -> bytes:
-    """Run `git` with `args` in `cwd` and return its standard output."""
+def _git(cwd: Path, args: Sequence[str]) -> subprocess.CompletedProcess[bytes]:
     # A fixed program with a list of arguments, found on PATH like every other tool.
     try:
-        completed = subprocess.run(  # noqa: S603
+        return subprocess.run(  # noqa: S603
             ["git", *args],  # noqa: S607
             cwd=cwd,
             capture_output=True,
@@ -28,10 +27,32 @@ def run_git(cwd: Path, *args: str) -> bytes:
         )
     except FileNotFoundError as error:
         raise CheckError("git is not installed or not on PATH") from error
+
+
+def _failed(args: Sequence[str], completed: subprocess.CompletedProcess[bytes]) -> CheckError:
+    message = completed.stderr.decode(errors="replace").strip()
+    return CheckError(f"git {' '.join(args)} failed: {message}")
+
+
+def run_git(cwd: Path, *args: str) -> bytes:
+    """Run `git` with `args` in `cwd` and return its standard output."""
+    completed = _git(cwd, args)
     if completed.returncode != 0:
-        message = completed.stderr.decode(errors="replace").strip()
-        raise CheckError(f"git {' '.join(args)} failed: {message}")
+        raise _failed(args, completed)
     return completed.stdout
+
+
+def is_ignored(root: Path, path: str) -> bool:
+    """Return whether git ignores the repo-relative `path`, which need not exist.
+
+    A tracked file is never ignored, as `git check-ignore` reports it.
+    """
+    args = ("check-ignore", "--quiet", "--", path)
+    completed = _git(root, args)
+    # check-ignore exits 0 when the path is ignored, 1 when it is not, and 128 on an error.
+    if completed.returncode not in (0, 1):
+        raise _failed(args, completed)
+    return completed.returncode == 0
 
 
 def repo_root(cwd: Path | None = None) -> Path:

@@ -208,6 +208,8 @@ server/uv.lock | uv --directory server lock
 
 Both checks are enforced for you. The `check-lines` pre-commit hook runs `gatehouse check lines` on the files you stage, and it runs first, so a file over the limit is reported before any other hook changes files, and the commit fails. On every pull request and every push to `main`, the Repository checks workflow checks every file in the repository with `gatehouse check lines --format github`, and reruns the commands in `.gatehouse/generated.txt` with `gatehouse check generated`. With `--format github`, each file over the limit is printed as a GitHub error annotation, so it shows inline on the pull request, next to the file. If the generated-file check fails, the job log shows `git status --porcelain` and `git diff --stat`, so you can see which files the commands changed.
 
+A third layer gives Claude Code feedback before a file is written. The project's `.claude/settings.json` runs `gatehouse hooks line-cap` as a PreToolUse hook on every `Write` and `Edit` call. It refuses a call that would leave a file over the limit and longer than it was, and tells Claude when a change leaves a file that was already over the limit still over it. It skips files exempt in `.gatehouse/generated.txt` and files git ignores. It does not see files written through shell commands, such as a heredoc, `sed -i` or a generator, and it lets a call through whenever it cannot judge it, so the pre-commit hook and CI remain the gate.
+
 ## AI-assisted contributions
 
 You are welcome to use AI tools to help write your contribution. The same rules apply as for any other change:

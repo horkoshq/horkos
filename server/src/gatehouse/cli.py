@@ -6,6 +6,7 @@ import typer
 
 from gatehouse import __version__
 from gatehouse.checks.cli import check_app
+from gatehouse.hooks_cli import hooks_app
 
 app = typer.Typer(
     name="gatehouse",
@@ -14,6 +15,7 @@ app = typer.Typer(
     add_completion=False,
 )
 app.add_typer(check_app, name="check")
+app.add_typer(hooks_app, name="hooks")
 
 
 def version_callback(value: bool) -> None:
