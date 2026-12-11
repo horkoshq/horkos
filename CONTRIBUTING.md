@@ -206,7 +206,7 @@ server/uv.lock | uv --directory server lock
 
 `gatehouse check generated` (or `just check-generated`) reruns every command and fails if the files differ from what is committed, or if a glob matches no tracked file, so no hand-written file can hide on that list. It may change your working tree and never reverts anything, so `just check` leaves it out. Its output tells you how to restore the files with `git restore`.
 
-A pre-commit hook and a CI job that enforce both checks come next. Until then, run them yourself before you open a pull request.
+Both checks are enforced for you. The `check-lines` pre-commit hook runs `gatehouse check lines` on the files you stage, and it runs first, so a file over the limit is reported before any other hook changes files, and the commit fails. On every pull request and every push to `main`, the Repository checks workflow checks every file in the repository with `gatehouse check lines --format github`, and reruns the commands in `.gatehouse/generated.txt` with `gatehouse check generated`. With `--format github`, each file over the limit is printed as a GitHub error annotation, so it shows inline on the pull request, next to the file. If the generated-file check fails, the job log shows `git status --porcelain` and `git diff --stat`, so you can see which files the commands changed.
 
 ## AI-assisted contributions
 

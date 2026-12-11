@@ -1,0 +1,137 @@
+name: Repository checks
+
+# Enforces the 500-line rule on every file, and reruns the commands in .gatehouse/generated.txt
+# to prove that every file exempt from the rule is really generated. See "The 500-line rule" in
+# CONTRIBUTING.md.
+#
+# Every tool version is read from the repository, never written here:
+# - uv: required-version in server/pyproject.toml, the lowest version it allows.
+# - Node.js: web/.node-version.
+# - pnpm: the packageManager field of web/package.json, through Corepack.
+# - Rust: desktop/rust-toolchain.toml.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  line-limit:
+    name: Line limit (500 lines)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: server/pyproject.toml
+          resolution-strategy: lowest
+          enable-cache: true
+          cache-dependency-glob: server/uv.lock
+
+      # File names come from the pull request. `--format github` escapes them, so each violation
+      # is one error annotation that shows inline on the pull request and no name can add another.
+      - name: Check every file against the 500-line limit
+        run: uv --directory server run --locked --no-dev gatehouse check lines --format github
+
+  generated-files:
+    name: Generated files
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: server/pyproject.toml
+          resolution-strategy: lowest
+          enable-cache: true
+          cache-dependency-glob: server/uv.lock
+
+      # Caching is done below, once Corepack is installed: setup-node can only cache for a package
+      # manager that is already installed.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.node-version
+          package-manager-cache: false
+
+      # Node.js 25 and later no longer include Corepack. This installs it the way CONTRIBUTING.md
+      # tells contributors to. Corepack then checks pnpm against the hash in web/package.json.
+      - name: Install Corepack
+        run: npm install --global corepack@latest
+
+      # Corepack's download of pnpm, and pnpm's registry metadata, which a lockfile-only install
+      # reads instead of the package store.
+      - name: Cache pnpm and its registry metadata
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/node/corepack
+            ~/.cache/pnpm
+          key: pnpm-${{ runner.os }}-${{ hashFiles('web/package.json', 'web/pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+
+      - name: Enable pnpm through Corepack
+        run: |
+          corepack enable pnpm
+          pnpm --dir web --version
+
+      # rustup is on the runner. With no argument, it installs the toolchain that
+      # desktop/rust-toolchain.toml selects in desktop/.
+      - name: Install the Rust toolchain
+        working-directory: desktop
+        run: |
+          rustup toolchain install
+          cargo --version
+
+      # `cargo update --workspace` reads the crates.io index but downloads no crates, so the index
+      # is the part worth caching.
+      - name: Cache the Cargo registry index
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/registry/index
+          key: cargo-index-${{ runner.os }}-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+          restore-keys: cargo-index-${{ runner.os }}-
+
+      # File names and command output come from the pull request. Stop the runner from reading
+      # them as workflow commands, and start it again however the step ends.
+      - name: Rerun the commands in .gatehouse/generated.txt
+        run: |
+          token="generated-$(openssl rand -hex 16)"
+          echo "::stop-commands::${token}"
+          trap 'echo "::${token}::"' EXIT
+          uv --directory server run --locked --no-dev gatehouse check generated
+
+      - name: Show what the commands changed
+        if: failure()
+        run: |
+          token="changes-$(openssl rand -hex 16)"
+          echo "::stop-commands::${token}"
+          trap 'echo "::${token}::"' EXIT
+          echo "git status --porcelain:"
+          git status --porcelain --untracked-files=all
+          echo
+          echo "git diff --stat:"
+          git diff --stat

@@ -11,6 +11,18 @@ default_install_hook_types: [pre-commit, commit-msg]
 default_stages: [pre-commit]
 
 repos:
+  # First, so that a file over the 500-line limit is reported before any hook rewrites files.
+  - repo: local
+    hooks:
+      # Checks the staged files with the gatehouse version in server/uv.lock. pre-commit passes
+      # paths relative to the repository root, and `gatehouse check lines` resolves them against
+      # the root, so they work although uv runs in server/. It skips binary files and the files
+      # exempt in .gatehouse/generated.txt itself, so the hook has no `types` filter.
+      - id: check-lines
+        name: check the 500-line limit
+        entry: uv --directory server run --locked gatehouse check lines
+        language: unsupported
+
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # frozen: v6.0.0
     hooks:

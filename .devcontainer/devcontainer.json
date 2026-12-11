@@ -12,8 +12,9 @@
       "version": "os-provided",
       "installTools": false
     },
+    // The lowest uv version allowed by required-version in server/pyproject.toml, which CI installs.
     "ghcr.io/devcontainers-extra/features/uv:1.0.2": {
-      "version": "0.13.14"
+      "version": "0.13.13"
     },
     // The Node.js major in web/.node-version. Corepack provides the pnpm pinned in web/package.json.
     // The Node.js Feature always installs Yarn. From apt, Yarn goes to /usr/bin; from npm, it
