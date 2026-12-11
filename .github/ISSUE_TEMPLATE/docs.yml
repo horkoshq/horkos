@@ -1,0 +1,31 @@
+name: Documentation
+description: Something in the docs is wrong, unclear or missing.
+labels: ["type/docs", "status/needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve the docs. For a typo or a broken link, you can open a pull request directly instead.
+
+  - type: input
+    id: location
+    attributes:
+      label: Page or file
+      description: A link to the page, or the path of the file in the repository.
+      placeholder: "CONTRIBUTING.md or https://github.com/thomasbernier97/gatehouse/blob/main/README.md"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or missing
+      description: Quote the text if it helps.
+    validations:
+      required: true
+
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested fix
+      description: How it should read, or what it should cover.

@@ -6,8 +6,8 @@ Gatehouse is in early development and has one maintainer. Much of it does not ex
 
 ## Ways to help
 
-- **Report bugs.** Open an issue with the steps to reproduce, what you expected and what happened.
-- **Improve the docs.** Fix anything that is wrong, unclear or missing.
+- **Report bugs.** Open an issue with the [bug report form](https://github.com/thomasbernier97/gatehouse/issues/new?template=bug_report.yml). Give the steps to reproduce, what you expected and what happened.
+- **Improve the docs.** Fix anything that is wrong, unclear or missing, or report it with the [documentation form](https://github.com/thomasbernier97/gatehouse/issues/new?template=docs.yml).
 - **Write code.** Pick an open issue, or propose a change as described below.
 - **Give design feedback.** Comment on proposals, ADRs and open questions in [GitHub Discussions](https://github.com/thomasbernier97/gatehouse/discussions).
 
@@ -17,9 +17,11 @@ If you think you have found a security issue, do not open an issue. Follow [SECU
 
 You can open a pull request directly for a small fix: a typo, a broken link or an obvious one-line bug.
 
-For anything bigger, open an issue or start a Discussion first. Describe the problem before the solution. A change is agreed when a maintainer confirms the problem and the approach in that issue or Discussion. Changes to the architecture also need an ADR in `docs/adr/`, as described in [GOVERNANCE.md](GOVERNANCE.md).
+For anything bigger, open an issue or start a Discussion first. To propose a feature, use the [feature request form](https://github.com/thomasbernier97/gatehouse/issues/new?template=feature_request.yml). Describe the problem before the solution. A change is agreed when a maintainer confirms the problem and the approach in that issue or Discussion. Changes to the architecture also need an ADR in `docs/adr/`, as described in [GOVERNANCE.md](GOVERNANCE.md).
 
 A pull request for a large change that was not agreed first may be closed, however good the code is. Asking first saves your time.
+
+Issues and pull requests are labelled by type, area and status. Issues marked `good first issue` or `help wanted` are good places to start. The labels are defined in [`.github/labels.yml`](.github/labels.yml) and a workflow applies that file to the repository, so propose a label change in a pull request to that file.
 
 ## Development setup
 
@@ -90,10 +92,13 @@ If you forgot to sign off:
 
 Then update your pull request with `git push --force-with-lease`.
 
+The DCO check runs on every pull request. It looks at every commit except merge commits and fails if a commit has no `Signed-off-by:` line that matches the commit author's name and email. When it fails, its log lists each failing commit and the command to fix it.
+
 A pull request with any commit that lacks a sign-off cannot be merged.
 
 ## Pull requests
 
+- Fill in the [pull request template](.github/pull_request_template.md). Its checklist follows the definition of done below.
 - Keep each pull request small and focused on one change. Split unrelated changes into separate pull requests.
 - The pull request title becomes the commit message when it is squash merged, so it must follow Conventional Commits, for example `fix(web): keep the queue board sorted after a refresh`.
 - Link the issue it resolves in the description, for example `Closes #123`.

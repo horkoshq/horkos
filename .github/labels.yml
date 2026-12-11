@@ -1,0 +1,97 @@
+# Labels for this repository, kept as code.
+#
+# This file is the single source of truth. The "Sync labels" workflow
+# (.github/workflows/labels.yml) applies it on every push to main that changes
+# it. Any label that is not listed here is deleted from the repository.
+#
+# To rename a label without losing it on issues and pull requests, add
+# `from_name: "<old name>"` to its entry for one sync, then remove it.
+#
+# Each group uses one colour family:
+#   type/*    red and orange
+#   area/*    blue
+#   status/*  yellow and grey
+#   other     purple and green
+
+# Type: what kind of change or report this is.
+- name: "type/bug"
+  color: "d73a4a"
+  description: "Something does not work as documented"
+- name: "type/feature"
+  color: "e4572e"
+  description: "A new capability or a change to how something works"
+- name: "type/docs"
+  color: "f29f67"
+  description: "Documentation only"
+- name: "type/refactor"
+  color: "f9c49a"
+  description: "A code change that neither fixes a bug nor adds a feature"
+- name: "type/chore"
+  color: "fbdcc7"
+  description: "Maintenance that fits no other type"
+- name: "type/security"
+  color: "b60205"
+  description: "Security hardening. Report vulnerabilities privately, see SECURITY.md"
+
+# Area: the part of the project it touches.
+- name: "area/server"
+  color: "0b3d91"
+  description: "The Python server"
+- name: "area/web"
+  color: "0e5a8a"
+  description: "The React web UI"
+- name: "area/desktop"
+  color: "1d76db"
+  description: "The Tauri desktop app"
+- name: "area/protocol"
+  color: "0075ca"
+  description: "The Review by Hash protocol, fingerprints, verdicts and review policy"
+- name: "area/guard"
+  color: "3e8ed0"
+  description: "The agent command guard"
+- name: "area/engines"
+  color: "5ba4e5"
+  description: "Agent engines and how Gatehouse drives them"
+- name: "area/governance-kit"
+  color: "84b9ef"
+  description: "The governance kit that coding agent sessions run under"
+- name: "area/docs"
+  color: "a8cdf4"
+  description: "Project documentation and ADRs"
+- name: "area/ci"
+  color: "c5def5"
+  description: "CI workflows, repository automation and release tooling"
+
+# Status: where an issue or pull request stands.
+- name: "status/needs-triage"
+  color: "fbca04"
+  description: "Waiting for a maintainer to look at it"
+- name: "status/needs-info"
+  color: "fef2c0"
+  description: "Waiting for more information from the reporter"
+- name: "status/accepted"
+  color: "e6b800"
+  description: "Confirmed and agreed. Ready for someone to work on"
+- name: "status/blocked"
+  color: "bf8700"
+  description: "Cannot move until something else is done"
+- name: "status/wontfix"
+  color: "d4d4d4"
+  description: "Will not be worked on"
+- name: "status/duplicate"
+  color: "ededed"
+  description: "Already reported in another issue or pull request"
+
+# Other.
+- name: "breaking-change"
+  color: "5319e7"
+  description: "Breaks existing behaviour, APIs, configuration or storage formats"
+- name: "dependencies"
+  color: "8a63d2"
+  description: "Updates a dependency"
+- name: "good first issue"
+  color: "7057ff"
+  description: "A small, well-scoped task for a first contribution"
+- name: "help wanted"
+  color: "0e8a16"
+  description: "The maintainer would welcome help with this"
