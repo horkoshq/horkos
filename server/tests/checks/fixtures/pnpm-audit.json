@@ -1,0 +1,59 @@
+{
+  "advisories": {
+    "1096466": {
+      "id": 1096466,
+      "module_name": "minimist",
+      "severity": "moderate",
+      "title": "Prototype Pollution in minimist",
+      "url": "https://github.com/advisories/GHSA-vh95-rmgr-6w4m",
+      "github_advisory_id": "GHSA-vh95-rmgr-6w4m",
+      "vulnerable_versions": "<0.2.1",
+      "patched_versions": ">=0.2.1",
+      "findings": [
+        {
+          "version": "0.0.8",
+          "paths": [
+            ".>minimist"
+          ],
+          "dev": false,
+          "optional": false,
+          "bundled": false
+        }
+      ]
+    },
+    "1106913": {
+      "id": 1106913,
+      "module_name": "lodash",
+      "severity": "high",
+      "title": "Command Injection in lodash",
+      "url": "https://github.com/advisories/GHSA-35jh-r3h4-6jhm",
+      "github_advisory_id": "GHSA-35jh-r3h4-6jhm",
+      "vulnerable_versions": "<4.17.21",
+      "patched_versions": ">=4.17.21",
+      "findings": [
+        {
+          "version": "4.17.15",
+          "paths": [
+            ".>lodash"
+          ],
+          "dev": false,
+          "optional": false,
+          "bundled": false
+        }
+      ]
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 3,
+      "high": 3,
+      "critical": 1
+    },
+    "dependencies": 3,
+    "devDependencies": 0,
+    "optionalDependencies": 16,
+    "totalDependencies": 19
+  }
+}

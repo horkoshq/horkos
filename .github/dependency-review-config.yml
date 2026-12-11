@@ -1,0 +1,26 @@
+# Configuration for actions/dependency-review-action, run by the "Dependency review" job of
+# .github/workflows/security.yml on every pull request. It checks the dependencies a pull request
+# adds or changes, as GitHub's dependency graph sees them, for known vulnerabilities and licences.
+#
+# Keep `allow-licenses` equal to `allow` in .horkos/licenses.toml, one `- <SPDX id>` per line: a
+# server test (tests/checks/test_license_policy.py) fails if the two lists differ.
+
+fail-on-severity: high
+
+allow-licenses:
+  - 0BSD
+  - Apache-2.0
+  - BlueOak-1.0.0
+  - BSD-2-Clause
+  - BSD-3-Clause
+  - BSL-1.0
+  - CC0-1.0
+  - ISC
+  - MIT
+  - MPL-2.0
+  - PSF-2.0
+  - Python-2.0
+  - Unicode-3.0
+  - Unicode-DFS-2016
+  - Unlicense
+  - Zlib

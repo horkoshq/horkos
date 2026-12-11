@@ -1,0 +1,129 @@
+# Dependabot version updates. See "Security checks" in CONTRIBUTING.md.
+#
+# Every ecosystem is checked weekly. Minor and patch updates come in one pull request per
+# ecosystem, and each major update in its own. A new release waits out the cooldown before
+# Dependabot proposes it, so a release that is pulled or broken soon after publication is skipped.
+#
+# Commit messages follow Conventional Commits: `build(deps):` for packages (`build(deps-dev):` for
+# development dependencies), and `ci(deps):` for actions, hooks and the dev container.
+#
+# Dependabot does not update the tool version files: web/.node-version, desktop/rust-toolchain.toml,
+# .just-version and uv's required-version in server/pyproject.toml. They are updated by hand.
+
+version: 2
+
+updates:
+  - package-ecosystem: uv
+    directory: /server
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 5
+    groups:
+      uv-minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+    commit-message:
+      prefix: build
+      include: scope
+    labels: [dependencies, area/server]
+
+  # pnpm projects use the npm ecosystem. Dependabot reads web/pnpm-lock.yaml and updates it.
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 5
+    groups:
+      npm-minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+    commit-message:
+      prefix: build
+      include: scope
+    labels: [dependencies, area/web]
+
+  - package-ecosystem: cargo
+    directory: /desktop/src-tauri
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 5
+    groups:
+      cargo-minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+    commit-message:
+      prefix: build
+      include: scope
+    labels: [dependencies, area/desktop]
+
+  # The root covers .github/workflows/. Each composite action in .github/actions/ is listed too,
+  # because the root covers only an action.yml at the root itself.
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 5
+    groups:
+      actions-minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+    commit-message:
+      prefix: ci
+      include: scope
+    labels: [dependencies, area/ci]
+
+  # Updates each hook's pinned SHA and its `# frozen: vX.Y.Z` comment together. The gitleaks
+  # version CI installs is read from that comment.
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 5
+    groups:
+      pre-commit-minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+    commit-message:
+      prefix: ci
+      include: scope
+    labels: [dependencies, area/ci]
+
+  # Dev container features in .devcontainer/devcontainer.json. It has none today, so this entry
+  # proposes nothing until one is added.
+  - package-ecosystem: devcontainers
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 5
+    groups:
+      devcontainers-minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+    commit-message:
+      prefix: ci
+      include: scope
+    labels: [dependencies, area/ci]
+
+  # The dev container's base image, in .devcontainer/Dockerfile.
+  - package-ecosystem: docker
+    directory: /.devcontainer
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 5
+    groups:
+      docker-minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+    commit-message:
+      prefix: ci
+      include: scope
+    labels: [dependencies, area/ci]

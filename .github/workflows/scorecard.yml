@@ -1,0 +1,66 @@
+name: Scorecard
+
+# Runs the OpenSSF Scorecard checks on the default branch and publishes the results to the
+# OpenSSF API, uploads them to code scanning, and keeps them as an artifact. See "Security checks"
+# in CONTRIBUTING.md.
+#
+# publish_results: true lets the API verify how the results were made, so this file must follow
+# the restrictions scorecard-action sets for it: no top-level env or defaults, no workflow-level
+# write permissions, id-token: write only in the Scorecard job, no job-level env or defaults, no
+# containers or services, an Ubuntu hosted runner, and only these actions in the job:
+# actions/checkout, actions/upload-artifact, github/codeql-action/upload-sarif and
+# ossf/scorecard-action. So no step runs a command.
+#
+# The default GITHUB_TOKEN can read the repository rulesets that protect main, so no personal
+# access token is needed.
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    # Tuesdays at 03:41 UTC.
+    - cron: "41 3 * * 2"
+  branch_protection_rule:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  analysis:
+    name: Scorecard analysis
+    # The results can only be published from the default branch.
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+      id-token: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the Scorecard checks
+        uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: scorecard.sarif
+          results_format: sarif
+          publish_results: true
+
+      - name: Keep the results as an artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scorecard-results
+          path: scorecard.sarif
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload the results to code scanning
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: scorecard.sarif
+          category: scorecard

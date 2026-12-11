@@ -1,0 +1,83 @@
+# The dependency licence policy, checked by `horkos check licenses` (`just licenses-check`).
+#
+# Horkos is distributed under Apache-2.0. Every dependency, direct or transitive, runtime or dev,
+# must be under a licence on the allow list, or match an exception below with its reason. A licence
+# that is missing, cannot be read as an SPDX expression, or is not allowed fails the check.
+#
+# Expressions follow SPDX: `A OR B` passes if either is allowed, `A AND B` only if both are, and
+# `A WITH E` is judged by `A`, because an exception only adds permissions. Cargo's old `A/B` means
+# `A OR B`. See "Security checks" in CONTRIBUTING.md.
+
+# SPDX licence identifiers, compared without regard to case. Each is permissive or, for MPL-2.0,
+# weak copyleft per file: code under it can be distributed in an Apache-2.0 project as long as the
+# MPL-covered files stay under the MPL.
+#
+# Keep this list equal to `allow-licenses` in .github/dependency-review-config.yml: a server test
+# fails if the two differ.
+allow = [
+  "0BSD",
+  "Apache-2.0",
+  "BlueOak-1.0.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "BSL-1.0",
+  "CC0-1.0",
+  "ISC",
+  "MIT",
+  "MPL-2.0",
+  "PSF-2.0",
+  "Python-2.0",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "Unlicense",
+  "Zlib",
+]
+
+# Free-text licence strings and the SPDX expression they mean. A key matches a whole licence string
+# or one identifier in an expression, exactly, after leading and trailing spaces are removed. Python
+# licence classifiers are matched here too: a package with no SPDX licence is judged by its
+# classifiers, and every one of them must have an alias.
+[aliases]
+"Apache 2.0" = "Apache-2.0"
+"ISC License" = "ISC"
+"PSFL" = "PSF-2.0"
+"License :: OSI Approved :: MIT License" = "MIT"
+"License :: OSI Approved :: ISC License (ISCL)" = "ISC"
+"License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)" = "MPL-2.0"
+"License :: OSI Approved :: Python Software Foundation License" = "PSF-2.0"
+# The classifier names no version. It is read as Apache-2.0, the Apache licence since 2004: check
+# the licence file of a new package that relies on it.
+"License :: OSI Approved :: Apache Software License" = "Apache-2.0"
+
+# Packages accepted although their licence string fails the policy. Each names the package, the
+# exact licence string the check reports as "licence found", and the reason it is acceptable. An
+# exception covers every version, but only while the licence string stays the same.
+[[exceptions]]
+package = "nodeenv"
+license = "BSD"
+reason = "Its LICENSE file is the 3-clause BSD licence (BSD-3-Clause); its metadata says only BSD."
+
+# Where the dependencies come from, one source per ecosystem. Commands run from the repository root
+# with a list of arguments, never through a shell, and print JSON in the source's format.
+
+# Every distribution installed in the environment `horkos` runs in: with `uv --directory server run`,
+# the server and its dev tools as locked in server/uv.lock. This project's own package is skipped.
+[[sources]]
+name = "python"
+format = "python-environment"
+
+# The web UI's packages, installed in web/node_modules by `just web-setup`.
+[[sources]]
+name = "web"
+format = "pnpm-licenses-json"
+command = ["pnpm", "--dir", "web", "licenses", "list", "--json"]
+
+# The desktop app's crates, as locked in desktop/src-tauri/Cargo.lock. The workspace members are
+# this project's own code and are skipped.
+[[sources]]
+name = "desktop"
+format = "cargo-metadata"
+command = [
+  "cargo", "metadata", "--format-version", "1", "--locked",
+  "--manifest-path", "desktop/src-tauri/Cargo.toml",
+]

@@ -1,16 +1,16 @@
 """The `horkos check` commands.
 
 Exit codes: 0 when the check passes, 1 when it finds a problem, 2 when it cannot run (not in a git
-repository, or a malformed `.horkos/generated.txt`).
+repository, or a malformed `.horkos/generated.txt`). The dependency checks are in
+`horkos.checks.security_cli`.
 """
 
 from collections.abc import Sequence
-from enum import StrEnum
 from typing import Annotated, NoReturn
 
 import typer
 
-from horkos.checks.annotations import violation_annotation
+from horkos.checks.annotations import OutputFormat, violation_annotation
 from horkos.checks.files import CheckError, list_files, repo_root
 from horkos.checks.generated import (
     DEFAULT_TIMEOUT_SECONDS,
@@ -21,22 +21,17 @@ from horkos.checks.generated import (
     load_entries,
 )
 from horkos.checks.lines import MAX_LINES, find_violations
+from horkos.checks.security_cli import AUDIT_HELP, LICENSES_HELP, audit_command, licenses_command
 
 check_app = typer.Typer(
     name="check",
     help=(
-        f"Check that every hand-written file is {MAX_LINES} lines or fewer, and that every file "
-        f"exempt as generated is really written by its listed command."
+        f"Check that every hand-written file is {MAX_LINES} lines or fewer, that every file "
+        f"exempt as generated is really written by its listed command, and that dependencies "
+        f"have allowed licences and no fixable known vulnerability."
     ),
     no_args_is_help=True,
 )
-
-
-class OutputFormat(StrEnum):
-    """How `horkos check lines` reports a file over the limit."""
-
-    TEXT = "text"
-    GITHUB = "github"
 
 
 def _fail(message: str) -> NoReturn:
@@ -157,3 +152,7 @@ def generated_command(
     _restore_hint(results)
     if failed:
         raise typer.Exit(1)
+
+
+check_app.command("licenses", help=LICENSES_HELP)(licenses_command)
+check_app.command("audit", help=AUDIT_HELP)(audit_command)
