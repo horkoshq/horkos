@@ -1,0 +1,72 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true,
+    "root": ".."
+  },
+  "files": {
+    "includes": [
+      "**/*.{js,jsx,ts,tsx,json,jsonc,css}",
+      "!!**/dist",
+      "!!**/coverage",
+      "!**/pnpm-lock.yaml"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineEnding": "lf",
+    "lineWidth": 100
+  },
+  "linter": {
+    "enabled": true,
+    "domains": {
+      "react": "recommended",
+      "types": "all"
+    },
+    "rules": {
+      "preset": "recommended",
+      "a11y": "error",
+      "complexity": {
+        "useArrayFind": "error"
+      },
+      "nursery": {
+        "noArrayDelete": "error",
+        "noBaseToString": "error",
+        "noFloatingPromises": "error",
+        "noMeaninglessVoidOperator": "error",
+        "noMisleadingReturnType": "error",
+        "noMisusedPromises": "error",
+        "noMisusedSpread": "error",
+        "noUnsafePlusOperands": "error",
+        "noUnsafeReturn": "error",
+        "noUnsafeUnaryMinus": "error",
+        "noUselessDefaultAssignment": "error",
+        "noUselessTypeAssertion": "error",
+        "noUselessTypeConversion": "error",
+        "useAwaitThenable": "error",
+        "useDisposables": "error",
+        "useExhaustiveSwitchCases": "error",
+        "useIncludes": "error",
+        "useNullishCoalescing": "error",
+        "useRegexpExec": "error",
+        "useStrictBooleanExpressions": "error",
+        "useStringStartsEndsWith": "error"
+      },
+      "style": {
+        "useComponentExportOnlyModules": {
+          "level": "error",
+          "options": { "allowConstantExport": true }
+        },
+        "useConsistentEnumValueType": "error"
+      },
+      "suspicious": {
+        "noUnnecessaryConditions": "error",
+        "useArraySortCompare": "error"
+      }
+    }
+  }
+}
