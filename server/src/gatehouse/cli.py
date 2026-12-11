@@ -5,6 +5,7 @@ from typing import Annotated
 import typer
 
 from gatehouse import __version__
+from gatehouse.checks.cli import check_app
 
 app = typer.Typer(
     name="gatehouse",
@@ -12,6 +13,7 @@ app = typer.Typer(
     no_args_is_help=True,
     add_completion=False,
 )
+app.add_typer(check_app, name="check")
 
 
 def version_callback(value: bool) -> None:

@@ -40,8 +40,8 @@ typecheck: server-typecheck web-typecheck
 [parallel]
 test: server-test web-test desktop-test
 
-# Run lint, then typecheck, then test, for the server, web and desktop, then the hook tests
-check: lint typecheck test hooks-test
+# Check the 500-line rule, then run lint, typecheck and test for the server, web and desktop, then the hook tests
+check: check-lines lint typecheck test hooks-test
 
 # Build the server packages, the web bundle and the desktop app
 [parallel]
@@ -49,6 +49,17 @@ build: server-build web-build desktop-build
 
 # Start the web dev server
 dev: web-dev
+
+# Fail if any hand-written file is over 500 lines
+check-lines:
+    {{ uv_run }} gatehouse check lines
+
+# `check-generated` reruns the lockfile commands listed in .gatehouse/generated.txt and may change
+# the working tree, so `check` leaves it out. It never reverts anything: see its output to restore.
+
+# Rerun each command in .gatehouse/generated.txt and fail if its files differ from what is committed
+check-generated:
+    {{ uv_run }} gatehouse check generated
 
 # Install the pre-commit and commit-msg git hooks
 hooks-install:
