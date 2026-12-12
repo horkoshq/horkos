@@ -90,6 +90,13 @@
      \e[36mhorkos ledger path\e[0m
        Print the ledger
        file's path
+     \e[36mhorkos ledger check\e[0m
+       Check the ledger
+       for damage
+     \e[36mhorkos ledger migrate\e[0m
+       Update an older
+       ledger, after a
+       backup
 
    Run horkos <command>
    --help for details.

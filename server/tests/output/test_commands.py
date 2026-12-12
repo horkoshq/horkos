@@ -119,6 +119,8 @@ def test_the_checks_are_registered_in_the_checks_group() -> None:
         ("horkos ledger stats", HISTORY),
         ("horkos ledger export", HISTORY),
         ("horkos ledger path", HISTORY),
+        ("horkos ledger check", HISTORY),
+        ("horkos ledger migrate", HISTORY),
     ]
     assert all("hooks" not in entry.usage for entry in home_commands())
 

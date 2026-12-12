@@ -8,3 +8,7 @@ class LedgerError(Exception):
         super().__init__(what)
         self.what = what
         self.fix = fix
+
+
+class DamagedError(LedgerError):
+    """The ledger file is damaged: SQLite can't read some of it."""

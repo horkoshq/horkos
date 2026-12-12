@@ -13,9 +13,9 @@ MIN_SUMMARY = 12
 """The payload gets at least this many columns, however narrow the terminal."""
 
 
-def event_data(event: StoredEvent) -> dict[str, JsonValue]:
-    """The event as --json prints it."""
-    data: dict[str, JsonValue] = {**event.to_data()}
+def event_data(event: StoredEvent, *, recorded_version: bool = False) -> dict[str, JsonValue]:
+    """The event as --json prints it, with the version on disk too for an upcast one."""
+    data: dict[str, JsonValue] = {**event.to_data(recorded_version=recorded_version)}
     return data
 
 

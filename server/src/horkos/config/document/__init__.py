@@ -7,6 +7,7 @@ ruamel.yaml's round-trip objects, never by searching the text. Code outside hork
 changes config through the config writer, which uses these. Import from horkos.config.
 """
 
+from horkos.backup_names import backup_path
 from horkos.config.document.diff import preview
 from horkos.config.document.document import ConfigDocument
 from horkos.config.document.edits import (
@@ -18,7 +19,7 @@ from horkos.config.document.edits import (
     set_value,
 )
 from horkos.config.document.layout import Layout
-from horkos.config.document.write import WriteError, backup_path, replace_file
+from horkos.config.document.write import WriteError, replace_file
 
 __all__ = [
     "ConfigDocument",

@@ -4,6 +4,11 @@ One store object is one writer: its appends take a lock, so threads that share i
 transaction at a time. Two processes must not write to the same file; the state folder's lock
 that keeps them apart comes with P1.1-2. Reads go through a read-only connection of their own,
 so they never wait for a write.
+
+Opening a ledger to write quick-checks it first, and refuses a damaged one before anything
+writes to it. A ledger of an older schema is refused, or, with migrate="auto", backed up and
+migrated: the room server opens its ledger with "auto" (P1.1-1), and each CLI command that
+writes decides for itself. A ledger of a newer schema is always refused.
 """
 
 import sqlite3
@@ -12,13 +17,15 @@ import time
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Self
+from typing import Literal, Self
 
+from horkos.ledger import layout
 from horkos.ledger.connect import close_writer, open_writer
 from horkos.ledger.errors import LedgerError
 from horkos.ledger.events import NewEvent, StoredEvent
 from horkos.ledger.filters import EventFilter
-from horkos.ledger.layout import apply_schema, check_schema
+from horkos.ledger.integrity import quick_check
+from horkos.ledger.migrations.upgrade import Migrated, upgrade_ledger
 from horkos.ledger.query import LedgerReader, Page
 from horkos.ledger.stats import Stats
 from horkos.ledger.transaction import Transaction
@@ -27,6 +34,9 @@ type Clock = Callable[[], int]
 """Returns the time now, in microseconds since 1970-01-01, UTC."""
 
 LAST_TIME = "SELECT max(time) FROM events"  # one entry of events_by_time
+
+type Migrate = Literal["refuse", "auto"]
+"""What opening does with a ledger of an older schema: refuse it, or back it up and migrate it."""
 
 
 def system_clock() -> int:
@@ -37,39 +47,51 @@ def system_clock() -> int:
 class LedgerStore:
     """Appends to one ledger file. Open it with LedgerStore.create(path) or .open(path)."""
 
-    def __init__(self, path: Path, writer: sqlite3.Connection, clock: Clock) -> None:
+    def __init__(
+        self, path: Path, writer: sqlite3.Connection, clock: Clock, migrated: Migrated | None
+    ) -> None:
         self.path = path
         self._writer = writer
         self._clock = clock
         self._lock = threading.RLock()
+        self.migrated = migrated
+        """What opening with migrate="auto" did, or None when the ledger was up to date."""
         self.reader = LedgerReader.open(path)
         """A read-only connection to the same file."""
 
     @classmethod
-    def create(cls, path: Path, *, clock: Clock = system_clock) -> Self:
-        """Create the ledger at `path`, or open it if it's there already."""
-        writer = open_writer(path, create=True)
-        return cls._ready(path, writer, clock, apply_schema)
+    def create(
+        cls, path: Path, *, migrate: Migrate = "refuse", clock: Clock = system_clock
+    ) -> Self:
+        """Create the ledger at `path`, or open it as `open` does if it's there already."""
+        writer = open_writer(path, create=True, check=quick_check)
+        return cls._ready(path, writer, clock, migrate, create=True)
 
     @classmethod
-    def open(cls, path: Path, *, clock: Clock = system_clock) -> Self:
-        """Open the ledger at `path`. Raises LedgerError when there is none, or it isn't one."""
+    def open(cls, path: Path, *, migrate: Migrate = "refuse", clock: Clock = system_clock) -> Self:
+        """Open the ledger at `path`. Raises LedgerError when there is none, it isn't one, it's
+        damaged, or its schema is newer, or older and `migrate` is "refuse"."""
         if not path.is_file():
             raise LedgerError(f"There's no ledger at {path}.", "check the path to the ledger file.")
-        writer = open_writer(path, create=False)
-        return cls._ready(path, writer, clock, check_schema)
+        writer = open_writer(path, create=False, check=quick_check)
+        return cls._ready(path, writer, clock, migrate, create=False)
 
     @classmethod
     def _ready(
-        cls,
-        path: Path,
-        writer: sqlite3.Connection,
-        clock: Clock,
-        prepare: Callable[[sqlite3.Connection, Path], None],
+        cls, path: Path, writer: sqlite3.Connection, clock: Clock, migrate: Migrate, *, create: bool
     ) -> Self:
         try:
-            prepare(writer, path)
-            return cls(path, writer, clock)
+            if create:
+                layout.apply_schema(writer, path)
+            version = layout.ledger_version(writer, path)
+            if version > layout.SCHEMA_VERSION:
+                raise layout.newer_error(path, version)
+            migrated = None
+            if version < layout.SCHEMA_VERSION:
+                if migrate != "auto":
+                    raise layout.older_error(path, version, reader=False)
+                migrated = upgrade_ledger(path, writer, version)
+            return cls(path, writer, clock, migrated)
         except BaseException:
             writer.close()
             raise

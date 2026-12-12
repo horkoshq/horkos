@@ -75,6 +75,7 @@ Chosen: SQLite as an event store, because it keeps ADR-0002's append-only guaran
 
 - Supersedes [ADR-0002](0002-jsonl-ledger.md).
 - [Ledger reference](../reference/ledger.md): the commands, the schema and how to open the file.
+- Schema migrations are the numbered SQL files in `server/src/horkos/ledger/migrations/sql/`, run by `migrations/runner.py` after a checked backup, and upcasters of old event versions are in `server/src/horkos/ledger/upcasters.py`. See [Upgrades](../reference/ledger.md#upgrades) and "Changing the ledger" in `CONTRIBUTING.md`.
 - [sqlite3 in Python 3.12](https://docs.python.org/3.12/library/sqlite3.html) and [3.13](https://docs.python.org/3.13/library/sqlite3.html): `autocommit`, read-only URIs, `backup`, checked 12 Dec 2026.
 - [Write-Ahead Logging](https://www.sqlite.org/wal.html), [PRAGMA statements](https://www.sqlite.org/pragma.html), [STRICT tables](https://www.sqlite.org/stricttables.html) and [JSON functions](https://www.sqlite.org/json1.html), checked 12 Dec 2026.
 - [AUTOINCREMENT](https://www.sqlite.org/autoinc.html): without it, a rowid is reused only after a delete, which the triggers refuse. Checked 12 Dec 2026.

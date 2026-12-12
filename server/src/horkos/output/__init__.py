@@ -27,6 +27,7 @@ from horkos.output.exit_codes import ExitCode
 from horkos.output.states import State, state
 from horkos.output.terminal import ColorMode, clean
 from horkos.output.tones import ToneName
+from horkos.output.writes import YesOption, ask, stop
 
 __all__ = [
     "CHECKS",
@@ -46,6 +47,8 @@ __all__ = [
     "Settings",
     "State",
     "ToneName",
+    "YesOption",
+    "ask",
     "clean",
     "command",
     "confirm",
@@ -55,6 +58,7 @@ __all__ = [
     "register_context_line",
     "state",
     "state_item",
+    "stop",
     "store_settings",
     "tone_item",
 ]

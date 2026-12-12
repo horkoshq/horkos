@@ -96,7 +96,7 @@ def test_an_edit_made_while_it_asks_is_never_overwritten(
         (tmp_path / "horkos.yaml").write_text(edited, encoding="utf-8", newline="")
         return True
 
-    monkeypatch.setattr("horkos.config.commands.writing.confirm", someone_edits_then_yes)
+    monkeypatch.setattr("horkos.output.writes.confirm", someone_edits_then_yes)
     result = run("server.port", "8800")
     assert result.exit_code == 1
     assert result.stderr == (

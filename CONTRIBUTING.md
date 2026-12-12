@@ -44,7 +44,7 @@ just setup
 just check
 ```
 
-`just setup` installs the server, web and desktop dependencies and the git hooks. `just check` runs the same checks a pull request must pass.
+`just setup` installs the server, web and desktop dependencies and the git hooks. `just check` runs the same checks a pull request must pass. For a ready-made setup, use the [dev container](docs/get-started/platforms.md#dev-container).
 
 **On Windows**, install [Git for Windows](https://gitforwindows.org/) and work in PowerShell; you don't need bash. The commands are the same, except the folder you install `just` into:
 
@@ -113,14 +113,6 @@ When you push, the `pre-push` hook scans what the push publishes for private ter
 When a hook changes a file, the commit stops. Check the change, stage it and commit again. To run every hook on every file, run `just hooks-run`.
 
 To skip a hook for one commit, set `SKIP` to its id, for example `SKIP=pyright git commit -s`. CI runs the same checks, so a check you skip must still pass on the pull request.
-
-### Dev container
-
-For a ready-made setup, the repository has a [dev container](https://containers.dev/) in `.devcontainer/`. It has uv, Node.js with Corepack, Rust through rustup, just, and the system packages Tauri needs, each at the version pinned in the repository: the same files CI reads. uv installs the Python version in `server/.python-version` when `just setup` runs. Open the repository in VS Code and choose **Reopen in Container**, or use any other tool that supports dev containers. The container runs `just setup` when it is created, so `just check` works straight away, and VS Code installs the recommended extensions.
-
-The desktop app builds and its tests run in the container, but the container does not forward a display, so its window cannot open there. Run `just desktop-run` on your own machine.
-
-The container keeps its own `server/.venv`, `web/node_modules` and Rust build output in Docker volumes, so it does not change the ones on your machine. The git hooks are shared, because they live in `.git/hooks/`, and they point at the copy of pre-commit that installed them. If you commit both inside and outside the container, run `just hooks-install` again each time you switch.
 
 ## Continuous integration
 
@@ -320,7 +312,7 @@ class ReviewSection(ConfigModel):
 2. Add a fixture of an old-version file, with comments, and its expected result, and test that `migrate` turns one into the other exactly. `horkos config migrate` checks its result before writing it, so a migration that leaves an invalid file is reported as a bug, not written.
 3. Change the models, `full_example()`, the guide's examples and the conformance cases to the new format, then regenerate the schema and the reference with `just config-docs`.
 
-The room's ledger has versions of its own, with their own migrations (P0.8-2): this section is only about `horkos.yaml`.
+The room's ledger has versions of its own: see [Changing the ledger](#changing-the-ledger). This section is only about `horkos.yaml`.
 
 ## Changing config from code
 
@@ -333,6 +325,15 @@ Code that changes `horkos.yaml` or a role file, such as a settings page or a com
 5. **Record the `Applied` it returns** where your feature keeps history: its edits, and each file written with its diff. The writer never touches the ledger.
 
 Never write YAML or a role file any other way: no `open(..., "w")`, no `write_text`, no `replace_file`. `tests/config/test_one_way_to_write.py` fails when a module other than the writer and `migrate` calls `replace_file`, or when any other module writes a file. Secrets never go through the writer.
+
+## Changing the ledger
+
+The ledger in `server/src/horkos/ledger/` is the room's audit trail: no code, migration or check ever updates or deletes a stored event. Each change to it has a version:
+
+- **A schema change**, such as a new table, column, index or view, is a migration. Add `ledger/migrations/sql/NNNN_short_name.sql`, where `NNNN` is the version it produces, starting with a one-line comment that describes it; its rules, which the registry enforces, are in `migrations/sql/README.md`. Change `schema.sql` to match and bump `SCHEMA_VERSION` in `layout.py`. `test_schema_equivalence.py` then checks that `schema.sql` equals the frozen version 1 schema plus every migration, and that event rows are byte-identical after migrating.
+- **A payload change**, such as a renamed field in `ask.created`, is an upcaster. Record new events at the next version, add an `Upcaster` to `UPCASTERS` in `ledger/upcasters.py` with a pure function from the old payload to the new one, and test it on a fixture of the old payload. Replay then reads every old event at the latest version, so read events through `iter_events` or `fold`, never straight from SQL.
+
+The property tests in `server/tests/ledger/properties/` use [Hypothesis](https://hypothesis.readthedocs.io/). `just check` and CI run its `ci` profile: 40 examples each, derandomized, in a few seconds. Before you change the store, also run the `local` profile, ten times as many, randomized, in about a minute: `uv --directory server run --locked pytest tests/ledger/properties --no-cov --hypothesis-profile local`. A failure prints the example and a `@reproduce_failure` line to replay it.
 
 ## Branches
 

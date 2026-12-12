@@ -10,8 +10,7 @@ import typer
 from horkos.config import CONFIG_NAME, SetValue, read_value, value_text
 from horkos.config.commands.change import change, edit_or_fail, setting
 from horkos.config.commands.options import ConfigOption
-from horkos.config.commands.writing import YesOption
-from horkos.output import Console, ExitCode
+from horkos.output import Console, ExitCode, YesOption
 
 KeyArgument = Annotated[
     str,

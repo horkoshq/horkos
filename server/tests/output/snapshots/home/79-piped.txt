@@ -30,5 +30,7 @@
      horkos ledger stats           Count events by type
      horkos ledger export          Export events as JSON Lines
      horkos ledger path            Print the ledger file's path
+     horkos ledger check           Check the ledger for damage
+     horkos ledger migrate         Update an older ledger, after a backup
 
    Run horkos <command> --help for details.

@@ -19,8 +19,8 @@ from horkos.config import (
 )
 from horkos.config.commands.key_names import facts_for, fail_unknown_key
 from horkos.config.commands.validate import show_problems, shown
-from horkos.config.commands.writing import ask, list_problems, stop
-from horkos.output import Console, ExitCode, JsonValue
+from horkos.config.commands.writing import list_problems
+from horkos.output import Console, ExitCode, JsonValue, ask, stop
 
 
 def setting(out: Console, key: str) -> tuple[KeyPath, KeyFacts]:

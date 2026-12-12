@@ -1,0 +1,134 @@
+"""horkos ledger migrate: bring an older ledger up to the schema this Horkos uses.
+
+It shows each step, asks, backs the ledger up and checks the backup, then runs each step in a
+transaction of its own. --check only says whether the ledger needs it, for scripts. The room
+server must not be running: the lock that keeps a second writer out comes with P1.1-2.
+"""
+
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from horkos.ledger import (
+    LedgerError,
+    LedgerStore,
+    MigrationError,
+    SchemaMigration,
+    layout,
+    migrations,
+)
+from horkos.ledger.commands.location import ConfigOption, LedgerOption, ledger_path
+from horkos.ledger.connect import open_reader
+from horkos.output import (
+    Console,
+    ExitCode,
+    Item,
+    JsonValue,
+    ToneName,
+    YesOption,
+    ask,
+    stop,
+    tone_item,
+)
+
+CheckOption = Annotated[
+    bool,
+    typer.Option(
+        "--check",
+        help="Only check: exit 1 when the ledger needs migrating and 0 when it doesn't. Writes "
+        "nothing.",
+    ),
+]
+
+
+def migrate_command(
+    out: Console,
+    ledger: LedgerOption = None,
+    config: ConfigOption = None,
+    check: CheckOption = False,
+    yes: YesOption = False,
+) -> None:
+    path = ledger_path(out, ledger, config)
+    version = _version(out, path)
+    current = layout.SCHEMA_VERSION
+    steps = migrations.plan_schema(version)
+    step_data: list[JsonValue] = [_step(each) for each in steps]
+    result: dict[str, JsonValue] = {
+        "ok": True,
+        "ledger": str(path),
+        "from": version,
+        "to": current,
+        "steps": step_data,
+        "backup": None,
+    }
+    if version > current:
+        error = layout.newer_error(path, version)
+        stop(out, result, error.what, error.fix, ExitCode.CONFIG)
+    if version == current:
+        _end(out, result, f"The ledger is already version {current}.")
+        return
+    if not out.json_mode:
+        out.emit(f"The ledger is version {version}; this Horkos uses version {current}.")
+        out.heading("Steps")
+        out.items([_step_item(each) for each in steps])
+    if check:
+        what = f"The ledger is version {version} and needs migrating to {current}."
+        stop(out, result, what, "run horkos ledger migrate to update it.")
+    if not yes:
+        declined = f"Nothing was changed: the ledger is still version {version}."
+        ask(out, result, "Back up the ledger and migrate it?", declined)
+    _migrate(out, path, result)
+
+
+def _version(out: Console, path: Path) -> int:
+    """The ledger's schema version, read without migrating or writing."""
+    if not path.is_file():
+        out.fail(f"There's no ledger at {path}.", "check --ledger, or paths.state in horkos.yaml.")
+    try:
+        connection = open_reader(path)
+        try:
+            return layout.ledger_version(connection, path)
+        finally:
+            connection.close()
+    except LedgerError as error:
+        out.fail(error.what, error.fix or "check the path to the ledger file.")
+
+
+def _migrate(out: Console, path: Path, result: dict[str, JsonValue]) -> None:
+    try:
+        with LedgerStore.open(path, migrate="auto") as store:
+            done = store.migrated
+    except MigrationError as error:
+        backup = str(error.backup) if error.backup else None
+        result |= {"backup": backup, "failed": error.step.file, "version": error.version}
+        stop(out, result, error.what, error.fix)
+    except LedgerError as error:
+        stop(out, result, error.what, error.fix or "check the path to the ledger file.")
+    if done is not None:  # None only when another process migrated it first.
+        result["backup"] = str(done.backup)
+        if not out.json_mode:
+            out.heading("Migrated")
+            out.facts([("Backup", str(done.backup))])
+    _end(out, result | {"applied": True}, f"The ledger is now version {layout.SCHEMA_VERSION}.")
+
+
+def _step(step: SchemaMigration) -> JsonValue:
+    return {
+        "from": step.from_version,
+        "to": step.version,
+        "file": step.file,
+        "description": step.description,
+    }
+
+
+def _step_item(step: SchemaMigration) -> Item:
+    cells = f"version {step.from_version} to {step.version}"
+    return tone_item(ToneName.INFO, cells, title=step.description)
+
+
+def _end(out: Console, result: dict[str, JsonValue], summary: str) -> None:
+    if out.json_mode:
+        out.json({"applied": False} | result)
+    else:
+        out.summary(summary)

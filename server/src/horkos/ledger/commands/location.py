@@ -4,6 +4,8 @@ A standard state folder for each operating system isn't in this version yet, so 
 the command says how to name one.
 """
 
+from collections.abc import Generator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Annotated, NoReturn
 
@@ -76,8 +78,10 @@ def ledger_path(out: Console, ledger: Path | None, config: Path | None) -> Path:
     return folder / LEDGER_NAME
 
 
-def open_ledger(out: Console, ledger: Path | None, config: Path | None) -> LedgerReader:
-    """A read-only reader on the ledger, or the error and its fix, then exit 1."""
+@contextmanager
+def open_ledger(out: Console, ledger: Path | None, config: Path | None) -> Generator[LedgerReader]:
+    """A read-only reader on the ledger, closed afterwards. An error opening or reading it, such
+    as a damaged file, ends the command with the error and its fix, and exit 1."""
     path = ledger_path(out, ledger, config)
     if not path.is_file():
         out.fail(
@@ -86,6 +90,7 @@ def open_ledger(out: Console, ledger: Path | None, config: Path | None) -> Ledge
             "which file Horkos reads.",
         )
     try:
-        return LedgerReader.open(path)
+        with LedgerReader.open(path) as reader:
+            yield reader
     except LedgerError as error:
         out.fail(error.what, error.fix or "check the path to the ledger file.")

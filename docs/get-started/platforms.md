@@ -56,6 +56,14 @@ Package managers work too (`brew install just`, `winget install --id Casey.Just`
 
 Only two scripts stay in bash. `scripts/ci/without-workflow-commands.sh` runs only on GitHub's runners, and every runner has bash, Windows runners included. `.devcontainer/install-tool.sh` runs only inside the Linux dev container.
 
+## Dev container
+
+For a ready-made setup, the repository has a [dev container](https://containers.dev/) in `.devcontainer/`. It has uv, Node.js with Corepack, Rust through rustup, just, and the system packages Tauri needs, each at the version pinned in the repository: the same files CI reads. uv installs the Python version in `server/.python-version` when `just setup` runs. Open the repository in VS Code and choose **Reopen in Container**, or use any other tool that supports dev containers. The container runs `just setup` when it is created, so `just check` works straight away, and VS Code installs the recommended extensions.
+
+The desktop app builds and its tests run in the container, but the container does not forward a display, so its window cannot open there. Run `just desktop-run` on your own machine.
+
+The container keeps its own `server/.venv`, `web/node_modules` and Rust build output in Docker volumes, so it does not change the ones on your machine. The git hooks are shared, because they live in `.git/hooks/`, and they point at the copy of pre-commit that installed them. If you commit both inside and outside the container, run `just hooks-install` again each time you switch.
+
 ## Tested in CI
 
 Every job feeds **CI passed**, the one required check, so a pull request can't merge unless all of this passes on every system. See "Continuous integration" in [CONTRIBUTING.md](../community/contributing.md#continuous-integration).
