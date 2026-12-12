@@ -7,11 +7,15 @@
    Every verdict is bound to the commit it was sworn on.
 
    Checks
-     horkos check lines       Find hand-written files over the line limit
-     horkos check generated   Rerun the commands that write generated files
-     horkos check licenses    Check dependency licences against the policy
-     horkos check audit       Find dependencies with a fixable vulnerability
-     horkos check hashes      Prove exported files match their SHA-256 manifest
-     horkos check terms       Find private terms before they leave this machine
+     horkos check lines          Find hand-written files over the line limit
+     horkos check generated      Rerun the commands that write generated files
+     horkos check licenses       Check dependency licences against the policy
+     horkos check audit          Find dependencies with a fixable vulnerability
+     horkos check hashes         Prove exported files match their SHA-256
+                                 manifest
+     horkos check terms          Find private terms before they leave this
+                                 machine
+     horkos check commit-title   Check a commit or PR title against the commit
+                                 rules
 
    Run horkos <command> --help for details.

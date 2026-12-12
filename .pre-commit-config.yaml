@@ -117,6 +117,16 @@ repos:
         language: unsupported_script
         stages: [commit-msg]
 
+      # Checks the header of the message against the commit rules in .horkos/commits.toml, the
+      # same rules the PR title workflow checks. git passes the message file, and pre-commit
+      # appends its path, relative to the repository root, after --message-file. Merges, reverts
+      # and fixup!, squash! and amend! commits are exempt, as exempt-commit-patterns says.
+      - id: check-commit-title
+        name: check commit title
+        entry: uv --directory server run --locked horkos check commit-title --kind commit --message-file
+        language: unsupported
+        stages: [commit-msg]
+
       # Scans exactly what a push publishes for private terms, with `horkos check terms --range`.
       # The script turns the refs pre-commit sets into the range: see its comments for an update,
       # a new branch, a deleted branch and a first push. It skips and passes when no private term

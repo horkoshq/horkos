@@ -33,6 +33,11 @@
        terms before
        they leave this
        machine
+     \e[36mhorkos check commit-title\e[0m
+       Check a commit
+       or PR title
+       against the
+       commit rules
 
    Run horkos <command>
    --help for details.
