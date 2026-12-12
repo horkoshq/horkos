@@ -23,6 +23,10 @@ def horkos(*args: str) -> tuple[int, str, str]:
     return result.exit_code, result.stdout, result.stderr
 
 
+def err_lines(*args: str) -> list[str]:
+    return horkos(*args)[2].splitlines()
+
+
 def printer(path: Path) -> str:
     """A TOML array: a command that prints a file, the same way on every platform."""
     script = "import sys; sys.stdout.write(open(sys.argv[1], encoding='utf-8').read())"
@@ -50,6 +54,11 @@ command = {printer(cargo)}
 
 
 ALL_ALLOWED = ["MIT", "Apache-2.0", "MPL-2.0", "BlueOak-1.0.0"]
+X = "\u2717"
+LICENSES_FIX = (
+    "replace the dependency, add an alias if the licence string means an allowed licence, or add "
+    "an exception with its reason to .horkos/licenses.toml."
+)
 
 
 def test_licenses_passes(repo: Repo) -> None:
@@ -61,15 +70,17 @@ def test_licenses_passes(repo: Repo) -> None:
 
 def test_licenses_fails_naming_package_version_source_and_licence(repo: Repo) -> None:
     write_policy(repo, ["MIT", "Apache-2.0"])
-    code, out, _ = horkos("licenses")
+    code, out, err = horkos("licenses")
     assert code == 1
     assert out.splitlines() == [
-        "desktop: cssparser 0.38.0: licence not allowed: MPL-2.0 (licence found: MPL-2.0)",
-        "web: lightningcss 1.33.0: licence not allowed: MPL-2.0 (licence found: MPL-2.0)",
-        "web: lru-cache 11.6.0: licence not allowed: BlueOak-1.0.0 (licence found: BlueOak-1.0.0)",
-        "3 of 11 packages from web, desktop fail the licence policy.",
-        "Fix: replace the dependency, add an alias if the licence string means an allowed "
-        "licence, or add an exception with its reason to .horkos/licenses.toml.",
+        f"{X} desktop: cssparser 0.38.0: licence not allowed: MPL-2.0 (licence found: MPL-2.0)",
+        f"{X} web: lightningcss 1.33.0: licence not allowed: MPL-2.0 (licence found: MPL-2.0)",
+        f"{X} web: lru-cache 11.6.0: licence not allowed: BlueOak-1.0.0 "
+        "(licence found: BlueOak-1.0.0)",
+    ]
+    assert err.splitlines() == [
+        "error: 3 of 11 packages from web, desktop fail the licence policy.",
+        f"fix: {LICENSES_FIX}",
     ]
 
 
@@ -99,32 +110,49 @@ reason = "Removed since."
     code, out, _ = horkos("licenses")
     assert code == 0
     assert out.splitlines() == [
+        "\u00b7 web: lru-cache 11.6.0 passes by exception (licence found: BlueOak-1.0.0): "
+        "Permissive, like MIT.",
+        "! The exception for gone (BSD) matched no failing package.",
+        "",
+        "All 11 packages from web, desktop pass the licence policy (1 by exception).",
+    ]
+    # The GitHub format prints the lines it printed before the output kit, byte for byte.
+    code, out, _ = horkos("licenses", "--format", "github")
+    assert code == 0
+    assert out.splitlines() == [
         "exception: web: lru-cache 11.6.0 (licence found: BlueOak-1.0.0): Permissive, like MIT.",
         "warning: the exception for gone (BSD) matched no failing package",
         "All 11 packages from web, desktop pass the licence policy (1 by exception).",
     ]
+    code, out, _ = horkos("licenses", "--json")
+    assert [item["tone"] for item in json.loads(out)["items"]] == ["neutral", "attention"]
 
 
 def test_licenses_source_option_checks_only_that_source(repo: Repo) -> None:
     exception = '[[exceptions]]\npackage = "gone"\nlicense = "BSD"\nreason = "r"\n'
     write_policy(repo, ["MIT", "Apache-2.0"], exception)
-    code, out, _ = horkos("licenses", "--source", "web")
+    code, out, err = horkos("licenses", "--source", "web")
     assert code == 1
-    assert "2 of 6 packages from web fail" in out
-    assert "warning" not in out
+    assert "2 of 6 packages from web fail" in err
+    assert "matched no failing package" not in out
 
 
 def test_licenses_rejects_an_unknown_source(repo: Repo) -> None:
     write_policy(repo, ALL_ALLOWED)
     code, _, err = horkos("licenses", "--source", "rust")
     assert code == 2
-    assert err == "error: no source named 'rust' in .horkos/licenses.toml: web, desktop\n"
+    assert err == (
+        "error: no source named 'rust' in .horkos/licenses.toml\nfix: give one of: web, desktop.\n"
+    )
 
 
 def test_licenses_cannot_run_without_a_policy(repo: Repo) -> None:
     code, _, err = horkos("licenses")
-    assert code == 2
-    assert err == "error: .horkos/licenses.toml does not exist\n"
+    assert code == 3
+    assert err == (
+        "error: .horkos/licenses.toml does not exist\n"
+        "fix: correct .horkos/licenses.toml: the comments in it describe each key.\n"
+    )
 
 
 def test_licenses_cannot_run_when_a_command_fails(repo: Repo) -> None:
@@ -133,8 +161,11 @@ def test_licenses_cannot_run_when_a_command_fails(repo: Repo) -> None:
     text = policy.read_text(encoding="utf-8")
     policy.write_text(text.replace(json.dumps(sys.executable), '"no-such-program-here"', 1))
     code, _, err = horkos("licenses")
-    assert code == 2
-    assert "no-such-program-here is not installed or not on PATH" in err
+    assert code == 1
+    assert err.splitlines() == [
+        "error: no-such-program-here is not installed or not on PATH",
+        "fix: install no-such-program-here, or run just setup, then run the check again.",
+    ]
 
 
 def test_licenses_keeps_a_crafted_name_on_one_line(repo: Repo, tmp_path: Path) -> None:
@@ -149,7 +180,8 @@ def test_licenses_keeps_a_crafted_name_on_one_line(repo: Repo, tmp_path: Path) -
     code, out, _ = horkos("licenses")
     assert code == 1
     assert out.splitlines()[0] == (
-        "web: x ::warning::y 1.0.0: licence not allowed: GPL-3.0-only (licence found: GPL-3.0-only)"
+        f"{X} web: x::warning::y 1.0.0: licence not allowed: GPL-3.0-only "
+        "(licence found: GPL-3.0-only)"
     )
     code, out, _ = horkos("licenses", "--format", "github")
     assert out.splitlines()[0].startswith("::error title=Dependency licence::web: x%0A::warning::y")
@@ -171,13 +203,22 @@ def test_audit_fails_on_the_recorded_fixable_advisories() -> None:
     )
     assert code == 1
     lines = out.splitlines()
-    assert lines[0] == "5 web advisories are below the audit level and not shown."
+    assert lines[0] == "\u00b7 5 web advisories are below the audit level and not shown."
     assert lines[1] == (
-        "python: requests 2.19.0: PYSEC-2018-28 (CVE-2018-18074, GHSA-x84v-xcm2-53pg): "
+        f"{X} python: requests 2.19.0: PYSEC-2018-28 (CVE-2018-18074, GHSA-x84v-xcm2-53pg): "
         "fixed in 2.20.0"
     )
     assert "web: lodash 4.17.15: GHSA-35jh-r3h4-6jhm (high): Command Injection in lodash: " in out
-    assert lines[-1] == "6 advisories with a fix, 0 with no fix yet, 0 packages not audited."
+    assert err_lines(
+        "audit",
+        "--pip-audit",
+        str(FIXTURES / "pip-audit.json"),
+        "--pnpm-audit",
+        str(FIXTURES / "pnpm-audit.json"),
+    ) == [
+        "error: 6 advisories with a fix, 0 with no fix yet, 0 packages not audited.",
+        "fix: upgrade each package to a version with the fix, then run the check again.",
+    ]
 
 
 def test_audit_reports_advisories_with_no_fix_without_failing(tmp_path: Path) -> None:
@@ -217,6 +258,58 @@ def test_audit_fails_on_a_package_pip_audit_skipped(tmp_path: Path) -> None:
     ]
 
 
+def test_audit_format_github_prints_what_it_printed_before() -> None:
+    code, out, err = horkos(
+        "audit",
+        "--pip-audit",
+        str(FIXTURES / "pip-audit.json"),
+        "--pnpm-audit",
+        str(FIXTURES / "pnpm-audit.json"),
+        "--format",
+        "github",
+    )
+    assert code == 1
+    assert err == ""
+    lines = out.splitlines()
+    assert lines[0] == "5 web advisories are below the audit level and not shown."
+    assert lines[1] == (
+        "::error title=Vulnerable dependency::python: requests 2.19.0: PYSEC-2018-28 "
+        "(CVE-2018-18074, GHSA-x84v-xcm2-53pg): fixed in 2.20.0"
+    )
+    assert lines[-1] == "6 advisories with a fix, 0 with no fix yet, 0 packages not audited."
+
+
+def test_audit_text_marks_advisories_with_no_fix_as_attention(tmp_path: Path) -> None:
+    pip: dict[str, Any] = {"dependencies": [{"name": "a", "version": "1", "vulns": [
+        {"id": "PYSEC-1", "fix_versions": [], "aliases": []}]}]}  # fmt: skip
+    code, out, _ = horkos("audit", "--pip-audit", write_report(tmp_path, "pip.json", pip))
+    assert code == 0
+    assert out.splitlines() == [
+        "! python: a 1: PYSEC-1: no fix yet, not failing",
+        "",
+        "0 advisories with a fix, 1 with no fix yet, 0 packages not audited.",
+    ]
+    code, out, _ = horkos("audit", "--pip-audit", write_report(tmp_path, "pip.json", pip), "--json")
+    assert json.loads(out)["items"] == [
+        {
+            "tone": "attention",
+            "ecosystem": "python",
+            "package": "a",
+            "version": "1",
+            "id": "PYSEC-1",
+            "advisory": "PYSEC-1",
+            "fixed_in": None,
+        }
+    ]
+
+
+def test_audit_text_fails_on_a_package_not_audited(tmp_path: Path) -> None:
+    pip = {"dependencies": [{"name": "local", "skip_reason": "not on PyPI"}]}
+    code, out, _ = horkos("audit", "--pip-audit", write_report(tmp_path, "p.json", pip))
+    assert code == 1
+    assert out == f"{X} not audited: python: local: not on PyPI\n"
+
+
 def test_audit_passes_on_clean_reports(tmp_path: Path) -> None:
     pnpm = {"advisories": {}, "metadata": {"vulnerabilities": {"high": 0}}}
     code, out, _ = horkos("audit", "--pnpm-audit", write_report(tmp_path, "p.json", pnpm))
@@ -227,7 +320,10 @@ def test_audit_passes_on_clean_reports(tmp_path: Path) -> None:
 def test_audit_needs_a_report() -> None:
     code, _, err = horkos("audit")
     assert code == 2
-    assert err == "error: give at least one of --pip-audit and --pnpm-audit\n"
+    assert err == (
+        "error: no audit report given.\n"
+        "fix: give --pip-audit, --pnpm-audit or both, each with a JSON report.\n"
+    )
 
 
 @pytest.mark.parametrize(
@@ -249,8 +345,9 @@ def test_audit_cannot_run_on_a_bad_pip_audit_report(
     if content is not None:
         path.write_bytes(content)
     code, _, err = horkos("audit", "--pip-audit", str(path))
-    assert code == 2
+    assert code == 1
     assert message in err
+    assert "fix: run the audit tools again" in err
 
 
 @pytest.mark.parametrize(
@@ -274,7 +371,7 @@ def test_audit_cannot_run_on_a_bad_pip_audit_report(
 )
 def test_audit_cannot_run_on_a_bad_pnpm_report(tmp_path: Path, data: Any, message: str) -> None:
     code, _, err = horkos("audit", "--pnpm-audit", write_report(tmp_path, "p.json", data))
-    assert code == 2
+    assert code == 1
     assert message in err
 
 

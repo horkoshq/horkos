@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
 
-from horkos.checks.files import CheckError
+from horkos.checks.files import ConfigError, UsageError
 
 # The `sha256sum` line: the digest, one space, the mode character, then the path.
 _LINE = re.compile(r"(?P<digest>[0-9A-Fa-f]{64}) (?P<mode>[ *])(?P<path>.+)")
@@ -22,8 +22,10 @@ _LINE = re.compile(r"(?P<digest>[0-9A-Fa-f]{64}) (?P<mode>[ *])(?P<path>.+)")
 UNLISTED_README = "README.md"
 
 
-class ManifestError(CheckError):
+class ManifestError(ConfigError):
     """A manifest that cannot be read, or a line in it that is not in the `sha256sum` format."""
+
+    fix = "restore the manifest from git, or write it again with sha256sum."
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,7 +91,10 @@ def load_manifest(root: Path, manifest: str) -> list[Entry]:
     try:
         text = (root / manifest).read_bytes().decode("utf-8")
     except FileNotFoundError as error:
-        raise ManifestError(f"no manifest at {manifest}") from error
+        raise UsageError(
+            f"no manifest at {manifest}",
+            "give the path of an existing manifest, relative to the repository root.",
+        ) from error
     except UnicodeDecodeError as error:
         raise ManifestError(f"{manifest} is not UTF-8 text") from error
     try:

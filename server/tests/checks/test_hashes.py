@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 from typer.testing import CliRunner
 
+from horkos.checks.files import UsageError
 from horkos.checks.hashes import (
     Entry,
     ManifestError,
@@ -92,7 +94,7 @@ def test_parse_rejects_a_path_listed_twice() -> None:
 
 
 def test_load_reports_a_missing_or_undecodable_manifest(tmp_path: Path) -> None:
-    with pytest.raises(ManifestError, match="no manifest at SUMS"):
+    with pytest.raises(UsageError, match="no manifest at SUMS"):
         load_manifest(tmp_path, "SUMS")
     (tmp_path / "SUMS").write_bytes(b"\xff\xfe")
     with pytest.raises(ManifestError, match="SUMS is not UTF-8 text"):
@@ -158,12 +160,16 @@ def test_hashes_reports_a_mismatch_after_a_one_byte_edit(repo: Repo) -> None:
     export(repo)
     edited = SVG.replace(b"<svg", b"<svG")
     repo.write("design/a/mark.svg", edited)
-    code, out, _ = horkos("design/SHA256SUMS", "--complete", "design")
+    code, out, err = horkos("design/SHA256SUMS", "--complete", "design")
     assert code == 1
     assert out.splitlines() == [
-        f"design/a/mark.svg: sha256 differs from design/SHA256SUMS line 1 "
+        f"\u2717 design/a/mark.svg: sha256 differs from design/SHA256SUMS line 1 "
         f"(listed {sha(SVG)}, actual {sha(edited)})",
-        "1 file failed the hash check (2 files listed, 1 match).",
+    ]
+    assert err.splitlines() == [
+        "error: 1 file failed the hash check (2 files listed, 1 match).",
+        "fix: restore each file from git, or export the design files again so that the manifest "
+        "and the files match. Never edit an exported file by hand.",
     ]
 
 
@@ -171,13 +177,13 @@ def test_hashes_reports_missing_and_unlisted_files(repo: Repo) -> None:
     export(repo)
     (repo.root / "design/b/icon.png").unlink()
     repo.write("design/b/new.png", BINARY)
-    code, out, _ = horkos("design/SHA256SUMS", "--complete", "design")
+    code, out, err = horkos("design/SHA256SUMS", "--complete", "design")
     assert code == 1
     assert out.splitlines() == [
-        "design/b/icon.png: missing, but listed on design/SHA256SUMS line 2",
-        "design/b/new.png: not listed in design/SHA256SUMS",
-        "2 files failed the hash check (2 files listed, 1 match).",
+        "\u2717 design/b/icon.png: missing, but listed on design/SHA256SUMS line 2",
+        "\u2717 design/b/new.png: not listed in design/SHA256SUMS",
     ]
+    assert err.startswith("error: 2 files failed the hash check (2 files listed, 1 match).\n")
 
 
 def test_hashes_format_github_annotates_each_problem(repo: Repo) -> None:
@@ -201,6 +207,16 @@ def test_hashes_format_github_annotates_each_problem(repo: Repo) -> None:
     assert lines[3] == "3 files failed the hash check (2 files listed, 0 match)."
 
 
+def test_hashes_format_github_passes_with_only_the_summary(repo: Repo) -> None:
+    export(repo)
+    code, out, err = horkos("design/SHA256SUMS", "--complete", "design", "--format", "github")
+    assert (code, err) == (0, "")
+    assert out == (
+        "Every file in design/SHA256SUMS matches (2 files listed, 2 match, no unlisted file under "
+        "design).\n"
+    )
+
+
 def test_hashes_resolves_paths_against_the_root_from_a_subdirectory(
     repo: Repo, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -218,21 +234,50 @@ def test_hashes_complete_with_the_root_folder(repo: Repo) -> None:
     assert code == 0, out
 
 
-def test_hashes_with_a_bad_manifest_line_exits_2(repo: Repo) -> None:
+def test_hashes_with_a_bad_manifest_line_exits_3(repo: Repo) -> None:
     export(repo)
     repo.write("design/SHA256SUMS", f"{sha(SVG)}  design/a/mark.svg\nnot a line\n")
     code, out, err = horkos("design/SHA256SUMS")
-    assert code == 2
+    assert code == 3
     assert out == ""
     assert err == (
         "error: design/SHA256SUMS line 2: expected '<sha256>  <path>', got: 'not a line'\n"
+        "fix: restore the manifest from git, or write it again with sha256sum.\n"
     )
 
 
 def test_hashes_with_a_missing_manifest_exits_2(repo: Repo) -> None:
     code, _, err = horkos("design/SHA256SUMS")
     assert code == 2
-    assert err == "error: no manifest at design/SHA256SUMS\n"
+    assert err == (
+        "error: no manifest at design/SHA256SUMS\n"
+        "fix: give the path of an existing manifest, relative to the repository root.\n"
+    )
+
+
+def test_hashes_json_lists_each_problem(repo: Repo) -> None:
+    export(repo)
+    (repo.root / "design/b/icon.png").unlink()
+    code, out, _ = horkos("design/SHA256SUMS", "--json")
+    assert code == 1
+    document = json.loads(out)
+    assert document["ok"] is False
+    assert document["items"] == [
+        {
+            "tone": "danger",
+            "path": "design/b/icon.png",
+            "problem": "missing",
+            "line": 2,
+            "expected": None,
+            "actual": None,
+        }
+    ]
+
+
+def test_hashes_refuses_json_with_format_github(repo: Repo) -> None:
+    code, _, err = horkos("design/SHA256SUMS", "--json", "--format", "github")
+    assert code == 2
+    assert err.startswith("error: --json and --format github can't be used together.")
 
 
 def test_hashes_outside_the_repository_exits_2(repo: Repo) -> None:

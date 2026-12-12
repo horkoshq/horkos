@@ -71,6 +71,13 @@ def test_unknown_tool_passes_with_a_note(repo: Repo, tool: str | None) -> None:
     assert_passes_with_note(decide(text, repo.root), f"unexpected tool_name {tool!r}")
 
 
+def test_a_note_never_carries_control_characters_from_the_payload(repo: Repo) -> None:
+    text = payload("Write", {"file_path": "a\x1b[2J\n::warning::x.py", "content": "x\n"})
+    decision = decide(text, repo.root)
+    assert_passes_with_note(decision, "tool_input.file_path is not absolute: a[2J::warning::x.py")
+    assert "\x1b" not in decision.stderr
+
+
 def test_malformed_generated_list_passes_with_a_note(repo: Repo) -> None:
     repo.write(".horkos/generated.txt", "no separator here\n")
     text = payload("Write", {"file_path": str(repo.root / "a.py"), "content": "x\n" * 600})

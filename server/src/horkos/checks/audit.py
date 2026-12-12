@@ -26,7 +26,13 @@ _NO_PATCHED_VERSION = "<0.0.0"
 
 
 class AuditReportError(CheckError):
-    """An audit report is missing, is not JSON, or is not in the expected shape."""
+    """An audit report is missing, is not JSON, or is not in the expected shape.
+
+    The reports are written by pip-audit and pnpm audit, so this is the environment's problem: it
+    exits 1, not 3.
+    """
+
+    fix = "run the audit tools again so that each writes its JSON report, or run just deps-audit."
 
 
 @dataclass(frozen=True, slots=True)

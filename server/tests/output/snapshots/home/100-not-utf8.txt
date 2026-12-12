@@ -1,0 +1,19 @@
+
+   .-----------.
+   |  .-----.  |   |                 |
+   '-( \e[36m@@@@@\e[0m )-'   |.-.  .--.  .--   | .'  .--.  .---
+   .-( \e[36m@@@@@\e[0m )-.   |  |  |  |  |     |<    |  |  '--.
+   |  '-----'  |   '  '  '--'  '     ' '.  '--'  ---'
+   '-----------'
+
+   horkos 0.1.0
+   Every verdict is bound to the commit it was sworn on.
+
+   Checks
+     \e[36mhorkos check lines\e[0m       Find hand-written files over the line limit
+     \e[36mhorkos check generated\e[0m   Rerun the commands that write generated files
+     \e[36mhorkos check licenses\e[0m    Check dependency licences against the policy
+     \e[36mhorkos check audit\e[0m       Find dependencies with a fixable vulnerability
+     \e[36mhorkos check hashes\e[0m      Prove exported files match their SHA-256 manifest
+
+   Run horkos <command> --help for details.

@@ -162,6 +162,45 @@ A design change starts in the design system. Its files are then exported again a
 
 Read the guidelines in `design/guidelines/` (start with `overview.md` and the state vocabulary) and the component guidelines in `design/components/`.
 
+The `horkos` command reads `states.json` and the two CLI banners at run time, so the wheel ships copies of them in `server/src/horkos/data/`. After a design export, copy them again with `uv run --no-project python scripts/copy-design-data.py` and commit the copies with the export. They are listed in `.horkos/generated.txt`, so `horkos check generated` fails if a copy differs from its source.
+
+## Adding a command
+
+Every `horkos` command prints through the output kit in `server/src/horkos/output/`, which follows `design/guidelines/05-terminal-and-cli.md`. Don't print with `print` or `typer.echo`, and don't write colours, symbols or state labels yourself: the kit takes them from the design system.
+
+**Register it** with `horkos.output.command` on an app made with `horkos.output.new_app`. Give it a home group and a one-line description, in sentence case with no full stop, and the bare `horkos` home screen lists it. The groups are `GET_STARTED`, `EVERY_DAY` and `CHECKS`; a new group name is shown after them, in the order it is first registered. Leave `group` out for a command that tools run rather than people. For a command that takes an argument, `usage` sets the line the home screen shows, such as `horkos go <turn>`.
+
+```python
+from horkos.output import EVERY_DAY, Console, ExitCode, command, state, state_item
+
+@command(room_app, "status", help="Show push turns and units by state.",
+         group=EVERY_DAY, description="Show push turns and units by state")
+def status_command(out: Console) -> None:
+    units = load_units()  # Your code.
+    if units is None:
+        out.fail("Can't reach the room server.", "start it with horkos serve, then retry.")
+    out.items([state_item(state("unit", u.state), u.id, u.sha, u.title) for u in units])
+    out.summary("2 units ready for GO.", "horkos go T-18", "to confirm")
+```
+
+The command's first parameter is the `Console` the kit passes it. Its other parameters are ordinary Typer options and arguments. The kit adds `--color`, `--ascii`, `--json` and `--quiet` to every command and to the root, so `horkos --json status` and `horkos status --json` mean the same thing.
+
+**Print with the writers:**
+
+- `out.items(rows)` prints item lines, aligned with spaces: a symbol, a label, an id, a 9-character SHA and a title. Build a row with `state_item(state(group, id), ...)` for a state from `states.json`, or `tone_item(ToneName.DANGER, ...)` for a tone. A check uses `go` for a pass, `danger` for a failure, `attention` for a warning and `neutral` for an exception.
+- `out.heading(text)` prints a plain heading with a blank line before it.
+- `out.summary(text, command, purpose)` prints the closing line and the next command to run, in the accent.
+- `out.fail(what, fix, code)` prints `error: <what happened>` and `fix: <what to do>` on standard error and exits with `code`. A check ends with `out.finish(ok=..., summary=..., fix=...)`, which prints the summary, or the error and fix when it failed, and exits 1 on failure.
+- `confirm_typed(out, value, 9, action="give GO")` asks the operator to type the first characters of a value. It refuses when standard input is not a terminal, and it has no flag that skips it.
+
+Text from outside, such as file names, package names or command output, is cleaned of control characters by every writer. Pass it as it is.
+
+**Exit with an `ExitCode`:** `OK` (0), `FAILED` (1) when a check or command failed or the environment stopped it, `USAGE` (2) for a usage error, `CONFIG` (3) when a config, policy or manifest file is invalid, and `REFUSED` (4) when a gate refused. In the checks, raise `CheckError`, `UsageError` or `ConfigError` from `horkos.checks.files` with the fix as the second argument: each carries its exit code.
+
+**Support `--json`.** With `--json`, the writers print nothing; `out.finish` prints the items, the result and the summary as one JSON document, with the state ids from `states.json` and no symbols or colour. A command that doesn't end with `finish` prints its own document with `out.json(...)` when `out.json_mode` is set.
+
+Test the command with `typer.testing.CliRunner` and check its output, its `--json` document and its exit codes.
+
 ## Branches
 
 Name your branch `type/short-description`, where `type` is one of the commit types below. Use lowercase words joined by hyphens. For example:

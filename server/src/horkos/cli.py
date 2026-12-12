@@ -1,5 +1,10 @@
-"""The `horkos` command line. Subcommands are added to `app`."""
+"""The `horkos` command line. Subcommands are added to `app`.
 
+A bare `horkos` prints the home screen. Every app is made with `horkos.output.new_app`, so help is
+plain text and Typer never prints Rich panels or pretty exceptions.
+"""
+
+import os
 from typing import Annotated
 
 import typer
@@ -7,12 +12,22 @@ import typer
 from horkos import __version__
 from horkos.checks.cli import check_app
 from horkos.hooks_cli import hooks_app
+from horkos.output import (
+    AsciiOption,
+    ColorOption,
+    Console,
+    JsonOption,
+    QuietOption,
+    merge_settings,
+    new_app,
+    store_settings,
+)
+from horkos.output.home import show_home
 
-app = typer.Typer(
-    name="horkos",
-    help="Horkos: a control room for coding agents.",
-    no_args_is_help=True,
-    add_completion=False,
+app = new_app(
+    "horkos",
+    "Horkos: a control room for coding agents.",
+    invoke_without_command=True,
 )
 app.add_typer(check_app, name="check")
 app.add_typer(hooks_app, name="hooks")
@@ -26,6 +41,7 @@ def version_callback(value: bool) -> None:
 
 @app.callback()
 def root(
+    ctx: typer.Context,
     version: Annotated[
         bool,
         typer.Option(
@@ -35,8 +51,16 @@ def root(
             is_eager=True,
         ),
     ] = False,
+    color: ColorOption = None,
+    ascii_flag: AsciiOption = False,
+    json_flag: JsonOption = False,
+    quiet: QuietOption = False,
 ) -> None:
-    """Horkos: a control room for coding agents."""
+    """Horkos: a control room for coding agents. Run horkos alone to see the commands."""
+    settings = merge_settings(None, color, ascii_flag, json_flag, quiet)
+    store_settings(ctx, settings)
+    if ctx.invoked_subcommand is None:
+        show_home(Console(settings), __version__, os.environ)
 
 
 def main() -> None:

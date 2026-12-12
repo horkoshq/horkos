@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from horkos.checks.files import CheckError, run_git, tracked_files
+from horkos.checks.files import ConfigError, run_git, tracked_files
 from horkos.checks.globs import glob_matches
 
 GENERATED_LIST = Path(".horkos") / "generated.txt"
@@ -22,8 +22,13 @@ DEFAULT_TIMEOUT_SECONDS = 300.0
 OUTPUT_TAIL_LINES = 20
 
 
-class GeneratedListError(CheckError):
+class GeneratedListError(ConfigError):
     """`.horkos/generated.txt` cannot be read or has a malformed line."""
+
+    fix = (
+        f"correct that line of {GENERATED_LIST.as_posix()}: each entry is "
+        f"'<glob>{SEPARATOR}<command>', one glob per line."
+    )
 
 
 @dataclass(frozen=True, slots=True)

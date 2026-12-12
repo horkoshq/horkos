@@ -37,6 +37,7 @@ from typing import BinaryIO, cast
 from horkos.checks.files import CheckError, is_ignored, repo_root, run_git
 from horkos.checks.generated import GENERATED_LIST, is_exempt, load_entries
 from horkos.checks.lines import MAX_LINES, count_lines, is_binary
+from horkos.output import clean
 
 WRITE = "Write"
 EDIT = "Edit"
@@ -145,9 +146,10 @@ def _output(fields: dict[str, str]) -> Decision:
 
 
 def _note(problem: str) -> Decision:
+    # The problem can quote the payload or a file name, so control characters are removed.
     return Decision(
-        stderr=f"line-cap hook: {problem}. The call passes unchecked; the pre-commit hook and CI "
-        f"remain the gate."
+        stderr=f"line-cap hook: {clean(problem)}. The call passes unchecked; the pre-commit hook "
+        f"and CI remain the gate."
     )
 
 
