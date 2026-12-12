@@ -211,9 +211,7 @@ gh pr view <n> --json title,body --jq '.title + "\n" + .body' | horkos check ter
 
 `design/` is exported from the Horkos design system, byte for byte: tokens, the state vocabulary, fonts, logos, icons and guidelines. Don't edit those files by hand. `design/SHA256SUMS` lists the SHA-256 of every exported file, and `horkos check hashes design/SHA256SUMS --complete design` fails on any file that differs, is missing or is not listed. `just check` runs it, and so does the **Design files** job in `.github/workflows/repo-checks.yml`.
 
-A design change starts in the design system. Its files are then exported again and replace the old ones together with `SHA256SUMS`, in one commit. `design/README.md` explains how. To propose a change, open an issue.
-
-Read the guidelines in `design/guidelines/` (start with `overview.md` and the state vocabulary) and the component guidelines in `design/components/`.
+A design change starts in the design system. Its files are then exported again and replace the old ones together with `SHA256SUMS`, in one commit. `design/README.md` explains how. To propose a change, open an issue. Read the guidelines in `design/guidelines/` (start with `overview.md` and the state vocabulary) and the component guidelines in `design/components/`.
 
 The `horkos` command reads `states.json` and the two CLI banners at run time, so the wheel ships copies of them in `server/src/horkos/data/`. After a design export, copy them again with `uv run --no-project python scripts/copy-design-data.py` and commit the copies with the export. They are listed in `.horkos/generated.txt`, so `horkos check generated` fails if a copy differs from its source.
 
@@ -334,6 +332,10 @@ The ledger in `server/src/horkos/ledger/` is the room's audit trail: no code, mi
 - **A payload change**, such as a renamed field in `ask.created`, is an upcaster. Record new events at the next version, add an `Upcaster` to `UPCASTERS` in `ledger/upcasters.py` with a pure function from the old payload to the new one, and test it on a fixture of the old payload. Replay then reads every old event at the latest version, so read events through `iter_events` or `fold`, never straight from SQL.
 
 The property tests in `server/tests/ledger/properties/` use [Hypothesis](https://hypothesis.readthedocs.io/). `just check` and CI run its `ci` profile: 40 examples each, derandomized, in a few seconds. Before you change the store, also run the `local` profile, ten times as many, randomized, in about a minute: `uv --directory server run --locked pytest tests/ledger/properties --no-cov --hypothesis-profile local`. A failure prints the example and a `@reproduce_failure` line to replay it.
+
+## Engines
+
+An engine runs an agent's session. `server/src/horkos/engines/` holds the interface every engine implements, standard library only, and `engines/contract/`, the contract suite that tests one; it imports pytest, so only tests may import it. [ADR-0006](docs/adr/0006-engine-interface.md) records the design, and [the engines reference](docs/reference/engines.md) describes each type and rule and how to run the suite against a new engine. A change to the interface or to a rule needs a new ADR, and every existing engine must still pass the whole suite. Each rule is one test whose docstring states it: after changing one, run `uv run --no-project python scripts/engine_rules.py` and commit `docs/reference/engine-rules.md`, which `horkos check generated` checks. A new rule needs a variant in `server/tests/engines/broken_engines.py` that fails it and no other rule.
 
 ## Branches
 

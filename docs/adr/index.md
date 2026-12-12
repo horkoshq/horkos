@@ -40,5 +40,6 @@ An ADR whose decision no longer applies, with nothing to replace it, is marked D
 | [0003](0003-yaml-configuration.md) | YAML for product configuration | Accepted | 12 Dec 2026 |
 | [0004](0004-zensical-docs-site.md) | Zensical for the docs site | Accepted | 12 Dec 2026 |
 | [0005](0005-sqlite-event-store.md) | An SQLite event store for the ledger | Accepted | 12 Dec 2026 |
+| [0006](0006-engine-interface.md) | A provider-neutral async engine interface | Accepted | 12 Dec 2026 |
 
 Design choices, such as the fonts, colours and the GO confirmation, are recorded in the design system's [decision log](../design/decisions.md), not here.

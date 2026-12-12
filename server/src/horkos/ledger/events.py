@@ -5,16 +5,14 @@ payloads give equal text, which the idempotency check and the export rely on.
 """
 
 import json
-import math
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import cast
 
+from horkos.json_data import JsonData, json_problem
 from horkos.ledger.errors import LedgerError
-
-type JsonData = str | int | float | bool | Sequence[JsonData] | Mapping[str, JsonData] | None
 
 MAX_NAME = 200
 """The most characters a stream, type, actor, key or sequence name may have."""
@@ -32,31 +30,6 @@ def check_name(what: str, value: str) -> None:
         raise LedgerError(f"The {what} {value!r} has whitespace or a control character.")
 
 
-def _check_data(value: object, depth: int = 0) -> None:
-    """Plain JSON data only: no tuples, sets, bytes, non-string keys, NaN or infinity."""
-    if depth > 100:
-        raise LedgerError("The payload is nested more than 100 levels deep.")
-    if value is None or isinstance(value, str | bool | int):
-        return
-    if isinstance(value, float):
-        if not math.isfinite(value):
-            raise LedgerError(f"The payload holds {value}, which JSON can't represent.")
-        return
-    if isinstance(value, list):
-        items: list[object] = value  # pyright: ignore[reportUnknownVariableType]
-        for item in items:
-            _check_data(item, depth + 1)
-        return
-    if isinstance(value, dict):
-        pairs: dict[object, object] = value  # pyright: ignore[reportUnknownVariableType]
-        for key, item in pairs.items():
-            if not isinstance(key, str):
-                raise LedgerError(f"The payload has a key that isn't a string: {key!r}.")
-            _check_data(item, depth + 1)
-        return
-    raise LedgerError(f"The payload holds a {type(value).__name__}, which isn't plain JSON data.")
-
-
 def encode(data: Mapping[str, JsonData]) -> str:
     """The canonical JSON text of `data`: sorted keys, no spaces, non-ASCII kept as it is."""
     return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -66,7 +39,8 @@ def encode_payload(payload: Mapping[str, JsonData]) -> str:
     """Check that `payload` is a JSON object of plain data, at most 1 MiB, and encode it."""
     if not isinstance(payload, dict):
         raise LedgerError(f"The payload must be a dict, got a {type(payload).__name__}.")
-    _check_data(payload)
+    if problem := json_problem(payload, "payload"):
+        raise LedgerError(problem)
     text = encode(payload)
     try:
         size = len(text.encode("utf-8"))
