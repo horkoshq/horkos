@@ -1,14 +1,14 @@
 # Platforms
 
-Horkos treats Linux, macOS and native Windows as equals. Everything a contributor runs locally works the same on all three, with no bash needed on Windows: the `just` recipes, the git hooks, the install script for `just` and the generated-file check. This page lists the supported systems, what to install on each, and the known limits.
+Horkos treats Linux, macOS and native Windows as equals. Everything a contributor runs locally works the same on all three, with no bash needed on Windows: the `just` recipes, the git hooks, the install script for `just` and the generated-file check. CI proves it on every pull request. This page lists the supported systems, what to install on each, what CI tests on each, and the known limits.
 
 ## Supported systems
 
 | System | Versions | Architectures | Tested in CI |
 | --- | --- | --- | --- |
-| Linux | Distributions with glibc and the Tauri 2 packages, such as Ubuntu 22.04 and later and Debian 12 and later | x86_64, aarch64 | Ubuntu (`ubuntu-latest`) |
+| Linux | Distributions with glibc and the Tauri 2 packages, such as Ubuntu 22.04 and later and Debian 12 and later | x86_64, aarch64 | Ubuntu x86_64 (`ubuntu-latest`) |
 | macOS | The releases Apple still updates | Apple silicon (arm64), Intel (x86_64) | `macos-latest`, Apple silicon |
-| Windows | Windows 10 (22H2) and Windows 11 | x86_64, arm64 | Not yet: P0.5-5 adds it |
+| Windows | Windows 10 (22H2) and Windows 11 | x86_64, arm64 | Windows Server x86_64 (`windows-latest`), Windows 11 arm64 (`windows-11-arm`) |
 
 Windows means native Windows, not WSL. WSL runs the Linux setup and works as Linux does.
 
@@ -56,23 +56,39 @@ Package managers work too (`brew install just`, `winget install --id Casey.Just`
 
 Only two scripts stay in bash. `scripts/ci/without-workflow-commands.sh` runs only on GitHub's runners, and every runner has bash, Windows runners included. `.devcontainer/install-tool.sh` runs only inside the Linux dev container.
 
+## Tested in CI
+
+Every job feeds **CI passed**, the one required check, so a pull request can't merge unless all of this passes on every system. See "Continuous integration" in [CONTRIBUTING.md](../CONTRIBUTING.md#continuous-integration).
+
+| Job | Linux | macOS | Windows x86_64 | Windows arm64 |
+| --- | --- | --- | --- | --- |
+| Server: lint, type-check, the whole test suite, the script tests | Python 3.12 and 3.13 | 3.13 | 3.13 | |
+| Web: install, lint, type-check, test, build | Yes | Yes | Yes | |
+| Desktop: rustfmt, Clippy, tests | Yes | Yes | Yes, MSVC | |
+| Hooks: the hook tests, every pre-commit hook on every file | Yes | | Yes | |
+| Tooling: `scripts/ci/prove_tooling.py` | Yes | Yes | Yes | Yes |
+
+What real Windows runners now prove, which the tests used to simulate:
+
+- **Recipes under Windows PowerShell 5.1.** Every Windows leg runs its `just` recipes, so each recipe line runs in `powershell.exe`, the shell the `justfile` names, which passes arguments to programs in its older way.
+- **pre-commit on Windows.** The Hooks job runs every hook on every file. The Tooling job installs the hooks with `just hooks-install` in a fresh clone and makes real commits and pushes: the commit-msg hooks reject an unsigned, non-Conventional commit and pass a signed-off one, and the pre-push hook blocks a push holding a term from an invented private term list, then lets it through with no list.
+- **Installing `just`.** The Tooling job's setup runs `scripts/install-just.py`, which downloads the release archive, checks it against `.just-checksums` and installs it: the zip on Windows x86_64 and arm64, the tar.gz elsewhere. Then it checks `just --version` against `.just-version`.
+- **The generated-file runner.** The Tooling job runs `just check-generated` on a clean checkout and checks that the working tree is unchanged afterwards. That finds `pnpm.cmd` through `PATHEXT` and runs cargo `in desktop:`. Then it runs a real process tree, a command and the child it starts, past a `horkos check generated` timeout and checks that neither survives: `taskkill /F /T` on Windows, the process group elsewhere.
+- **Line endings.** The Tooling job clones with `core.autocrlf=true` and runs `just check-hashes`: every file in `design/` matches `design/SHA256SUMS` byte for byte.
+- **The Windows console.** `server/tests/output/test_windows_console.py` opens a real console, as a terminal window does, and checks that `horkos.output.terminal` turns on virtual terminal processing there, and that the home screen's banner shows in colour with no escape codes left on screen. On Linux and macOS, the same banner check runs in a pseudo-terminal.
+- **Output into a pipe or a file.** On Windows it is encoded with the ANSI code page, such as cp1252. Symbols then fall back to ASCII, and any character the code page can't hold is written as an escape, such as `\u2713`, so a file name stays whole. The tests check a pipe and a file on every system.
+- **Paths typed in another case.** macOS and Windows file systems ignore case by default, so there `horkos check hashes --complete Design` finds `design/` and reports it as git spells it. On Linux, `Design` is another folder and matches nothing. The tests check whichever the file system does.
+- **The whole server test suite** passes on Windows.
+
 ## Known limits
 
-- **CI does not run on Windows yet.** The Windows code paths are covered by tests that simulate Windows on Linux and macOS: the process group flags, stopping a process tree with `taskkill`, `just.exe` from a zip, and `pnpm.cmd` found through `PATHEXT`. The recipes were also run under PowerShell 7 on Linux. Only real Windows runners can prove the rest (see below).
-- **Windows PowerShell 5.1 is not yet tested.** It is the shell `just` uses on Windows. Every recipe line splits into the same arguments in PowerShell 7 as in bash, but 5.1 passes arguments to native programs in its older way.
-- **`taskkill /T` reaches only descendants it can trace by parent process id.** A grandchild whose parent has already exited can outlive a timeout on Windows. Linux and macOS stop the whole process group.
-- **Symlink tests skip on Windows without Developer Mode.** Creating a symlink there needs Developer Mode or an elevated shell.
+- **`taskkill /T` reaches only descendants it can trace by parent process id.** A grandchild whose parent has already exited can outlive a timeout on Windows. Linux and macOS stop the whole process group. The Tooling job's timeout check keeps the parent alive, so it proves the case `taskkill` can reach.
+- **Windows arm64 runs only the Tooling job.** The server, web, desktop and hooks jobs run on Windows x86_64.
+- **`just setup` and `just security` don't run on Windows in CI.** The jobs run the recipes `setup` is made of, but not `setup` itself, and the security workflow runs on Linux only.
+- **Symlink tests skip on Windows without Developer Mode.** Creating a symlink there needs Developer Mode or an elevated shell, which the hosted runners don't turn on.
+- **Tests of what only POSIX has skip on Windows,** each with the reason in its skip message: process groups and `killpg` (the Windows path is the `taskkill` test and the Tooling job's timeout check), pseudo-terminals (the console test covers Windows), file names with control characters, which Windows refuses, and running a file with no extension as a program, which Windows does by extension only.
+- **The `gh pr edit` fix for a PR title with a `"`, or ending in `\`.** On Windows, the fix line then asks you to rename the pull request to the title above instead of printing a command, because Windows PowerShell 5.1 and PowerShell 7 read those quotes differently. Other titles get single quotes, which bash, zsh and both PowerShells read the same.
 - **Long paths.** Deep `node_modules` and Rust `target` folders can pass the old 260-character limit. Turn on long paths in Windows, and run `git config --global core.longpaths true`.
 - **The dev container is Linux only.** On Windows it runs through Docker Desktop or WSL, like any Linux container.
 - **Claude Code's line-cap hook** in `.claude/settings.json` is a shell command, so on Windows it needs Git Bash. Running Claude Code on native Windows is P1.8-5.
-- **Runtime behaviour on Windows** (the server's state paths, file locks and signals) is P1.1-3. **The desktop installer** for Windows is P4.12-4.
-
-## What P0.5-5 adds
-
-P0.5-5 adds Windows runners (x86_64 and arm64) to the CI workflow, so **CI passed** covers Windows too. They will run, on real Windows:
-
-- `just` with Windows PowerShell 5.1: `setup`, `check`, `hooks-run`, `hooks-test`, `check-generated` and `security`;
-- the git hooks through pre-commit, including the commit-msg and pre-push hooks on real commits and pushes;
-- `scripts/install-just.py` downloading and checking the Windows zip;
-- the server tests, including the generated-file timeout stopping a real process tree with `taskkill`, and the Windows console code in `horkos.output.terminal`;
-- a checkout that keeps `design/` byte for byte, with `core.autocrlf=true`.
+- **Runtime behaviour on Windows** (the server's state paths, file locks and signals) is P1.1-3. **The desktop installer** for Windows, and setting up the console for an installed `horkos.exe`, are P4.12-4. Playwright on Windows is P4.11-3.

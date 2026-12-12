@@ -40,8 +40,8 @@ def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
+    # Path.home() reads USERPROFILE on Windows and HOME elsewhere.
     monkeypatch.setenv("HOME", str(tmp_path))
-    # Python expands `~` from USERPROFILE on Windows, git from HOME.
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
 
 
@@ -204,7 +204,7 @@ def test_the_option_wins_then_the_variable_then_git_config(
 
     chosen = find_list(None, {}, DEFAULT_CONFIG, tmp_path)
     assert chosen is not None
-    # git expands the ~ itself, with --type=path.
+    # The same ~ rule as the option and the variable: see test_terms_home.py.
     assert chosen.path == tmp_path / "from-git.txt"
     assert chosen.setting == "git config horkos.privateTerms"
 

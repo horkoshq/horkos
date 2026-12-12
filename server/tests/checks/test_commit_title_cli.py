@@ -10,6 +10,7 @@ import pytest
 from typer.testing import CliRunner
 
 from horkos.checks.commit_rules import COMMIT_RULES
+from horkos.checks.commit_title_cli import shell_quoted
 from horkos.cli import app
 
 if TYPE_CHECKING:
@@ -51,7 +52,7 @@ def test_a_bad_title_lists_each_problem_and_the_fix(rules_repo: Repo) -> None:
     assert err == (
         "error: 3 problems in the PR title: Feat: Added stuff.\n"
         "fix: use a title such as: feat: added stuff\n"
-        'fix: rename the pull request: gh pr edit --title "feat: added stuff"\n' + HINT
+        "fix: rename the pull request: gh pr edit --title 'feat: added stuff'\n" + HINT
     )
 
 
@@ -59,14 +60,23 @@ def test_one_problem_is_singular_and_the_pr_number_is_used(rules_repo: Repo) -> 
     code, _, err = horkos("fix: tidy up.", "--pr", "19")
     assert code == 1
     assert err.startswith("error: 1 problem in the PR title: fix: tidy up.\n")
-    assert 'gh pr edit 19 --title "fix: tidy up"\n' in err
+    assert "gh pr edit 19 --title 'fix: tidy up'\n" in err
 
 
-def test_the_fix_quotes_the_title_for_a_shell(rules_repo: Repo) -> None:
+def test_the_fix_quotes_the_title_for_the_shell_of_this_system(rules_repo: Repo) -> None:
     _, _, err = horkos('fix: show "$HOME" and `x` and \\.')
-    assert 'gh pr edit --title "fix: show \\"\\$HOME\\" and \\`x\\` and \\\\"\n' in err
+    quoted = shell_quoted('fix: show "$HOME" and `x` and \\')
+    if quoted is None:  # Windows: no PowerShell spelling keeps the double quotes.
+        fallback = (
+            "fix: rename the pull request to the title above, on its page or with gh pr edit."
+        )
+        assert f"{fallback}\n" in err
+        assert "--title" not in err
+    else:
+        assert f"gh pr edit --title {quoted}\n" in err
     _, _, err = horkos("feat(Web)!: don't stop")
-    assert "gh pr edit --title 'feat(web)!: don'\\''t stop'\n" in err
+    apostrophe = shell_quoted("feat(web)!: don't stop")
+    assert f"gh pr edit --title {apostrophe}\n" in err
 
 
 def test_placeholders_and_a_long_fix_get_their_own_lines(rules_repo: Repo) -> None:
@@ -273,7 +283,7 @@ def test_json_for_a_failure(rules_repo: Repo) -> None:
     assert all(item["tone"] == "danger" for item in document["items"])
     assert document["title"] == "Fix: X."
     assert document["fixed"] == "fix: x"
-    assert 'rename the pull request: gh pr edit 4 --title "fix: x"' in document["fix"]
+    assert "rename the pull request: gh pr edit 4 --title 'fix: x'" in document["fix"]
 
 
 def test_json_for_an_exempt_commit(rules_repo: Repo) -> None:
@@ -307,7 +317,7 @@ def test_github_format_annotates_each_problem(rules_repo: Repo) -> None:
         "::error title=PR title::the description ends with a full stop; remove it\n"
         "3 problems in the PR title: Ci: Check PR titles.\n"
         "Fix: use a title such as: ci: check PR titles\n"
-        'Fix: rename the pull request: gh pr edit 19 --title "ci: check PR titles"\n'
+        "Fix: rename the pull request: gh pr edit 19 --title 'ci: check PR titles'\n"
         'Fix: see "Commits" in CONTRIBUTING.md; the rules are in .horkos/commits.toml.\n'
     )
 

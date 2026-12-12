@@ -5,8 +5,8 @@ Git always runs with a list of arguments, never through a shell.
 
 import os
 import subprocess
-from collections.abc import Sequence
-from pathlib import Path
+from collections.abc import Iterable, Sequence
+from pathlib import Path, PurePosixPath
 
 from horkos.output.exit_codes import ExitCode
 
@@ -152,16 +152,63 @@ def relative_path(root: Path, given: str) -> str:
         ) from error
 
 
+def _with_folders(paths: Iterable[str]) -> set[str]:
+    known: set[str] = set()
+    for path in paths:
+        known.add(path)
+        known.update(parent.as_posix() for parent in PurePosixPath(path).parents)
+    known.discard(".")
+    return known
+
+
+def _listed(root: Path) -> list[str]:
+    # Tracked files and the untracked files that are not ignored: what the checks look at.
+    return _split_z(run_git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"))
+
+
+def git_spelling(root: Path, relative: str, known: Iterable[str]) -> str:
+    """Return the repo-relative `relative` spelled as git spells it, as the file system matches it.
+
+    `known` holds git's paths. The file systems macOS and Windows use by default ignore case, so
+    `Design` there opens design/, while git keeps each path in its own case. A path that exists
+    under another case is the one in `known` that is the same file. Where case matters, as on
+    Linux, `Design` is a different path, so it is kept as typed, and matches nothing.
+    """
+    folders = _with_folders(known)
+    target = root / relative
+    if relative in ("", ".") or relative in folders or not target.exists():
+        return relative
+    folded = relative.casefold()
+    for candidate in sorted(folders):
+        if candidate.casefold() == folded and _same_file(root / candidate, target):
+            return candidate
+    return relative
+
+
+def _same_file(one: Path, other: Path) -> bool:
+    # A tracked file deleted from the working tree is in git's list but not on disk.
+    try:
+        return os.path.samefile(one, other)
+    except OSError:
+        return False
+
+
+def repo_paths(root: Path, given: Sequence[str]) -> list[str]:
+    """Each path in `given`, resolved against `root` and spelled as git spells it."""
+    relative = [relative_path(root, path) for path in given]
+    if not any(path not in ("", ".") and (root / path).exists() for path in relative):
+        return relative
+    known = _listed(root)
+    return [git_spelling(root, path, known) for path in relative]
+
+
 def list_files(root: Path, paths: Sequence[str] = ()) -> list[str]:
     """Return the repo-relative paths of the regular files to check, sorted.
 
     With no `paths`, these are the tracked files plus the untracked files that are not ignored, so a
-    new file is caught before it is staged. With `paths`, only those, resolved against `root`.
-    Symlinks, directories and files that no longer exist are skipped.
+    new file is caught before it is staged. With `paths`, only those, resolved against `root` and
+    spelled as git spells them (see `git_spelling`). Symlinks, directories and files that no longer
+    exist are skipped.
     """
-    if paths:
-        candidates = {relative_path(root, given) for given in paths}
-    else:
-        output = run_git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
-        candidates = set(_split_z(output))
+    candidates = set(repo_paths(root, paths)) if paths else set(_listed(root))
     return sorted(path for path in candidates if _is_checkable(root / path))

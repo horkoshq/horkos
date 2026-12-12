@@ -170,13 +170,13 @@ def test_clean_removes_control_characters_and_bidi_overrides() -> None:
     assert clean("caf\u00e9 \u2713 \u00b7") == "caf\u00e9 \u2713 \u00b7"
 
 
-def test_write_replaces_what_the_encoding_cannot_hold(stream: StreamFactory) -> None:
+def test_write_escapes_what_the_encoding_cannot_hold(stream: StreamFactory) -> None:
     latin = stream(encoding="latin-1")
-    write(latin, "\u2713 caf\u00e9\n")
-    assert latin.getvalue() == "? caf\u00e9\n"
+    write(latin, "\u2713 caf\u00e9 \u65e5\n")
+    assert latin.getvalue() == "\\u2713 caf\u00e9 \\u65e5\n"
     unknown = stream(encoding="no-such-codec")
     write(unknown, "\u2713 ok\n")
-    assert unknown.getvalue() == "? ok\n"
+    assert unknown.getvalue() == "\\u2713 ok\n"
     utf8 = stream()
     write(utf8, "\u2713\n")
     assert utf8.getvalue() == "\u2713\n"

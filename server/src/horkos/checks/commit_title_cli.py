@@ -42,14 +42,36 @@ PLACEHOLDERS = (TYPE_PLACEHOLDER, SCOPE_PLACEHOLDER, DESCRIPTION_PLACEHOLDER)
 RULES_HINT = f'see "Commits" in CONTRIBUTING.md; the rules are in {COMMIT_RULES.as_posix()}.'
 
 
-def _shell_quoted(text: str) -> str:
-    """Quote `text` for a POSIX shell. Double quotes, unless it holds a `!`, which bash and zsh
-    expand inside double quotes when typed: then single quotes."""
-    if "!" in text:
+# The characters PowerShell reads as a single quote: the ASCII one and the typographic ones.
+_POWERSHELL_QUOTES = "'\u2018\u2019\u201a\u201b"
+
+
+def shell_quoted(text: str, platform: str = sys.platform) -> str | None:
+    """Quote `text` as one argument for the shell someone on `platform` most likely types in.
+
+    Single quotes: in bash, zsh and sh everything inside them is literal, and in PowerShell
+    everything but a single quote, so a title with neither kind of quote reads the same in all
+    of them. On Windows the shell is PowerShell, which doubles a quote inside single quotes.
+    Elsewhere it is POSIX: `'` becomes `'\\''`. Return None on Windows for a `"`, or a `\\` at
+    the end: Windows PowerShell 5.1 wraps the argument in double quotes without escaping either,
+    and PowerShell 7.3 escapes both, so no one spelling works in both.
+    """
+    if platform != "win32":
         return "'" + text.replace("'", "'\\''") + "'"
-    for char in ("\\", '"', "$", "`"):
-        text = text.replace(char, "\\" + char)
-    return f'"{text}"'
+    if '"' in text or text.endswith("\\"):
+        return None
+    for quote in _POWERSHELL_QUOTES:
+        text = text.replace(quote, quote * 2)
+    return f"'{text}'"
+
+
+def _rename_fix(title: str, pr: int | None) -> str:
+    target = f" {pr}" if pr is not None else ""
+    quoted = shell_quoted(title)
+    if quoted is None:
+        where = f"on its page or with gh pr edit{target}"
+        return f"rename the pull request to the title above, {where}."
+    return f"rename the pull request: gh pr edit{target} --title {quoted}"
 
 
 def _fixes(
@@ -61,10 +83,7 @@ def _fixes(
     if len(verdict.fixed) > rules.max_length:
         fixes.append(f"shorten the description to fit {rules.max_length} characters.")
     if kind is TitleKind.PR:
-        target = f" {pr}" if pr is not None else ""
-        fixes.append(
-            f"rename the pull request: gh pr edit{target} --title {_shell_quoted(verdict.fixed)}"
-        )
+        fixes.append(_rename_fix(verdict.fixed, pr))
     elif from_file:
         fixes.append(
             "commit again with the header corrected; git keeps your message in .git/COMMIT_EDITMSG."

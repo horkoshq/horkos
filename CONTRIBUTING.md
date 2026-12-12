@@ -124,16 +124,19 @@ The container keeps its own `server/.venv`, `web/node_modules` and Rust build ou
 
 ## Continuous integration
 
-The CI workflow, `.github/workflows/ci.yml`, runs on every pull request and every push to `main`. It runs on Linux (`ubuntu-latest`) and macOS (`macos-latest`):
+The CI workflow, `.github/workflows/ci.yml`, runs on every pull request and every push to `main`. It runs on Linux (`ubuntu-latest`), macOS (`macos-latest`) and Windows (`windows-latest`):
 
-- **Server:** `server-lint`, `server-typecheck`, `server-test` and `scripts-test`, on Python 3.12 and 3.13 on Linux, and on Python 3.13 on macOS. One run uploads the coverage report as an artifact.
+- **Server:** `server-lint`, `server-typecheck`, `server-test` and `scripts-test`, on Python 3.12 and 3.13 on Linux, and on Python 3.13 on macOS and Windows. One run uploads the coverage report as an artifact.
 - **Web:** `web-setup`, `web-lint`, `web-typecheck`, `web-test` and `web-build`.
-- **Desktop:** `desktop-lint` and `desktop-test`. On Linux, it first installs the system packages in `desktop/linux-packages.txt`, the same list the dev container installs.
-- **Hooks:** `hooks-test`, then every pre-commit hook on every file. This job runs on Linux only.
+- **Desktop:** `desktop-lint` and `desktop-test`. On Linux, it first installs the system packages in `desktop/linux-packages.txt`, the same list the dev container installs. On Windows, Rust builds with the MSVC toolchain.
+- **Hooks:** `hooks-test`, then every pre-commit hook on every file, on Linux and Windows.
+- **Tooling:** on Linux, macOS, Windows x64 and Windows arm64 (`windows-11-arm`), `scripts/ci/prove_tooling.py` proves end to end what the tests can only simulate. It installs `just` from its release archive (a zip on Windows), checked against `.just-checksums`. In a temporary clone checked out with `core.autocrlf=true`, it runs `just check-hashes` and `just hooks-install`, has the commit-msg hooks reject an unsigned, non-Conventional commit and pass a signed-off one, and has the pre-push hook block a push holding a term from an invented private term list, then let the same push through with no list. It runs `just check-generated` on the clean checkout and checks that nothing changed. Finally it runs a real process tree past a `horkos check generated` timeout and checks that no process in it survives. You can run each part locally, from a clean checkout: `uv run --no-project python scripts/ci/prove_tooling.py hooks`, `generated`, `timeout` or `just`.
+
+On Windows, `just` runs every recipe line with Windows PowerShell 5.1, the shell the `justfile` names, so the Windows legs also prove that the recipes mean the same there as in bash.
 
 Each step runs the same `just` recipe you run locally, with the tool versions pinned in the repository, so passing locally and passing in CI mean the same thing.
 
-The check that matters is **CI passed**. It succeeds only when every job above succeeds on every platform, so it is the one to watch on your pull request. Windows runners join the workflow next: see [docs/platforms.md](docs/platforms.md#what-p05-5-adds).
+The check that matters is **CI passed**. It succeeds only when every job above succeeds on every platform, Windows legs and the Tooling job included, so it is the one to watch on your pull request. [docs/platforms.md](docs/platforms.md) lists what each system runs.
 
 ## Security checks
 
@@ -180,7 +183,7 @@ Horkos is public, so names, IDs, emails and paths from private work must never r
 2. the `HORKOS_PRIVATE_TERMS` environment variable;
 3. `git config horkos.privateTerms <path>`, in one clone, or with `--global` for every clone. Git config is never stored in the repository.
 
-Give an absolute path, or one starting with `~`: the `just` recipes and the hook run `horkos` in `server/`. The variable's and the key's names are set in `.horkos/terms.toml`. A path that is set but missing fails with exit code 2. The check never prints the list's path or any of its entries, in any mode: an error names only the setting and the line number, and a match shows only its first character, followed by asterisks.
+Give an absolute path, or one starting with `~`: the `just` recipes and the hook run `horkos` in `server/`. A leading `~` or `~/` (also `~\` on Windows) means your home folder as the system reports it, `USERPROFILE` on Windows and `HOME` elsewhere, the same for all three settings. horkos expands it itself, even in git config, because Git Bash sets `HOME` to another folder than `USERPROFILE`. `~user` is not expanded. The variable's and the key's names are set in `.horkos/terms.toml`. A path that is set but missing fails with exit code 2. The check never prints the list's path or any of its entries, in any mode: an error names only the setting and the line number, and a match shows only its first character, followed by asterisks.
 
 **The list format** is plain UTF-8, one entry per line:
 

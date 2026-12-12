@@ -63,7 +63,8 @@ runs:
     # rustup is on the runner. With no argument, it installs the toolchain that
     # desktop/rust-toolchain.toml selects in desktop/. RUSTUP_TOOLCHAIN makes every later step use
     # that toolchain from any directory, including the cache action below, which runs rustc from the
-    # repository root and puts its version in the cache key.
+    # repository root and puts its version in the cache key. On Windows, rustup's host is the MSVC
+    # one, which links with the Visual Studio Build Tools on the runner image; GNU is refused.
     - name: Install the Rust toolchain
       shell: bash
       working-directory: desktop
@@ -72,6 +73,12 @@ runs:
         toolchain="$(rustup show active-toolchain)"
         echo "RUSTUP_TOOLCHAIN=${toolchain%% *}" >>"${GITHUB_ENV}"
         cargo --version
+        host="$(rustc -vV | sed -n 's/^host: //p')"
+        echo "Rust host: ${host}"
+        if [[ "${RUNNER_OS}" == Windows && "$host" != *-pc-windows-msvc ]]; then
+          echo "::error::Rust's host on Windows is ${host}, not an MSVC one."
+          exit 1
+        fi
 
     - name: Cache Cargo
       if: inputs.cache == 'true'

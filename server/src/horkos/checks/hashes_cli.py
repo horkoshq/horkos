@@ -14,7 +14,7 @@ from typing import Annotated
 import typer
 
 from horkos.checks.annotations import OutputFormat, error_command
-from horkos.checks.files import CheckError, list_files, relative_path, repo_root
+from horkos.checks.files import CheckError, list_files, repo_paths, repo_root
 from horkos.checks.hashes import (
     UNLISTED_README,
     Problem,
@@ -109,18 +109,18 @@ def hashes_command(
     refuse_json_with_github(out, output_format)
     try:
         root = repo_root()
-        manifest_path = relative_path(root, manifest)
+        # On macOS and Windows, `Design` finds design/, as the file system does.
+        manifest_path, folder = repo_paths(root, [manifest, complete or "."])
         entries = load_manifest(root, manifest_path)
         problems = check_entries(root, entries)
         if complete is not None:
-            folder = relative_path(root, complete)
             folder = "" if folder == "." else folder
             problems += find_unlisted(list_files(root), folder, manifest_path, entries)
     except CheckError as error:
         out.fail(str(error), error.fix, error.exit_code)
     matched = len(entries) - sum(1 for p in problems if p.kind is not ProblemKind.UNLISTED)
     checked = f"{_files(len(entries))} listed, {matched} match"
-    scope = f", no unlisted file under {complete}" if complete is not None else ""
+    scope = f", no unlisted file under {folder or complete}" if complete is not None else ""
     failed = f"{_files(len(problems))} failed the hash check ({checked})."
     passed = f"Every file in {manifest_path} matches ({checked}{scope})."
     if output_format is OutputFormat.GITHUB:
