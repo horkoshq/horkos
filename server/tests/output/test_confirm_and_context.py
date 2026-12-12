@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 import typer
 
-from horkos.output import Console, ContextValue, Settings, ToneName, confirm_typed
+from horkos.output import Console, ContextValue, Settings, ToneName, confirm, confirm_typed
 from horkos.output.context import context_lines, register_context_line, resolve
 
 if TYPE_CHECKING:
@@ -114,3 +114,34 @@ def test_registering_a_label_again_replaces_it() -> None:
     assert resolve() == [("Room", ContextValue("b"))]
     with pytest.raises(ValueError, match="above zero"):
         register_context_line("Room", lambda: None, timeout=0)
+
+
+QUESTION = "Apply these changes to horkos.yaml?"
+
+
+@pytest.mark.parametrize("typed", ["y\n", "Y\n", "yes\n", " YES \n"])
+def test_a_question_is_yes_only_for_y_or_yes(stream: StreamFactory, typed: str) -> None:
+    console, out, _ = make(stream)
+    assert confirm(console, QUESTION, stdin=Keyboard(typed))
+    assert out.getvalue() == f"{QUESTION} [y/N] "
+
+
+@pytest.mark.parametrize("typed", ["\n", "n\n", "no\n", "yep\n", ""])
+def test_a_question_is_no_for_anything_else(stream: StreamFactory, typed: str) -> None:
+    console, out, _ = make(stream)
+    assert not confirm(console, QUESTION, stdin=Keyboard(typed))
+    if not typed:  # Closed input ends the prompt's line.
+        assert out.getvalue() == f"{QUESTION} [y/N] \n"
+
+
+def test_a_question_refuses_without_a_terminal(stream: StreamFactory) -> None:
+    console, out, err = make(stream)
+    with pytest.raises(typer.Exit) as raised:
+        confirm(console, QUESTION, stdin=io.StringIO("y\n"))
+    assert raised.value.exit_code == 4
+    assert out.getvalue() == ""
+    assert err.getvalue().splitlines() == [
+        f"error: this needs an answer from a terminal: {QUESTION}",
+        "fix: pass --yes to answer yes without a terminal, or run the command again in an "
+        "interactive terminal.",
+    ]

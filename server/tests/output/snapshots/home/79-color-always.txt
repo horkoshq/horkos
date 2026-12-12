@@ -5,6 +5,7 @@
      \e[36mhorkos config validate\e[0m        Check horkos.yaml and list every problem
      \e[36mhorkos config explain [key]\e[0m   Explain a key and where its value was set
      \e[36mhorkos config schema\e[0m          Print the JSON Schema for editors
+     \e[36mhorkos config migrate\e[0m         Update horkos.yaml to this version's format
    Checks
      \e[36mhorkos check lines\e[0m            Find hand-written files over the line limit
      \e[36mhorkos check generated\e[0m        Rerun the commands that write generated

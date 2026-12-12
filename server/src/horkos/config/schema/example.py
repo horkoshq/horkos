@@ -7,6 +7,7 @@ from typing import Any
 def full_example() -> dict[str, Any]:
     """A config that sets every key, as the plain data its YAML loads to. A fresh copy each call."""
     return {
+        "version": 1,
         "project": {"name": "Acme"},
         "operator": {"name": "Dana Ortiz", "handle": "dana"},
         "paths": {"checkout": "~/code/acme", "state": "~/horkos-state/acme"},

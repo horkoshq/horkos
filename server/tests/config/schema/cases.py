@@ -69,6 +69,20 @@ CASES: list[Case] = [
     ok("full", "server engine", full(), files=("roles/lead.md", "roles/builder.md", ROLE)),
     bad("empty file", "project operator paths agents", {}),
     bad("unknown section", "project", setting("projects", {"name": "Acme"})),
+    # version
+    ok("version 1", "version", setting("version", 1)),
+    bad("no version", "version", setting("version", REMOVE)),
+    bad("version 0", "version", setting("version", 0)),
+    bad("version 2, from a newer Horkos", "version", setting("version", 2)),
+    bad("version as text", "version", setting("version", "1")),
+    bad("version true", "version", setting("version", True)),
+    bad("version 1.5", "version", setting("version", 1.5)),
+    bad(
+        "version with a point",
+        "version",
+        setting("version", 1.0),
+        cant_express="whole-number-with-point",
+    ),
     # project
     bad("no project", "project", setting("project", REMOVE)),
     bad("project is text", "project", setting("project", "Acme")),

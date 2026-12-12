@@ -19,6 +19,7 @@ from horkos.config.loader.keys import required_sections
 from horkos.config.loader.sources import KeyPath, Origin, Source
 from horkos.config.loader.yaml_data import Plain, build, parse_events
 from horkos.config.loader.yaml_errors import character_problem, syntax_problem
+from horkos.config.root import CURRENT_VERSION
 
 MAX_FILE_BYTES = 1024 * 1024
 """The largest horkos.yaml the loader reads: 1 MiB. Settings need far less."""
@@ -35,13 +36,14 @@ class YamlDocument:
     origins: Mapping[KeyPath, Origin]
 
 
-def read_yaml(file: Path, *, shown_as: PurePath) -> YamlDocument:
-    """Read `file` into plain data. Problems name it as `shown_as`.
+def read_yaml(file: Path, *, shown_as: PurePath, text: str | None = None) -> YamlDocument:
+    """Read `file` into plain data. Problems name it as `shown_as`. `text`, when given, is read
+    in place of the file's content, by the same rules.
 
     Raises ConfigLoadError with every tag and duplicate key found, or with the one problem
     that stopped reading: a syntax error, a cap, or a file that can't be read or isn't text.
     """
-    text = _text(file, shown_as)
+    text = _text(file, shown_as) if text is None else _decoded(text.encode("utf-8"), shown_as)
     version = _VERSION_LINE.search(text)
     if version is not None and version[1] != "1.2":
         line = text.count("\n", 0, version.start()) + 1
@@ -57,7 +59,7 @@ def read_yaml(file: Path, *, shown_as: PurePath) -> YamlDocument:
         raise ConfigLoadError(built.problems)
     if built.root is None:
         sections = join_words(required_sections())
-        fix = f"Add the sections it needs: {sections}."
+        fix = f"Add version: {CURRENT_VERSION} and the sections it needs: {sections}."
         _stop(shown_as, 1, 1, "empty_file", "horkos.yaml is empty.", fix)
     if not isinstance(built.root, dict):
         kind = "a list" if isinstance(built.root, list) else "a single value"
@@ -78,6 +80,11 @@ def _text(file: Path, shown_as: PurePath) -> str:
         raise ConfigLoadError(
             [ConfigProblem(None, None, problem, fix, "file_unreadable")]
         ) from None
+    return _decoded(raw, shown_as)
+
+
+def _decoded(raw: bytes, shown_as: PurePath) -> str:
+    """The file's bytes as text, with LF line endings and no byte order mark."""
     if len(raw) > MAX_FILE_BYTES:
         message = f"{shown_as} is larger than 1 MiB, the most horkos.yaml can be."
         fix = "Keep only settings in it, and put long text, such as role prompts, in role files."

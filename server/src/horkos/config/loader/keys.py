@@ -20,6 +20,14 @@ class ListOf:
 type Keys = dict[str, Keys | ListOf | None]
 """A mapping's keys. Each holds a nested mapping's Keys, a ListOf, or None for one value."""
 
+VERSION_KEY = KeyPath(("version",))
+"""The key that holds the version of the file's format."""
+
+FILE_ONLY = frozenset({VERSION_KEY})
+"""Keys only horkos.yaml itself can set: no environment variable or flag can. The version says
+what format the file is written in, so it must come from the file. HORKOS_VERSION, with one
+underscore, is a setting of the tool, like every name without a double underscore."""
+
 
 def config_keys() -> Keys:
     """Every key of horkos.yaml. An engine's keys are those of every kind."""
@@ -27,8 +35,13 @@ def config_keys() -> Keys:
 
 
 def required_sections() -> list[str]:
-    """The top-level sections horkos.yaml must have, in the models' order."""
-    return [name for name, field in HorkosConfig.model_fields.items() if field.is_required()]
+    """The top-level sections horkos.yaml must have, in the models' order. version, which
+    isn't a section, is left out."""
+    return [
+        name
+        for name, field in HorkosConfig.model_fields.items()
+        if field.is_required() and KeyPath((name,)) not in FILE_ONLY
+    ]
 
 
 def lookup(keys: Keys, path: KeyPath) -> Keys | ListOf | None:
@@ -45,13 +58,14 @@ def lookup(keys: Keys, path: KeyPath) -> Keys | ListOf | None:
 
 
 def single_values(keys: Keys, below: KeyPath | None = None) -> list[KeyPath]:
-    """The path of every key that holds one value, leaving lists out."""
+    """The path of every key that holds one value and can be set from outside the file,
+    leaving lists and FILE_ONLY keys out."""
     below = below or KeyPath()
     paths: list[KeyPath] = []
     for name, node in keys.items():
         if isinstance(node, dict):
             paths.extend(single_values(node, below.child(name)))
-        elif node is None:
+        elif node is None and below.child(name) not in FILE_ONLY:
             paths.append(below.child(name))
     return paths
 

@@ -27,6 +27,7 @@ def agent(agent_id: str, *, coordinator: bool = False) -> dict[str, object]:
 def test_the_minimal_config_fills_in_every_default() -> None:
     config = HorkosConfig.model_validate(minimal())
     assert config == HorkosConfig(
+        version=1,
         project=ProjectSection(name="Acme"),
         operator=OperatorSection(name="Dana Ortiz", handle="dana"),
         paths=PathsSection(checkout="~/code/acme", state=None),
@@ -47,6 +48,7 @@ def test_the_engine_section_takes_any_kind() -> None:
 
 def test_an_empty_file_lists_the_required_sections() -> None:
     assert errors(HorkosConfig, {}) == [
+        ("version", "Field required"),
         ("project", "Field required"),
         ("operator", "Field required"),
         ("paths", "Field required"),

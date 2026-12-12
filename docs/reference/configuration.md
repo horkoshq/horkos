@@ -22,6 +22,18 @@ read [Configuration](../get-started/configuration.md). Editors check the file ag
 | [`agents`](#agents) | yes | The agents in the room, each with the role file it follows. |
 | [`engine`](#engine) | no | What runs the agents' sessions. It defaults to claude-code. |
 
+## version
+
+The version of this file's format, not of Horkos. When an editor flags it, run horkos config migrate to update the file to the format this Horkos reads.
+
+- **Type:** whole number, one of `1`
+- **Required:** yes
+- **Environment:** not settable from the environment
+
+```yaml
+version: 1
+```
+
 ## project
 
 The project this room works on.
@@ -264,6 +276,7 @@ Every key set, with the editor comment on the first line.
 
 ```yaml
 # yaml-language-server: $schema=https://horkoshq.github.io/horkos/schema/horkos.schema.json
+version: 1
 project:
   name: Acme
 operator:

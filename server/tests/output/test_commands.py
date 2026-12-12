@@ -109,6 +109,7 @@ def test_the_checks_are_registered_in_the_checks_group() -> None:
         ("horkos config validate", GET_STARTED),
         ("horkos config explain [key]", GET_STARTED),
         ("horkos config schema", GET_STARTED),
+        ("horkos config migrate", GET_STARTED),
     ]
     assert all("hooks" not in entry.usage for entry in home_commands())
 

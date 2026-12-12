@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from horkos.config.loader import KeyPath, variable_for
+from horkos.config.loader import FILE_ONLY, KeyPath, variable_for
 from horkos.config.schema.build import build_schema
 from horkos.config.schema.node import Schema, SchemaNode
 from horkos.config.schema.words import limits_words, rules_words, type_words
@@ -37,7 +37,8 @@ class KeyFacts:
     rules: tuple[str, ...]
     """Every other rule, as a sentence, such as Can't be operator, all, everyone or room."""
     environment: str | None
-    """The variable that overrides it, or None for a list, a key in one, or a section."""
+    """The variable that overrides it, or None for a list, a key in one, a section, or a key
+    only the file can set, such as version."""
     example: Any
     only_when: str
     """The condition under which the key applies, such as kind is claude-code, or ""."""
@@ -49,7 +50,7 @@ class KeyFacts:
 
     @property
     def is_top(self) -> bool:
-        """Whether this is a section: a key at the top of the file."""
+        """Whether this is a key at the top of the file: a section, or version."""
         return "." not in self.path and "[" not in self.path
 
 
@@ -132,11 +133,11 @@ def _facts(
         required=required,
         has_default=any("default" in each for each in node.fragments),
         default=default,
-        allowed=tuple(node.first("enum") or ()),
+        allowed=tuple(node.first("enum") or node.every("const")[:1]),
         limits=tuple(limits_words(node)),
         rules=tuple(rules_words(node)),
         environment=None
-        if kind in ("section", "list") or in_list
+        if kind in ("section", "list") or in_list or KeyPath(parts) in FILE_ONLY
         else variable_for(KeyPath(parts)),
         example=examples[0] if examples else default,
         only_when=only_when,

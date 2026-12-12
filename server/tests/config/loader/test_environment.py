@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from horkos.config import KeyPath, Source
+from horkos.config import KeyPath, Source, find_facts
 from horkos.config.loader.environment import (
     Override,
     is_override,
@@ -22,6 +22,12 @@ TOOL_SETTINGS = {
     "HORKOS_UPDATE_SNAPSHOTS": "rewrites the home screen snapshots in the tests",
 }
 """Every HORKOS_ variable that is one of the tool's settings, not a key of horkos.yaml."""
+
+LEFT_ALONE = {
+    "HORKOS_VERSION": "has single underscores, so it's a tool setting by its name, and no "
+    "variable can set version",
+}
+"""HORKOS_ names the tests use to prove the loader leaves them alone. The tool reads none."""
 
 
 def overrides(**environ: str) -> list[tuple[str, object, str | None]]:
@@ -85,12 +91,25 @@ def test_tool_settings_are_left_alone() -> None:
     assert not any(is_override(name) for name in TOOL_SETTINGS)
 
 
+def test_no_variable_sets_the_version() -> None:
+    # HORKOS_VERSION has single underscores, so it's a tool setting and never an override.
+    assert not is_override("HORKOS_VERSION")
+    assert read_environment({"HORKOS_VERSION": "2"}, config_keys()) == ([], [])
+    unknown = "This variable names no setting in horkos.yaml."
+    [problem] = read_environment({"HORKOS_VERSION__X": "2"}, config_keys())[1]
+    assert problem.message == unknown
+    assert "version" not in (problem.fix or "")
+    facts = find_facts("version")
+    assert facts is not None
+    assert facts.environment is None
+
+
 def test_every_horkos_variable_in_the_code_is_a_known_tool_setting() -> None:
     names: set[str] = set()
     for folder in (SERVER / "src", SERVER / "tests", SERVER.parent / "scripts"):
         for path in folder.rglob("*.py"):
             names |= set(re.findall(r"\bHORKOS_[A-Z0-9_]*[A-Z0-9]\b", path.read_text("utf-8")))
-    assert {name for name in names if not is_override(name)} <= set(TOOL_SETTINGS)
+    assert {name for name in names if not is_override(name)} <= set(TOOL_SETTINGS) | set(LEFT_ALONE)
 
 
 def test_an_unknown_key_suggests_the_closest_variable() -> None:

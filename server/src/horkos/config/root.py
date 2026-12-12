@@ -1,9 +1,9 @@
 """HorkosConfig: every section of horkos.yaml, and the rules that span sections."""
 
 from collections import Counter
-from typing import Self
+from typing import Annotated, Final, Self
 
-from pydantic import Field, model_validator
+from pydantic import AfterValidator, Field, Strict, model_validator
 from pydantic.config import JsonDict
 from pydantic_core import PydanticCustomError
 
@@ -14,6 +14,25 @@ from horkos.config.sections.operator import OperatorSection
 from horkos.config.sections.paths import PathsSection
 from horkos.config.sections.project import ProjectSection
 from horkos.config.sections.server import ServerSection
+
+CURRENT_VERSION: Final = 1
+"""The version of horkos.yaml's format that this Horkos reads. It counts changes to the file's
+format, not releases of Horkos. Raise it only with a migration that takes a file of the version
+before to this one: see "Changing the config format" in CONTRIBUTING.md."""
+
+
+def _check_version(value: int) -> int:
+    if value != CURRENT_VERSION:
+        raise PydanticCustomError(
+            "version_not_current",
+            "horkos.yaml is version {value}; this Horkos reads version {current}.",
+            {"value": value, "current": CURRENT_VERSION},
+        )
+    return value
+
+
+FormatVersion = Annotated[int, Strict(), AfterValidator(_check_version)]
+"""A version of the file's format: a whole number, never true or 1.0, equal to CURRENT_VERSION."""
 
 RESERVED_IDS = {
     "operator": "it means the person who gives the GO",
@@ -88,6 +107,12 @@ horkos.config.schema."""
 
 class HorkosConfig(ConfigModel):
     """The whole of horkos.yaml: the project, its operator, its agents and how they run."""
+
+    version: FormatVersion = Field(
+        examples=[CURRENT_VERSION], json_schema_extra={"const": CURRENT_VERSION}
+    )
+    """The version of this file's format, not of Horkos. When an editor flags it, run horkos
+    config migrate to update the file to the format this Horkos reads."""
 
     project: ProjectSection
     """The project this room works on."""

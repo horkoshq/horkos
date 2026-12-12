@@ -16,6 +16,7 @@ from horkos.config.loader.keys import (
 
 def test_the_keys_are_read_from_the_models() -> None:
     assert config_keys() == {
+        "version": None,
         "project": {"name": None},
         "operator": {"name": None, "handle": None},
         "paths": {"checkout": None, "state": None},

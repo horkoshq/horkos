@@ -46,7 +46,7 @@ def source_data(source: Source | None) -> JsonValue:
     }
 
 
-def _problem_data(problem: ConfigProblem) -> dict[str, JsonValue]:
+def problem_data(problem: ConfigProblem) -> dict[str, JsonValue]:
     """One problem as --json prints it."""
     key = str(problem.key) if problem.key is not None and problem.key.parts else None
     return {
@@ -58,10 +58,10 @@ def _problem_data(problem: ConfigProblem) -> dict[str, JsonValue]:
     }
 
 
-def _problem_item(problem: ConfigProblem, width: int) -> Item:
+def problem_item(problem: ConfigProblem, width: int) -> Item:
     """The place and the key on the item's line, then the message and the fix under it,
     wrapped to fit the terminal."""
-    data = _problem_data(problem)
+    data = problem_data(problem)
     cells = [str(problem.source) if problem.source is not None else "", str(data["key"] or "")]
     room = max(width - DETAIL_INDENT, MIN_ROOM)
     lines = _wrap(problem.message, room)
@@ -90,11 +90,11 @@ def show_problems(out: Console, error: ConfigLoadError) -> NoReturn:
             {
                 "ok": False,
                 "file": str(file) if file is not None else None,
-                "problems": [_problem_data(problem) for problem in problems],
+                "problems": [problem_data(problem) for problem in problems],
             }
         )
     else:
-        out.items([_problem_item(problem, out.width()) for problem in problems])
+        out.items([problem_item(problem, out.width()) for problem in problems])
         out.error(f"{count} in {file}." if file else "The config couldn't be loaded.", PROBLEMS_FIX)
     raise typer.Exit(ExitCode.CONFIG)
 
