@@ -7,5 +7,6 @@
      \e[36mhorkos check licenses\e[0m    Check dependency licences against the policy
      \e[36mhorkos check audit\e[0m       Find dependencies with a fixable vulnerability
      \e[36mhorkos check hashes\e[0m      Prove exported files match their SHA-256 manifest
+     \e[36mhorkos check terms\e[0m       Find private terms before they leave this machine
 
    Run horkos <command> --help for details.

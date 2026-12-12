@@ -28,6 +28,11 @@
        files match
        their SHA-256
        manifest
+     horkos check terms
+       Find private
+       terms before
+       they leave this
+       machine
 
    Run horkos <command>
    --help for details.

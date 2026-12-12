@@ -83,7 +83,7 @@ The `desktop-*` recipes use plain `cargo`, run in `desktop/` so that rustup find
 
 ### Git hooks
 
-The repository uses [pre-commit](https://pre-commit.com/) to run checks when you commit. You don't need to install it: the recipes run it with `uvx`. `just setup` installs the hooks, and `just hooks-install` installs them on their own. The hooks and their versions are pinned in `.pre-commit-config.yaml`.
+The repository uses [pre-commit](https://pre-commit.com/) to run checks when you commit and push. You don't need to install it: the recipes run it with `uvx`. `just setup` installs the hooks, and `just hooks-install` installs them on their own. The hooks and their versions are pinned in `.pre-commit-config.yaml`.
 
 When you commit, the hooks check the files you staged:
 
@@ -93,6 +93,8 @@ When you commit, the hooks check the files you staged:
 - `desktop/`: `cargo fmt --check` checks the formatting. Clippy is too slow for a commit hook, so it runs in `just check` and CI.
 
 The `commit-msg` hook then checks the message. It rejects a commit with no `Signed-off-by:` trailer (see [Sign your commits](#sign-your-commits-dco)) and a message with tool attribution (see [AI-assisted contributions](#ai-assisted-contributions)). `just hooks-test` runs its tests.
+
+When you push, the `pre-push` hook scans what the push publishes for private terms. It passes at once unless you keep a private term list: see [Private term scan](#private-term-scan).
 
 When a hook changes a file, the commit stops. Check the change, stage it and commit again. To run every hook on every file, run `just hooks-run`.
 
@@ -153,6 +155,48 @@ Run the licence check and the audit locally with `just security`, or one at a ti
 - Otherwise, replace the dependency. A new licence goes on the allow list only after it has been agreed in an issue, and it must go on both lists.
 
 **Tool versions updated by hand.** Dependabot does not update these files, so update them in a pull request of their own: `web/.node-version`, `desktop/rust-toolchain.toml`, `.just-version`, and `required-version` in `server/pyproject.toml`.
+
+## Private term scan
+
+Horkos is public, so names, IDs, emails and paths from private work must never reach it: not in files, file names, commit messages, author details, branch names, or pull request titles and bodies. A list of those terms can't live in the repository, because the list itself would leak what it protects. `horkos check terms` scans text against a private list that lives only on a maintainer's machine.
+
+**Keeping a list.** Any maintainer can keep a list anywhere outside the repository and point at it in one of three ways. The first that is set wins:
+
+1. `horkos check terms --list <path>`, for one run;
+2. the `HORKOS_PRIVATE_TERMS` environment variable;
+3. `git config horkos.privateTerms <path>`, in one clone, or with `--global` for every clone. Git config is never stored in the repository.
+
+Give an absolute path, or one starting with `~`: the `just` recipes and the hook run `horkos` in `server/`. The variable's and the key's names are set in `.horkos/terms.toml`. A path that is set but missing fails with exit code 2. The check never prints the list's path or any of its entries, in any mode: an error names only the setting and the line number, and a match shows only its first character, followed by asterisks.
+
+**The list format** is plain UTF-8, one entry per line:
+
+- Blank lines, and lines that start with `#`, are skipped. Spaces around an entry are ignored.
+- A plain entry matches as a whole word, ignoring case: no letter, digit or underscore may come just before or after it. It may hold spaces, dots, slashes and hyphens, which match themselves.
+- An entry that starts with `re:` is a Python regular expression, matched ignoring case, such as `re:\bXY-\d+\b` for ticket ids.
+
+A malformed regular expression, or a list with no entries, fails with exit code 3 and names the line.
+
+**What it scans:**
+
+- `horkos check terms` (`just check-terms`): every file that is tracked or untracked and not ignored, at its current content, every file name, and the current branch name.
+- `--range <from>..<to>`: what a push of those commits publishes. That is every blob the push sends, so a term added and removed again inside the range is still found, every file name changed, and every commit message, author and committer name and email. One commit on its own means its whole history.
+- `--all-history` (`just check-terms-history`): every blob, file name, commit message, author, committer and ref name that any ref reaches. Run it before a release.
+- `--stdin`: the text on standard input, such as a pull request's title and body or release notes.
+- `--name <text>` adds a name to scan in any mode.
+
+Binary files are skipped. It exits with 0 when nothing matches and 1 on any match, and supports `--json`.
+
+**The pre-push hook.** `just hooks-install` installs a `pre-push` hook that runs `horkos check terms --range` on exactly the commits being pushed, and scans the local and remote branch names too. `scripts/hooks/check-terms.sh` explains how it reads the refs pre-commit gives it for an update, a new branch, a deleted branch and a first push. pre-commit checks only the first branch of a push that names several, so push one branch at a time when you have a list. **Contributors without a list aren't affected:** with no list set, the hook prints one notice line and passes.
+
+**Before you post a pull request**, scan its title and body:
+
+```sh
+gh pr view <n> --json title,body --jq '.title + "\n" + .body' | horkos check terms --stdin
+```
+
+**CI has no job for it, by design.** No list exists in CI, and putting one there would publish it. The scan runs only where a maintainer keeps a list.
+
+**If a term already reached a pushed branch**, rewrite the commits that hold it before the pull request merges (`git rebase -i`, and `git commit --amend --reset-author` for author details), then force-push the branch. If it reached `main`, don't open a public issue or pull request about it, because that would spread it further: report it to the maintainer privately, as `SECURITY.md` describes.
 
 ## Design files
 

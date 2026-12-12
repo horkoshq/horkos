@@ -7,7 +7,7 @@
 # Ruff, Pyright and Biome run from the projects' own lockfiles, so their versions are pinned there.
 
 minimum_pre_commit_version: "4.4.0"
-default_install_hook_types: [pre-commit, commit-msg]
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
 default_stages: [pre-commit]
 
 repos:
@@ -27,8 +27,13 @@ repos:
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # frozen: v6.0.0
     hooks:
       - id: check-merge-conflict
+      # check-added-large-files, end-of-file-fixer, trailing-whitespace and
+      # check-executables-have-shebangs also name pre-push among their stages. `stages` keeps them
+      # to commits, as before the pre-push hook type was installed: a fixer must not rewrite files
+      # in the middle of a push.
       - id: check-added-large-files
         args: [--maxkb=500]
+        stages: [pre-commit]
       - id: check-yaml
         # pnpm writes web/pnpm-lock.yaml as several YAML documents in one file.
         args: [--allow-multiple-documents]
@@ -44,15 +49,18 @@ repos:
       # copies of design files, checked by `horkos check generated`.
       - id: end-of-file-fixer
         exclude: ^(design/(?!README\.md$)|server/src/horkos/data/)
+        stages: [pre-commit]
       - id: trailing-whitespace
         # Two trailing spaces are a hard line break in Markdown.
         args: [--markdown-linebreak-ext=md]
         exclude: ^(design/(?!README\.md$)|server/src/horkos/data/)
+        stages: [pre-commit]
       - id: mixed-line-ending
         args: [--fix=lf]
         exclude: ^(design/(?!README\.md$)|server/src/horkos/data/)
       - id: detect-private-key
       - id: check-executables-have-shebangs
+        stages: [pre-commit]
       - id: check-symlinks
 
   - repo: https://github.com/gitleaks/gitleaks
@@ -108,3 +116,18 @@ repos:
         entry: scripts/hooks/check-commit-msg.sh
         language: unsupported_script
         stages: [commit-msg]
+
+      # Scans exactly what a push publishes for private terms, with `horkos check terms --range`.
+      # The script turns the refs pre-commit sets into the range: see its comments for an update,
+      # a new branch, a deleted branch and a first push. It skips and passes when no private term
+      # list is set, so CI, which has no list, has no job for it. `verbose` shows its one line
+      # even when it passes: the notice that it skipped, or what it scanned. See "Private term
+      # scan" in CONTRIBUTING.md.
+      - id: check-terms
+        name: check for private terms
+        entry: scripts/hooks/check-terms.sh
+        language: unsupported_script
+        stages: [pre-push]
+        always_run: true
+        pass_filenames: false
+        verbose: true

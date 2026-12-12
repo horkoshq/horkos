@@ -62,6 +62,17 @@ check-lines:
 check-hashes:
     {{ uv_run }} horkos check hashes design/SHA256SUMS --complete design
 
+# The private term scan reads a list kept outside the repository, so `check` and CI leave it out.
+# With no list set, both recipes skip and pass. See "Private term scan" in CONTRIBUTING.md.
+
+# Fail if a private term is in any file that isn't ignored, any file name or the branch name
+check-terms:
+    {{ uv_run }} horkos check terms
+
+# Fail if a private term is anywhere in the history any ref reaches, before a release
+check-terms-history:
+    {{ uv_run }} horkos check terms --all-history
+
 # `check-generated` reruns the lockfile commands listed in .horkos/generated.txt and may change
 # the working tree, so `check` leaves it out. It never reverts anything: see its output to restore.
 
@@ -96,7 +107,7 @@ deps-audit:
     {{ uv_run }} horkos check audit \
         --pip-audit "$work/pip-audit.json" --pnpm-audit "$work/pnpm-audit.json"
 
-# Install the pre-commit and commit-msg git hooks
+# Install the pre-commit, commit-msg and pre-push git hooks
 hooks-install:
     {{ pre_commit }} install
 

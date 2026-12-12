@@ -1,0 +1,11 @@
+# Where `horkos check terms` finds the private term list (`just check-terms`). See "Private term
+# scan" in CONTRIBUTING.md.
+#
+# The list itself never lives in the repository: it would leak the very names it protects. A
+# maintainer keeps it on their own machine and points at it with `--list <path>`, with the
+# environment variable below, or with the git config key below, set per clone or globally. The
+# first that is set wins. With none set, the check skips and passes.
+
+[list]
+environment-variable = "HORKOS_PRIVATE_TERMS"
+git-config-key = "horkos.privateTerms"

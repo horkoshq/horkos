@@ -12,5 +12,6 @@
      horkos check licenses    Check dependency licences against the policy
      horkos check audit       Find dependencies with a fixable vulnerability
      horkos check hashes      Prove exported files match their SHA-256 manifest
+     horkos check terms       Find private terms before they leave this machine
 
    Run horkos <command> --help for details.

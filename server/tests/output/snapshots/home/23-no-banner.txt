@@ -28,6 +28,11 @@
        files match
        their SHA-256
        manifest
+     \e[36mhorkos check terms\e[0m
+       Find private
+       terms before
+       they leave this
+       machine
 
    Run horkos <command>
    --help for details.

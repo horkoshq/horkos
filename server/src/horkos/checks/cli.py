@@ -38,14 +38,15 @@ from horkos.checks.security_cli import (
     licenses_command,
     refuse_json_with_github,
 )
+from horkos.checks.terms_cli import TERMS_HELP, terms_command
 from horkos.output import CHECKS, Console, Item, ToneName, command, new_app, tone_item
 
 check_app = new_app(
     "check",
     f"Check that every hand-written file is {MAX_LINES} lines or fewer, that every file "
     f"exempt as generated is really written by its listed command, that dependencies "
-    f"have allowed licences and no fixable known vulnerability, and that exported files match "
-    f"their SHA-256 manifest.",
+    f"have allowed licences and no fixable known vulnerability, that exported files match "
+    f"their SHA-256 manifest, and that no private term is about to leave this machine.",
     no_args_is_help=True,
 )
 
@@ -225,3 +226,10 @@ command(
     group=CHECKS,
     description=("Prove exported files match their SHA-256 manifest"),
 )(hashes_command)
+command(
+    check_app,
+    "terms",
+    help=TERMS_HELP,
+    group=CHECKS,
+    description="Find private terms before they leave this machine",
+)(terms_command)
