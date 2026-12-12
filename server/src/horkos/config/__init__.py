@@ -2,8 +2,9 @@
 
 The models check shape and rules only: they never read files, the environment or the clock.
 load_config() finds and reads the file, layers the environment and flags over it, and checks
-it against them. The document layer edits the file in place, keeping its comments, and the
-migrations take a file of an older format to this one. Import from this package, never from its
+it against them. The document layer edits the file in place, keeping its comments, the config
+writer plans, checks and writes every change made from code, and the migrations take a file of
+an older format to this one. Import from this package, never from its
 modules. See "Adding a config section" and "Changing the config format" in CONTRIBUTING.md.
 """
 
@@ -30,7 +31,9 @@ from horkos.config.loader import (
     KeyPath,
     LoadedConfig,
     Source,
+    find_config,
     load_config,
+    read_value,
     resolve_local_path,
     resolve_relative_file,
     variable_for,
@@ -91,6 +94,21 @@ from horkos.config.sections.paths import PathsSection
 from horkos.config.sections.project import ProjectSection
 from horkos.config.sections.server import ServerSection
 from horkos.config.types import DisplayName, EffortLevel, Identifier, ModelName, PresetName
+from horkos.config.writer import (
+    MAX_ROLE_FILE_BYTES,
+    Applied,
+    DeleteKey,
+    Edit,
+    FileChange,
+    MoveKey,
+    Plan,
+    RenameKey,
+    SetValue,
+    WriteRoleFile,
+    apply_plan,
+    edit_from_json,
+    plan_change,
+)
 
 __all__ = [
     "CANT_EXPRESS",
@@ -98,12 +116,14 @@ __all__ = [
     "CONFIG_NAME",
     "CONFIG_VARIABLE",
     "CURRENT_VERSION",
+    "MAX_ROLE_FILE_BYTES",
     "MIGRATIONS",
     "NAME_PART",
     "SCHEMA_URL",
     "SECTIONS_BY_NAME",
     "Agent",
     "Agents",
+    "Applied",
     "Capabilities",
     "Choice",
     "ClaudeCodeEngine",
@@ -111,13 +131,16 @@ __all__ = [
     "ConfigLoadError",
     "ConfigModel",
     "ConfigProblem",
+    "DeleteKey",
     "DisplayName",
+    "Edit",
     "EditError",
     "EffortLevel",
     "Engine",
     "EngineFacts",
     "ExtraModel",
     "FakeEngine",
+    "FileChange",
     "FileVersion",
     "HorkosConfig",
     "Identifier",
@@ -130,25 +153,33 @@ __all__ = [
     "ModelFacts",
     "ModelName",
     "ModelsSection",
+    "MoveKey",
     "OperatorSection",
     "PathsSection",
+    "Plan",
     "Preset",
     "PresetFacts",
     "PresetName",
     "ProjectSection",
+    "RenameKey",
     "Resolved",
     "ServerSection",
     "SetBy",
+    "SetValue",
     "Source",
     "WriteError",
+    "WriteRoleFile",
+    "apply_plan",
     "backup_path",
     "build_schema",
     "check_choices",
     "check_registry",
     "config_facts",
     "delete_key",
+    "edit_from_json",
     "engine_facts",
     "facts_pattern",
+    "find_config",
     "find_facts",
     "full_example",
     "get_value",
@@ -158,7 +189,9 @@ __all__ = [
     "models_section",
     "move_key",
     "plan",
+    "plan_change",
     "preview",
+    "read_value",
     "read_version",
     "reference_page",
     "rename_key",

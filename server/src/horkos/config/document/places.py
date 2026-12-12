@@ -29,7 +29,8 @@ class Place:
 
 
 def find(document: ConfigDocument, path: KeyPath, *, missing_key: bool = False) -> Place:
-    """The place of `path`. With `missing_key`, its last key may be missing from its mapping."""
+    """The place of `path`. With `missing_key`, its last key may be missing from its mapping,
+    or its last index may be one past the end of its list."""
     if not path.parts:
         raise EditError("An edit needs a key path, such as server.port.")
     container: Any = document.root
@@ -39,7 +40,10 @@ def find(document: ConfigDocument, path: KeyPath, *, missing_key: bool = False) 
         if not holds(container, part):
             raise EditError(f"{file_name(document)} has no {path}.")
         above, container = (container, part), container[part]
-    addable = missing_key and is_mapping(container) and isinstance(last, str)
+    addable = missing_key and (
+        (is_mapping(container) and isinstance(last, str))
+        or (is_list(container) and last == len(container))
+    )
     if not (holds(container, last) or addable):
         raise EditError(f"{file_name(document)} has no {path}.")
     return Place(container, last, above)

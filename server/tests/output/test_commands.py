@@ -109,6 +109,8 @@ def test_the_checks_are_registered_in_the_checks_group() -> None:
         ("horkos config validate", GET_STARTED),
         ("horkos config explain [key]", GET_STARTED),
         ("horkos config models", GET_STARTED),
+        ("horkos config set", GET_STARTED),
+        ("horkos config unset", GET_STARTED),
         ("horkos config schema", GET_STARTED),
         ("horkos config migrate", GET_STARTED),
     ]

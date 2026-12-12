@@ -1,4 +1,4 @@
-"""The `horkos config` commands: schema, validate, explain, models and migrate.
+"""The `horkos config` commands: schema, validate, explain, models, set, unset and migrate.
 
 The commands live here so the library in horkos.config stays free of Typer: they only call its
 public API. cli.py adds config_app to the root app.
@@ -8,13 +8,15 @@ from horkos.config.commands.explain import explain_command
 from horkos.config.commands.migrate import migrate_command
 from horkos.config.commands.models import models_command
 from horkos.config.commands.schema import schema_command
+from horkos.config.commands.set import set_command
+from horkos.config.commands.unset import unset_command
 from horkos.config.commands.validate import validate_command
 from horkos.output import GET_STARTED, command, new_app
 
 config_app = new_app(
     "config",
-    "Check horkos.yaml, explain its keys, show each agent's model and effort, print its JSON "
-    "Schema, and update its format.",
+    "Check horkos.yaml, explain its keys, show each agent's model and effort, change or remove "
+    "a setting, print its JSON Schema, and update its format.",
     no_args_is_help=True,
 )
 
@@ -43,6 +45,22 @@ command(
     group=GET_STARTED,
     description="Show each agent's model and effort, and where they came from",
 )(models_command)
+command(
+    config_app,
+    "set",
+    help="Change one setting in horkos.yaml, keeping its comments and layout. Shows the change, "
+    "checks the whole file as it would be, then asks before writing it.",
+    group=GET_STARTED,
+    description="Change one setting in horkos.yaml",
+)(set_command)
+command(
+    config_app,
+    "unset",
+    help="Remove a setting from horkos.yaml, so its default applies, keeping the file's other "
+    "comments and layout. Shows the change, checks the file, then asks before writing it.",
+    group=GET_STARTED,
+    description="Remove a setting from horkos.yaml, so its default applies",
+)(unset_command)
 command(
     config_app,
     "schema",

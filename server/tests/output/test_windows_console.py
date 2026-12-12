@@ -55,6 +55,13 @@ report["color"] = use_color(ColorMode.AUTO, sys.stdout, {})
 report["ascii"] = use_ascii(False, sys.stdout)
 report["width"] = terminal_width(sys.stdout, {})
 sys.stdout.flush()
+# A new console's buffer can be no taller than its window, 30 rows: make room for every line the
+# command prints, so the first ones haven't scrolled away when the buffer is read back.
+kernel32.SetConsoleScreenBufferSize.argtypes = [wintypes.HANDLE, COORD]
+out = INFO()
+kernel32.GetConsoleScreenBufferInfo(wintypes.HANDLE(kernel32.GetStdHandle(-11)), ctypes.byref(out))
+tall = COORD(out.size.X, max(out.size.Y, 500))
+report["buffer"] = kernel32.SetConsoleScreenBufferSize(kernel32.GetStdHandle(-11), tall) != 0
 if sys.argv[2:]:
     report["code"] = subprocess.run(sys.argv[2:], timeout=120).returncode
 handle = kernel32.GetStdHandle(-11)
@@ -114,6 +121,7 @@ def test_a_console_gets_virtual_terminal_processing_and_colour(tmp_path: Path) -
 def test_a_real_console_shows_the_banner_in_colour(tmp_path: Path) -> None:
     report = in_new_console(tmp_path, sys.executable, "-m", "horkos")
     assert report.get("code") == 0
+    assert report["buffer"], "the probe couldn't make room for the whole home screen"
     lines = [line for line in report["lines"] if line["text"]]
     texts = [line["text"] for line in lines]
     assert any("Every verdict is bound to the commit" in text for text in texts), texts

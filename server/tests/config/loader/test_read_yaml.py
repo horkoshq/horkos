@@ -1,11 +1,12 @@
 """Reading horkos.yaml from disk: encodings, line endings, size, and the shape of the top."""
 
+import re
 from pathlib import Path
 
 import pytest
 
 from horkos.config import ConfigLoadError, KeyPath, Source
-from horkos.config.loader.read_yaml import MAX_FILE_BYTES, read_yaml
+from horkos.config.loader.read_yaml import MAX_FILE_BYTES, read_value, read_yaml
 from tests.config.loader.files import SHOWN, read, read_problems, write
 
 REQUIRED = "project, operator, paths and agents"
@@ -104,3 +105,27 @@ def test_a_control_character_is_refused_at_its_position(tmp_path: Path) -> None:
 def test_the_file_is_read_as_written(tmp_path: Path) -> None:
     file = write(tmp_path, "a: 1\n", roles=())
     assert read_yaml(file, shown_as=file).origins[KeyPath(("a",))].key == Source.file(file, 1, 1)
+
+
+@pytest.mark.parametrize(
+    ("text", "value"),
+    [("8800", 8800), ("true", True), ('"8800"', "8800"), ("'on'", "on"), ("", None), ("[1]", [1])],
+)
+def test_read_value_reads_one_value_by_the_files_rules(text: str, value: object) -> None:
+    assert read_value(text) == value
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("'8800", "A quote opened here is never closed. Add the closing quote."),
+        ("\x07", "This line holds the character U+0007, which YAML doesn't allow."),
+        (
+            "!!str 8800",
+            "!!str is a YAML tag, and horkos.yaml can't use tags: it holds plain data only.",
+        ),
+    ],
+)
+def test_read_value_says_why_text_isnt_one_value(text: str, message: str) -> None:
+    with pytest.raises(ValueError, match=re.escape(message)):
+        read_value(text)

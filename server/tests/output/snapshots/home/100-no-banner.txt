@@ -6,6 +6,9 @@
      \e[36mhorkos config explain [key]\e[0m   Explain a key and where its value was set
      \e[36mhorkos config models\e[0m          Show each agent's model and effort, and where
                                    they came from
+     \e[36mhorkos config set\e[0m             Change one setting in horkos.yaml
+     \e[36mhorkos config unset\e[0m           Remove a setting from horkos.yaml, so its
+                                   default applies
      \e[36mhorkos config schema\e[0m          Print the JSON Schema for editors
      \e[36mhorkos config migrate\e[0m         Update horkos.yaml to this version's format
    Checks

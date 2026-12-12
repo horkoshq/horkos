@@ -1,7 +1,7 @@
 """load_config(), the one way to load horkos.yaml: find it, read it, layer it, check it."""
 
 import os
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePath
 from types import MappingProxyType
@@ -50,6 +50,7 @@ def load_config(
     environ: Mapping[str, str] | None = None,
     cwd: str | os.PathLike[str] | None = None,
     text: str | None = None,
+    files: Collection[str | os.PathLike[str]] = (),
 ) -> LoadedConfig:
     """Find, read and check horkos.yaml, with the environment's and the flags' overrides.
 
@@ -57,7 +58,9 @@ def load_config(
     search from `cwd` up finds it. `flags` maps key paths to (value, flag name). `environ` and
     `cwd` default to os.environ and the current folder; nothing below this reads either.
     `text`, when given, is checked in place of what the file holds, as if written there: a
-    migration's result is checked this way before anything is written.
+    migration's result is checked this way before anything is written. `files` names role
+    files about to be written with it: the role-file check takes each as a file that's there,
+    so a new agent and its new role file pass together.
 
     The file's version is checked first: an older or newer one stops loading, with the fix.
     Raises ConfigLoadError holding every problem found, in file order. A problem that makes
@@ -86,7 +89,8 @@ def load_config(
         found = validation_problems(error, layered, keys)
         problems.extend(problem for problem in found if problem.key not in skip)
     invalid = {problem.key for problem in problems if problem.key is not None}
-    problems.extend(role_file_problems(layered, file.parent, invalid))
+    pending = {Path(each).resolve() for each in files}
+    problems.extend(role_file_problems(layered, file.parent, invalid, pending))
     if problems or config is None:
         raise ConfigLoadError(problems)
     sources = MappingProxyType(sources_of(config, layered.origins))

@@ -1,16 +1,21 @@
-"""replace_file(): write new text over horkos.yaml in one step, after a backup.
+"""replace_file(): write new text over horkos.yaml or a role file in one step.
 
 The text is written to a temporary file in the same folder, given the original's permissions,
 then swapped in with os.replace, which is atomic on POSIX and on Windows when both are on one
 volume, as a file in the same folder is. Any failure before the swap leaves the original as it
-was, and removes the temporary file and the backup.
+was, and removes the temporary file and the backup. Only the config writer and
+horkos config migrate call it: see "Changing config from code" in CONTRIBUTING.md.
 """
 
 import contextlib
 import os
+import secrets
 import stat
-import tempfile
 from pathlib import Path
+
+PRIVATE = 0o600
+"""The temporary file's permissions while the text is written: never wider than the file's own,
+which it's given once the text is in."""
 
 
 class WriteError(Exception):
@@ -31,21 +36,26 @@ def backup_path(path: Path, version: int) -> Path:
     return candidate
 
 
-def replace_file(path: Path, text: str, backup: bool = True, *, version: int) -> Path | None:
+def replace_file(
+    path: Path, text: str, *, backup_version: int | None = None, new_file_mode: int | None = None
+) -> Path | None:
     """Write `text` over `path`, as UTF-8 with its line endings as they are in `text`.
 
-    With `backup`, the original is copied first to `<name>.v<version>.bak`, `version` being the
-    version the file has now; an existing backup is never overwritten. Returns the backup's
-    path, or None without one. Raises WriteError, with the original unchanged, when the file
-    is read-only or anything fails before the swap.
+    With `backup_version`, the version the file has now, the original is copied first to
+    `<name>.v<backup_version>.bak`; an existing backup is never overwritten. With
+    `new_file_mode`, a file that isn't there yet is made with those permissions, in a folder
+    that must exist; a file that is there keeps its own. Returns the backup's path, or None
+    without one. Raises WriteError, with the original unchanged, when the file is read-only,
+    missing without `new_file_mode`, or anything fails before the swap.
     """
-    mode = _mode(path)
+    new = new_file_mode is not None and not path.exists()
+    mode = new_file_mode if new and new_file_mode is not None else _mode(path)
     saved: Path | None = None
     temporary: Path | None = None
     try:
         temporary = _temporary(path, text.encode("utf-8"), mode)
-        if backup:
-            saved = _backup(path, version)
+        if backup_version is not None and not new:
+            saved = _backup(path, backup_version)
         os.replace(temporary, path)
     except OSError as error:
         for leftover in (temporary, saved):
@@ -78,9 +88,15 @@ def _mode(path: Path) -> int:
 
 
 def _temporary(path: Path, data: bytes, mode: int) -> Path:
-    """`data` in a new file beside `path`, flushed to disk, with `mode`."""
-    handle, name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
-    temporary = Path(name)
+    """`data` in a new file beside `path`, flushed to disk, then given `mode`."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+    while True:
+        temporary = path.with_name(f".{path.name}.{secrets.token_hex(4)}.tmp")
+        try:
+            handle = os.open(temporary, flags, PRIVATE)
+        except FileExistsError:  # Another writer's: pick another name.
+            continue
+        break
     try:
         with os.fdopen(handle, "wb") as stream:
             stream.write(data)

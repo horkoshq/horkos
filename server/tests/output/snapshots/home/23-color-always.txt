@@ -19,6 +19,16 @@
        and effort, and
        where they came
        from
+     \e[36mhorkos config set\e[0m
+       Change one
+       setting in
+       horkos.yaml
+     \e[36mhorkos config unset\e[0m
+       Remove a setting
+       from
+       horkos.yaml, so
+       its default
+       applies
      \e[36mhorkos config schema\e[0m
        Print the JSON
        Schema for

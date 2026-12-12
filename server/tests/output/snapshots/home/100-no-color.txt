@@ -14,6 +14,9 @@
      horkos config explain [key]   Explain a key and where its value was set
      horkos config models          Show each agent's model and effort, and where
                                    they came from
+     horkos config set             Change one setting in horkos.yaml
+     horkos config unset           Remove a setting from horkos.yaml, so its
+                                   default applies
      horkos config schema          Print the JSON Schema for editors
      horkos config migrate         Update horkos.yaml to this version's format
    Checks

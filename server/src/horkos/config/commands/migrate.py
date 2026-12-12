@@ -6,7 +6,7 @@ needs it, for CI.
 """
 
 from collections.abc import Sequence
-from typing import Annotated, NoReturn
+from typing import Annotated
 
 import typer
 
@@ -25,8 +25,9 @@ from horkos.config import (
     replace_file,
 )
 from horkos.config.commands.options import ConfigOption
-from horkos.config.commands.validate import problem_data, problem_item, show_problems, shown
-from horkos.output import Console, ExitCode, Item, JsonValue, ToneName, confirm, tone_item
+from horkos.config.commands.validate import show_problems, shown
+from horkos.config.commands.writing import YesOption, ask, list_problems, stop
+from horkos.output import Console, Item, JsonValue, ToneName, tone_item
 
 REPORT_URL = "https://github.com/horkoshq/horkos/issues/new/choose"
 
@@ -41,10 +42,6 @@ CheckOption = Annotated[
         "Writes nothing.",
     ),
 ]
-YesOption = Annotated[
-    bool,
-    typer.Option("--yes", help="Apply the changes without asking. Needed without a terminal."),
-]
 
 
 def migrate_command(
@@ -55,7 +52,7 @@ def migrate_command(
     except ConfigLoadError as error:
         show_problems(out, error)
     name = shown(found.file)
-    result: dict[str, JsonValue] = {"ok": True, "file": name, "from": found.version}
+    result: dict[str, JsonValue] = {"ok": True, "file": name, "from": found.version, "backup": None}
     if found.version == found.current:
         result |= {"to": found.current, "steps": [], "diff": "", "valid": None}
         _end(out, result, f"{name} is already version {found.current}.")
@@ -65,7 +62,7 @@ def migrate_command(
         steps = migrate(document, _registry)
     except EditError as error:
         result |= {"to": found.current, "steps": [], "diff": "", "valid": False}
-        _stop(out, result, f"a migration step failed: {error} Nothing was written.", _bug())
+        stop(out, result, f"a migration step failed: {error} Nothing was written.", _bug())
     text = document.text()
     diff = preview(document.original, text, name)
     result |= {"to": found.current, "steps": [_step(each) for each in steps], "diff": diff}
@@ -78,13 +75,14 @@ def migrate_command(
     _check_result(out, found, text, result)
     if check:
         what = f"{name} is version {found.version} and needs migrating to {found.current}."
-        _stop(out, result, what, "run horkos config migrate to update it.")
+        stop(out, result, what, "run horkos config migrate to update it.")
     if not yes:
-        _ask(out, result, name, found)
+        declined = f"Nothing was written: {name} is still version {found.version}."
+        ask(out, result, f"Apply these changes to {name}?", declined)
     try:
-        backup = replace_file(found.file, text, version=found.version)
+        backup = replace_file(found.file, text, backup_version=found.version)
     except WriteError as error:
-        _stop(out, result, error.message, error.fix)
+        stop(out, result, error.message, error.fix)
     result |= {"applied": True, "backup": shown(backup) if backup else None}
     if not out.json_mode and backup is not None:
         out.heading("Written")
@@ -99,11 +97,8 @@ def _check_result(
     try:
         load_config(found.file, environ={}, text=text)
     except ConfigLoadError as error:
-        result["problems"] = [problem_data(problem) for problem in error.problems]
-        if not out.json_mode:
-            out.heading("Problems")
-            out.items([problem_item(problem, out.width()) for problem in error.problems])
-        _stop(
+        result["problems"] = list_problems(out, error.problems)
+        stop(
             out,
             result | {"valid": False},
             f"the migrated {shown(found.file)} doesn't pass its checks, so nothing was written.",
@@ -114,16 +109,6 @@ def _check_result(
             ],
         )
     result["valid"] = True
-
-
-def _ask(out: Console, result: dict[str, JsonValue], name: str, found: FileVersion) -> None:
-    """Ask before writing. With --json, there's no one to ask: --yes or --check must say."""
-    if out.json_mode:
-        what, fix = "--json can't ask before writing.", "pass --yes to apply the changes."
-        _stop(out, result, what, fix, ExitCode.USAGE)
-    if not confirm(out, f"Apply these changes to {name}?"):
-        out.summary(f"Nothing was written: {name} is still version {found.version}.")
-        raise typer.Exit(ExitCode.FAILED)
 
 
 def _bug() -> str:
@@ -139,24 +124,8 @@ def _step_item(step: Migration) -> Item:
     return tone_item(ToneName.INFO, cells, title=step.description)
 
 
-def _stop(
-    out: Console,
-    result: dict[str, JsonValue],
-    what: str,
-    fix: str | list[str],
-    code: ExitCode = ExitCode.FAILED,
-) -> NoReturn:
-    """End with nothing written: the error and its fix, also in the JSON document."""
-    if out.json_mode:
-        fixes: list[JsonValue] = [fix] if isinstance(fix, str) else list(fix)
-        stopped = {"ok": False, "applied": False, "backup": None, "error": what, "fix": fixes}
-        out.json(result | stopped)
-        raise typer.Exit(code)
-    out.fail(what, fix, code)
-
-
 def _end(out: Console, result: dict[str, JsonValue], summary: str) -> None:
     if out.json_mode:
-        out.json({"applied": False, "backup": None} | result)
+        out.json({"applied": False} | result)
     else:
         out.summary(summary)
