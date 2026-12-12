@@ -1,7 +1,8 @@
 """ConfigProblem, one thing wrong with the config, and ConfigLoadError, which holds them all."""
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from pathlib import PurePath
 
 from horkos.config.loader.sources import KeyPath, Source
 
@@ -41,22 +42,36 @@ class ConfigProblem:
         return ": ".join([*where, text])
 
 
-def _file_order(problem: ConfigProblem) -> tuple[int, int, int, str]:
-    source = problem.source
-    if source is None:
-        return (-1, 0, 0, "")
-    return (_KIND_ORDER[source.kind], source.line, source.column, source.name)
+def _file_order(
+    problems: Iterable[ConfigProblem],
+) -> Callable[[ConfigProblem], tuple[int, int, int, int, str]]:
+    """The sort key for file order: each file's problems together, the files in the order they
+    first appear in `problems`, such as horkos.yaml and then the fake engine's script."""
+    files: dict[PurePath | None, int] = {}
+    for problem in problems:
+        if problem.source is not None:
+            files.setdefault(problem.source.path, len(files))
+
+    def key(problem: ConfigProblem) -> tuple[int, int, int, int, str]:
+        source = problem.source
+        if source is None:
+            return (-1, 0, 0, 0, "")
+        kind = _KIND_ORDER[source.kind]
+        return (kind, files[source.path], source.line, source.column, source.name)
+
+    return key
 
 
 class ConfigLoadError(Exception):
     """The config couldn't be loaded. It holds every problem found, in file order.
 
-    Problems with no place come first, then the file's by line and column, then the
-    environment's and the flags'. Commands return ExitCode.CONFIG for it.
+    Problems with no place come first, then each file's by line and column, a file at a time,
+    then the environment's and the flags'. Commands return ExitCode.CONFIG for it.
     """
 
     def __init__(self, problems: Iterable[ConfigProblem]) -> None:
-        self.problems = tuple(sorted(problems, key=_file_order))
+        problems = list(problems)
+        self.problems = tuple(sorted(problems, key=_file_order(problems)))
         super().__init__(str(self))
 
     def __str__(self) -> str:

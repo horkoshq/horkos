@@ -180,7 +180,12 @@ def test_bare_horkos_json_lists_the_groups_and_commands() -> None:
     assert document["version"] == __version__
     assert document["tagline"] == "Every verdict is bound to the commit it was sworn on."
     assert document["context"] == []
-    assert [group["name"] for group in document["groups"]] == ["Get started", "Checks", "History"]
+    assert [group["name"] for group in document["groups"]] == [
+        "Get started",
+        "Checks",
+        "Try and test",
+        "History",
+    ]
     assert document["groups"][1]["commands"][0] == {
         "command": "horkos check lines",
         "description": "Find hand-written files over the line limit",

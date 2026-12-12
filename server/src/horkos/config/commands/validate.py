@@ -11,7 +11,6 @@ from horkos.config import ConfigLoadError, ConfigProblem, LoadedConfig, Source, 
 from horkos.config.commands.options import ConfigOption
 from horkos.output import Console, ExitCode, Item, JsonValue, ToneName, tone_item
 
-PROBLEMS_FIX = "correct each problem, then run horkos config validate again."
 DETAIL_INDENT = 6
 """Where an item's lines under it start, with room for an ASCII symbol such as [x]."""
 MIN_ROOM = 40
@@ -79,10 +78,17 @@ def _wrap(text: str, room: int, indent: str = "") -> list[str]:
     )
 
 
-def show_problems(out: Console, error: ConfigLoadError) -> NoReturn:
-    """Print every problem, compiler style, and a summary, then exit 3."""
+def show_problems(
+    out: Console,
+    error: ConfigLoadError,
+    *,
+    what: str = "The config",
+    check: str = "horkos config validate",
+) -> NoReturn:
+    """Print every problem, compiler style, and a summary, then exit 3. `what` names the file
+    when no problem has a place, and `check` is the command that checks it again."""
     problems = error.problems
-    files = [p.source.path for p in problems if p.source is not None and p.source.path]
+    files = list(dict.fromkeys(p.source.path for p in problems if p.source and p.source.path))
     file: PurePath | None = files[0] if files else None
     count = f"{len(problems)} problem{'' if len(problems) == 1 else 's'}"
     if out.json_mode:
@@ -95,7 +101,9 @@ def show_problems(out: Console, error: ConfigLoadError) -> NoReturn:
         )
     else:
         out.items([problem_item(problem, out.width()) for problem in problems])
-        out.error(f"{count} in {file}." if file else "The config couldn't be loaded.", PROBLEMS_FIX)
+        named = " and ".join(str(each) for each in files)  # horkos.yaml and its script, at most.
+        summary = f"{count} in {named}." if files else f"{what} couldn't be loaded."
+        out.error(summary, f"correct each problem, then run {check} again.")
     raise typer.Exit(ExitCode.CONFIG)
 
 

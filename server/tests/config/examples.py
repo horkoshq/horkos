@@ -24,6 +24,19 @@ def minimal() -> Data:
     }
 
 
+def fake_engine() -> Data:
+    """The smallest config on the fake engine, with every fake engine key set. Its script is
+    fake.yaml, beside horkos.yaml."""
+    data = minimal()
+    data["engine"] = {
+        "kind": "fake",
+        "script": "fake.yaml",
+        "time_scale": 0.5,
+        "effort_cap": "medium",
+    }
+    return data
+
+
 def full() -> Data:
     """A config that sets every field: the full example the reference page ends with."""
     return full_example()

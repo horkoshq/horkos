@@ -33,7 +33,14 @@ def test_the_keys_are_read_from_the_models() -> None:
                 "effort": None,
             }
         ),
-        "engine": {"kind": None, "auth": None, "runtime": None},
+        "engine": {
+            "kind": None,
+            "script": None,
+            "time_scale": None,
+            "effort_cap": None,
+            "auth": None,
+            "runtime": None,
+        },
         "models": {
             "default": {"preset": None, "model": None, "effort": None},
             "presets": MapOf({"model": None, "effort": None}),
@@ -79,6 +86,9 @@ def test_single_values_leave_lists_out() -> None:
         "server.host",
         "server.port",
         "engine.kind",
+        "engine.script",
+        "engine.time_scale",
+        "engine.effort_cap",
         "engine.auth",
         "engine.runtime",
         "models.default.preset",

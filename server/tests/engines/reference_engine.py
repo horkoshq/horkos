@@ -8,7 +8,7 @@ overriding one small method.
 
 import asyncio
 import contextlib
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator
 from decimal import Decimal
 from itertools import count
 
@@ -33,6 +33,7 @@ from horkos.engines import (
     TurnEnded,
     TurnFailed,
     TurnInput,
+    TurnStream,
     Usage,
     call_tool,
 )
@@ -44,25 +45,6 @@ SIGN_IN_EXPIRED = EngineError(
     kind="auth_expired", message="The sign-in has expired.", retryable=False
 )
 ALL_FEATURES = EngineInfo(kind="reference", has_efforts=True, can_resume=True, can_interrupt=True)
-
-
-class Stream:
-    """A turn's event stream that frees its session when closed, even before its first event,
-    which a bare async generator can't do: closing one that never started runs no code."""
-
-    def __init__(self, events: AsyncGenerator[EngineEvent], free: Callable[[], None]) -> None:
-        self._events = events
-        self._free = free
-
-    def __aiter__(self) -> "Stream":
-        return self
-
-    async def __anext__(self) -> EngineEvent:
-        return await anext(self._events)
-
-    async def aclose(self) -> None:
-        await self._events.aclose()
-        self._free()
 
 
 class ReferenceSession:
@@ -92,7 +74,7 @@ class ReferenceSession:
     def usage(self) -> Usage:
         return self._usage
 
-    def turn(self, input: TurnInput, tools: ToolHandler) -> Stream:
+    def turn(self, input: TurnInput, tools: ToolHandler) -> TurnStream:
         self.check_can_turn()
         stop_early = asyncio.Event()
         self._running = stop_early
@@ -104,8 +86,8 @@ class ReferenceSession:
         if self._running is not None:
             raise SessionBusy("A turn is running: wait for it to end, or interrupt it.")
 
-    def stream(self, events: AsyncGenerator[EngineEvent], stop_early: asyncio.Event) -> Stream:
-        return Stream(events, lambda: self.free(stop_early))
+    def stream(self, events: AsyncGenerator[EngineEvent], stop_early: asyncio.Event) -> TurnStream:
+        return TurnStream(events, lambda: self.free(stop_early))
 
     def free(self, stop_early: asyncio.Event) -> None:
         """End the turn that `stop_early` belongs to, if it's still the running one."""

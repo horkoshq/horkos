@@ -1,0 +1,8 @@
+# An agent that calls a tool and quotes its result.
+rules:
+  - when: {text_contains: look up}
+    then:
+      - say: "Let me check."
+      - call: lookup
+        arguments: {query: "{input}"}
+      - say: "The lookup says: {last_result}"

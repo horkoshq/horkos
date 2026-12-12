@@ -1,0 +1,9 @@
+# An agent that hits a rate limit on its first turn, then recovers on the next.
+rules:
+  - then:
+      - fail: rate_limited
+        message: "Too many requests: wait, then try again."
+        retry_after: 2
+    times: 1
+default:
+  - say: "Back to work on: {input}"

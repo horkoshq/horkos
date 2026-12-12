@@ -14,13 +14,16 @@ from horkos.config import CANT_EXPRESS, ConfigLoadError, build_schema, config_fa
 from tests.config.schema.cases import CASES, Case
 
 VALIDATOR: Any = Draft202012Validator(build_schema())
+SCRIPT = "default: [silent]\n"
+"""What a fake engine script holds, unless its case says otherwise."""
 
 
 def loads(case: Case, folder: Path) -> bool:
     """Whether load_config accepts the case, written to horkos.yaml in `folder`."""
-    for role in case.files:
-        (folder / role).parent.mkdir(parents=True, exist_ok=True)
-        (folder / role).write_text("You review.\n", encoding="utf-8")
+    for name in case.files:
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        default = SCRIPT if name.endswith((".yaml", ".yml")) else "You review.\n"
+        (folder / name).write_text(case.contents.get(name, default), encoding="utf-8")
     file = folder / "horkos.yaml"
     file.write_text(json.dumps(case.data), encoding="utf-8")
     try:

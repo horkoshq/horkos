@@ -6,59 +6,12 @@ and there they must disagree. Every key in config_facts() needs at least one cas
 with every new field.
 """
 
-from dataclasses import dataclass, field
 from typing import Any
 
-from tests.config.examples import Data, full, minimal
+from tests.config.examples import Data, fake_engine, full, minimal
+from tests.config.schema.case_kit import REMOVE, ROLE, Case, agent, agents, bad, ok, setting
 
-ROLE = "roles/reviewer.md"
-REMOVE = object()
-"""Set as a value, removes the key."""
-
-
-@dataclass(frozen=True)
-class Case:
-    name: str
-    data: Data
-    valid: bool
-    keys: tuple[str, ...]
-    """The keys it exercises, as config_facts() names them, such as agents[].role."""
-    cant_express: str = ""
-    """The CANT_EXPRESS rule it shows, when the loader and the schema disagree on it."""
-    files: tuple[str, ...] = field(default=(ROLE,))
-    """The role files to create beside horkos.yaml."""
-
-
-def setting(path: str, value: Any, data: Data | None = None) -> Data:
-    """`data`, or the minimal config, with `path`, such as agents[0].id, set to `value`, or
-    removed when `value` is REMOVE."""
-    data = minimal() if data is None else data
-    *outer, last = path.replace("[0]", ".0").split(".")
-    node: Any = data
-    for step in outer:
-        node = node[int(step)] if step.isdigit() else node.setdefault(step, {})
-    if value is REMOVE:
-        del node[last]
-    else:
-        node[last] = value
-    return data
-
-
-def ok(name: str, keys: str, data: Data, **extra: Any) -> Case:
-    return Case(name, data, True, tuple(keys.split()), **extra)
-
-
-def bad(name: str, keys: str, data: Data, **extra: Any) -> Case:
-    return Case(name, data, False, tuple(keys.split()), **extra)
-
-
-def agents(*items: dict[str, Any]) -> Data:
-    return setting("agents", list(items))
-
-
-def agent(agent_id: str, **extra: Any) -> dict[str, Any]:
-    return {"id": agent_id, "role": ROLE, **extra}
-
+__all__ = ["CASES", "Case"]
 
 TEXT_64 = "A" * 64
 ID_32 = "a" * 32
@@ -73,6 +26,16 @@ def models(data: Data | None = None, **parts: Any) -> Data:
     for name, value in parts.items():
         data = setting(f"models.{name}", value, data)
     return data
+
+
+def fake(**settings: Any) -> Data:
+    """The minimal config on the fake engine, with `settings`."""
+    return setting("engine", {"kind": "fake", **settings})
+
+
+def script(name: object) -> Data:
+    """The minimal config on the fake engine, with the script `name`."""
+    return fake(script=name)
 
 
 def default(**choice: Any) -> Data:
@@ -248,6 +211,52 @@ CASES: list[Case] = [
     bad("engine kind null", "engine.kind", setting("engine", {"kind": None})),
     bad("engine is text", "engine", setting("engine", "claude-code")),
     bad("unknown engine key", "engine", setting("engine.model", "x")),
+    ok(
+        "every fake engine key",
+        "engine.kind engine.script engine.time_scale engine.effort_cap",
+        fake_engine(),
+        files=(ROLE, "fake.yaml"),
+    ),
+    ok("fake script", "engine.script", script("fake.yaml"), files=(ROLE, "fake.yaml")),
+    ok(
+        "fake script in a folder", "engine.script", script("demo/a.yml"), files=(ROLE, "demo/a.yml")
+    ),
+    bad("fake script not YAML", "engine.script", script("fake.json")),
+    bad("fake script up a folder", "engine.script", script("../fake.yaml")),
+    bad("fake script from the root", "engine.script", script("/srv/fake.yaml")),
+    bad("fake script is a number", "engine.script", script(3)),
+    bad(
+        "script on claude-code",
+        "engine.script",
+        setting("engine", {"kind": "claude-code", "script": "fake.yaml"}),
+    ),
+    bad(
+        "fake script missing",
+        "engine.script",
+        script("fake.yaml"),
+        cant_express="fake-script-valid",
+    ),
+    bad(
+        "fake script invalid",
+        "engine.script",
+        script("fake.yaml"),
+        cant_express="fake-script-valid",
+        files=(ROLE, "fake.yaml"),
+        contents={"fake.yaml": "rules: [shout]\n"},
+    ),
+    ok("time scale 0", "engine.time_scale", fake(time_scale=0)),
+    ok("time scale 2.5", "engine.time_scale", fake(time_scale=2.5)),
+    bad("time scale below 0", "engine.time_scale", fake(time_scale=-0.5)),
+    bad("time scale as text", "engine.time_scale", fake(time_scale="1")),
+    bad("time scale true", "engine.time_scale", fake(time_scale=True)),
+    ok("effort cap low", "engine.effort_cap", fake(effort_cap="low")),
+    ok("effort cap high", "engine.effort_cap", fake(effort_cap="high")),
+    bad("effort cap max", "engine.effort_cap", fake(effort_cap="max")),
+    bad(
+        "effort cap on managed-agents",
+        "engine.effort_cap",
+        setting("engine", {"kind": "managed-agents", "effort_cap": "low"}),
+    ),
     ok("auth with no kind", "engine.auth", setting("engine.auth", "api-key")),
     ok("auth subscription", "engine.auth", setting("engine.auth", "subscription")),
     bad("auth on fake", "engine.auth", setting("engine", {"kind": "fake", "auth": "api-key"})),

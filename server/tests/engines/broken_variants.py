@@ -25,16 +25,12 @@ from horkos.engines import (
     ToolResult,
     TurnEnded,
     TurnFailed,
+    TurnStream,
     Usage,
     call_tool,
 )
 from horkos.engines.contract.handler import HandlerError
-from tests.engines.reference_engine import (
-    ALL_FEATURES,
-    ReferenceEngine,
-    ReferenceSession,
-    Stream,
-)
+from tests.engines.reference_engine import ALL_FEATURES, ReferenceEngine, ReferenceSession
 
 type Script = AsyncGenerator[EngineEvent]
 
@@ -286,8 +282,8 @@ class AcloseLeaksTask(ReferenceSession):
 
 
 class UnstartedCloseKeepsBusy(ReferenceSession):
-    def stream(self, events: AsyncGenerator[EngineEvent], stop_early: asyncio.Event) -> Stream:
-        return cast(Stream, events)
+    def stream(self, events: AsyncGenerator[EngineEvent], stop_early: asyncio.Event) -> TurnStream:
+        return cast(TurnStream, events)
 
 
 class SwallowsCancel(ReferenceSession):

@@ -131,3 +131,61 @@ EffortLevel = Annotated[
 ]
 """An effort level, such as high: one lowercase word. Which levels are valid, if any, depends on
 the engine and the model."""
+
+DRIVE_LETTER = re.compile(r"[A-Za-z]:")
+
+
+def _check_relative_file(value: str) -> str:
+    if "\\" in value:
+        raise PydanticCustomError(
+            "path_backslash",
+            "{path} uses backslashes. Use forward slashes, such as roles/reviewer.md, "
+            "so the config works on every system.",
+            {"path": value},
+        )
+    if value.startswith(("/", "~")) or DRIVE_LETTER.match(value):
+        raise PydanticCustomError(
+            "path_not_relative",
+            "{path} isn't relative. Write it from the folder that holds horkos.yaml, "
+            "such as roles/reviewer.md.",
+            {"path": value},
+        )
+    if ".." in value.split("/"):
+        raise PydanticCustomError(
+            "path_parent",
+            "{path} goes up a folder. Keep the file inside the folder that holds horkos.yaml, "
+            "with no .. in its path.",
+            {"path": value},
+        )
+    return value
+
+
+RelativeFile = Annotated[
+    str,
+    StringConstraints(min_length=1),
+    AfterValidator(_check_relative_file),
+    Field(
+        json_schema_extra={
+            # One pattern for each check above, in the same order, so each fails on its own.
+            "allOf": [
+                {
+                    "pattern": r"^[^\\]*$",
+                    "patternErrorMessage": "Use forward slashes, not backslashes.",
+                },
+                {
+                    "pattern": r"^(?![/~]|[A-Za-z]:)",
+                    "patternErrorMessage": "Write it from the folder that holds horkos.yaml: "
+                    "no leading /, ~ or drive letter.",
+                },
+                {
+                    "pattern": r"^(?!(?:[\s\S]*/)?\.\.(?:/|$))",
+                    "patternErrorMessage": "Keep it inside the folder that holds horkos.yaml: "
+                    "no .. in the path.",
+                },
+            ]
+        }
+    ),
+]
+"""A file inside the folder that holds horkos.yaml, such as roles/reviewer.md. It uses forward
+slashes and no .., and starts with no /, ~ or drive letter, so it means the same on every
+system."""

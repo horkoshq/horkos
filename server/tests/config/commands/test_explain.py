@@ -147,4 +147,4 @@ def test_json_for_every_key_and_for_a_section(tmp_path: Path) -> None:
     section = json.loads(explain("--json", "server")[1])
     assert [each["key"] for each in section["keys"]] == ["server.host", "server.port"]
     defaults = json.loads(explain("--json", "--defaults")[1])
-    assert len(defaults["keys"]) == 27
+    assert len(defaults["keys"]) == 30

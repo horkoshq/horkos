@@ -84,9 +84,10 @@ class Built:
 
 
 class _Builder:
-    def __init__(self, text: str, file: PurePath) -> None:
+    def __init__(self, text: str, file: PurePath, subject: str) -> None:
         self.text = text
         self.file = file
+        self.subject = subject
         self.open: list[_Open] = []
         self.entries: list[tuple[KeyPath, Origin]] = []
         self.anchors: dict[str, _Anchor] = {}
@@ -107,7 +108,7 @@ class _Builder:
             self.documents += 1
             if self.documents > 1:
                 fix = "Keep the first: remove this --- line and everything after it."
-                message = "horkos.yaml holds more than one YAML document."
+                message = f"{self.subject} holds more than one YAML document."
                 raise _StopError(self.problem(event, "yaml_documents", message, fix))
         if getattr(event, "tag", None) is not None:
             self.built.problems.append(self.tag_problem(event))
@@ -124,7 +125,9 @@ class _Builder:
         words = self.text[event.start_mark.index :].split(maxsplit=2)[:2]
         written = [word.rstrip(",]}") for word in words if word.startswith("!")]
         tag = written[0] if written else str(event.tag)
-        message = f"{tag} is a YAML tag, and horkos.yaml can't use tags: it holds plain data only."
+        message = (
+            f"{tag} is a YAML tag, and {self.subject} can't use tags: it holds plain data only."
+        )
         fix = f"Remove {tag}. To keep a value as text, put it in quotes."
         return self.problem(event, "yaml_tag", message, fix)
 
@@ -190,7 +193,7 @@ class _Builder:
         name: str = event.value
         source = self.source(event)
         if event.style is None and name == "<<":
-            message = "<< merge keys are YAML 1.1, and horkos.yaml is read as YAML 1.2."
+            message = f"<< merge keys are YAML 1.1, and {self.subject} is read as YAML 1.2."
             fix = "Write the keys out, or use an alias for the whole value, such as server: *base."
             self.built.problems.append(self.problem(event, "yaml_merge_key", message, fix))
         elif name in parent.key_lines:
@@ -207,7 +210,7 @@ class _Builder:
     def start(self, event: Any) -> None:
         path, key_source = self.value_slot(event)
         if len(self.open) >= MAX_DEPTH:
-            fix = "Flatten it: horkos.yaml needs only a few levels."
+            fix = f"Flatten it: {self.subject} needs only a few levels."
             raise _StopError(self.problem(event, "yaml_too_deep", _TOO_DEEP, fix, path))
         self.add_count(1, event)
         value: dict[str, Plain] | list[Plain] = {} if isinstance(event, MappingStartEvent) else []
@@ -246,10 +249,11 @@ class _Builder:
         return self.problem(event, "yaml_unknown_alias", message, fix, path)
 
 
-def build(events: Iterable[Any], text: str, file: PurePath) -> Built:
+def build(events: Iterable[Any], text: str, file: PurePath, subject: str = "horkos.yaml") -> Built:
     """Build plain data from the events of one YAML stream. `text` is the stream's text and
-    `file` the path to show in problems. Parser errors pass through: read_yaml words them."""
-    builder = _Builder(text, file)
+    `file` the path to show in problems, which call the file `subject`. Parser errors pass
+    through: read_yaml words them."""
+    builder = _Builder(text, file, subject)
     try:
         for event in events:
             builder.feed(event)

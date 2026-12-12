@@ -15,6 +15,7 @@ from horkos.output import (
     CHECKS,
     GET_STARTED,
     HISTORY,
+    TRY_AND_TEST,
     ColorMode,
     Console,
     Settings,
@@ -114,6 +115,7 @@ def test_the_checks_are_registered_in_the_checks_group() -> None:
         ("horkos config unset", GET_STARTED),
         ("horkos config schema", GET_STARTED),
         ("horkos config migrate", GET_STARTED),
+        ("horkos fake run <script>", TRY_AND_TEST),
         ("horkos ledger list", HISTORY),
         ("horkos ledger show <seq>", HISTORY),
         ("horkos ledger stats", HISTORY),
@@ -150,7 +152,7 @@ def test_groups_follow_the_design_order_then_registration_order() -> None:
         out.summary("init")
 
     groups = [name for name, _ in home_groups()]
-    assert groups == ["Get started", "Every day", "Checks", "History", "Room"]
+    assert groups == ["Get started", "Every day", "Checks", "Try and test", "History", "Room"]
     usages = [entry.usage for _, entries in home_groups() for entry in entries]
     assert usages.index("horkos init") < usages.index("horkos go <turn>")
     assert usages.index("horkos go <turn>") < usages.index("horkos check lines")

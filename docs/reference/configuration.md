@@ -313,6 +313,52 @@ engine:
   runtime: host
 ```
 
+### `engine.script`
+
+The script the agents follow, a YAML file in the folder that holds horkos.yaml, such as fake.yaml. Left out, every turn answers "(fake) <agent> received: <message>". Its rules are in the fake engine reference.
+
+- **Type:** text or null, not empty
+- **Rules:** End the name in .yaml or .yml.
+- **Default:** `null`
+- **Only when:** `kind` is `fake`
+- **Environment:** `HORKOS_ENGINE__SCRIPT`
+
+```yaml
+engine:
+  kind: fake
+  script: fake.yaml
+```
+
+### `engine.time_scale`
+
+How fast scripted agents work: it multiplies every wait and the pace of streamed text. 1 is natural, for demos; 0 is instant, for tests; 2 is twice as slow.
+
+- **Type:** number
+- **Default:** `1.0`
+- **Only when:** `kind` is `fake`
+- **Environment:** `HORKOS_ENGINE__TIME_SCALE`
+
+```yaml
+engine:
+  kind: fake
+  time_scale: 1.0
+```
+
+### `engine.effort_cap`
+
+The highest effort level a session runs at. A higher level is lowered to it, with a notice, as a capped plan would: how a demo shows a capped level. Left out, nothing is capped.
+
+- **Type:** text or null
+- **Default:** `null`
+- **Only when:** `kind` is `fake`
+- **Environment:** `HORKOS_ENGINE__EFFORT_CAP`
+
+```yaml
+engine:
+  kind: fake
+  effort_cap: medium
+```
+
 ## models
 
 The model and effort level each agent runs at: a default, presets, and a choice for a role. An agent can override them too.

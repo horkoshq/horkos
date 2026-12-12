@@ -11,7 +11,7 @@ from horkos.config import (
     ProjectSection,
     ServerSection,
 )
-from tests.config.examples import Data, errors, full, minimal
+from tests.config.examples import Data, errors, fake_engine, full, minimal
 
 
 def with_agents(*agents: dict[str, object]) -> Data:
@@ -39,6 +39,11 @@ def test_the_minimal_config_fills_in_every_default() -> None:
 
 def test_the_full_config_keeps_every_value() -> None:
     assert HorkosConfig.model_validate(full()).model_dump(mode="json") == full()
+
+
+def test_the_fake_engine_config_keeps_every_value() -> None:
+    dumped = HorkosConfig.model_validate(fake_engine()).model_dump(mode="json")
+    assert dumped["engine"] == fake_engine()["engine"]
 
 
 def test_the_engine_section_takes_any_kind() -> None:

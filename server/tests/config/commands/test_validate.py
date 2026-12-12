@@ -119,3 +119,12 @@ def test_a_long_fix_wraps_under_its_own_text(tmp_path: Path) -> None:
     fix = next(index for index, line in enumerate(lines) if line.startswith("    fix: "))
     assert lines[fix + 1].startswith("         ")
     assert all(len(line) <= 60 for line in lines if " " in line.strip())
+
+
+def test_problems_in_horkos_yaml_and_its_script_name_both(tmp_path: Path) -> None:
+    text = MINIMAL.replace("handle: dana", "handle: Dana")
+    write(tmp_path, text + "engine:\n  kind: fake\n  script: fake.yaml\n")
+    (tmp_path / "fake.yaml").write_text("default:\n  - shout: hi\n", encoding="utf-8")
+    result = runner.invoke(app, ["config", "validate"])
+    assert result.exit_code == 3
+    assert result.stderr.splitlines()[0] == "error: 2 problems in horkos.yaml and fake.yaml."

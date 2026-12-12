@@ -6,18 +6,60 @@ fails with a message that names the kind it belongs to.
 
 from typing import Annotated, Literal, cast, get_args
 
-from pydantic import BeforeValidator, Field
+from pydantic import AfterValidator, BeforeValidator, Field, Strict
 from pydantic.config import JsonDict
 from pydantic_core import PydanticCustomError
 
 from horkos.config.base import ConfigModel
+from horkos.config.types import RelativeFile
+
+
+def _check_script_name(value: str) -> str:
+    if not value.endswith((".yaml", ".yml")):
+        raise PydanticCustomError(
+            "script_not_yaml",
+            "{path} isn't a YAML file. A fake engine script's name ends in .yaml or .yml.",
+            {"path": value},
+        )
+    return value
+
+
+ScriptFile = Annotated[
+    RelativeFile,
+    AfterValidator(_check_script_name),
+    Field(
+        json_schema_extra={
+            "pattern": r"\.ya?ml$",
+            "patternErrorMessage": "End the name in .yaml or .yml.",
+        }
+    ),
+]
+"""A RelativeFile that ends in .yaml or .yml: a fake engine script beside horkos.yaml."""
+
+TimeScale = Annotated[float, Strict(), Field(ge=0, allow_inf_nan=False)]
+"""A number of 0 or more. Strict, so a quoted number or true is an error, not a speed."""
 
 
 class FakeEngine(ConfigModel):
-    """A scripted engine for tests and demos. It runs no model."""
+    """A scripted engine for tests, demos and trying Horkos with no account. It runs no model:
+    each turn follows the script, or answers that it received the message."""
 
     kind: Literal["fake"] = "fake"
     """Picks this engine."""
+
+    script: ScriptFile | None = Field(default=None, examples=["fake.yaml"])
+    """The script the agents follow, a YAML file in the folder that holds horkos.yaml, such as
+    fake.yaml. Left out, every turn answers "(fake) <agent> received: <message>". Its rules are
+    in the fake engine reference."""
+
+    time_scale: TimeScale = Field(default=1.0, examples=[1.0, 0])
+    """How fast scripted agents work: it multiplies every wait and the pace of streamed text.
+    1 is natural, for demos; 0 is instant, for tests; 2 is twice as slow."""
+
+    effort_cap: Literal["low", "medium", "high"] | None = Field(default=None, examples=["medium"])
+    """The highest effort level a session runs at. A higher level is lowered to it, with a
+    notice, as a capped plan would: how a demo shows a capped level. Left out, nothing is
+    capped."""
 
 
 class ClaudeCodeEngine(ConfigModel):

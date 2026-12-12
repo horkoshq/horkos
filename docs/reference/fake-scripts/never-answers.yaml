@@ -1,0 +1,3 @@
+# An agent that never answers: every turn ends with no message.
+default:
+  - silent

@@ -331,13 +331,75 @@
     },
     "FakeEngine": {
       "additionalProperties": false,
-      "description": "A scripted engine for tests and demos. It runs no model.",
+      "description": "A scripted engine for tests, demos and trying Horkos with no account. It runs no model: each turn follows the script, or answers that it received the message.",
       "properties": {
         "kind": {
           "const": "fake",
           "default": "fake",
           "description": "Picks this engine.",
           "type": "string"
+        },
+        "script": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "pattern": "^[^\\\\]*$",
+                  "patternErrorMessage": "Use forward slashes, not backslashes."
+                },
+                {
+                  "pattern": "^(?![/~]|[A-Za-z]:)",
+                  "patternErrorMessage": "Write it from the folder that holds horkos.yaml: no leading /, ~ or drive letter."
+                },
+                {
+                  "pattern": "^(?!(?:[\\s\\S]*/)?\\.\\.(?:/|$))",
+                  "patternErrorMessage": "Keep it inside the folder that holds horkos.yaml: no .. in the path."
+                }
+              ],
+              "minLength": 1,
+              "pattern": "\\.ya?ml$",
+              "patternErrorMessage": "End the name in .yaml or .yml.",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The script the agents follow, a YAML file in the folder that holds horkos.yaml, such as fake.yaml. Left out, every turn answers \"(fake) <agent> received: <message>\". Its rules are in the fake engine reference.",
+          "examples": [
+            "fake.yaml"
+          ]
+        },
+        "time_scale": {
+          "default": 1.0,
+          "description": "How fast scripted agents work: it multiplies every wait and the pace of streamed text. 1 is natural, for demos; 0 is instant, for tests; 2 is twice as slow.",
+          "examples": [
+            1.0,
+            0
+          ],
+          "minimum": 0,
+          "type": "number"
+        },
+        "effort_cap": {
+          "anyOf": [
+            {
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The highest effort level a session runs at. A higher level is lowered to it, with a notice, as a capped plan would: how a demo shows a capped level. Left out, nothing is capped.",
+          "examples": [
+            "medium"
+          ]
         }
       },
       "title": "FakeEngine",
