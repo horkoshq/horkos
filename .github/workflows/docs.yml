@@ -1,7 +1,7 @@
 name: Docs
 
-# Builds the docs site with Zensical in strict mode and checks every internal link and anchor,
-# offline, on every pull request and push to main. On a push to main, it then publishes the site
+# Checks the ADRs in docs/adr/, then builds the docs site with Zensical in strict mode and checks
+# every internal link and anchor, offline, on every pull request and push to main. On a push to main, it then publishes the site
 # to GitHub Pages. Once a week, and on demand, it checks the external links too: that job fails on
 # a broken link without blocking any pull request. See "Documentation" in CONTRIBUTING.md.
 #
@@ -61,6 +61,11 @@ jobs:
 
       - name: Set up just
         uses: ./.github/actions/setup-just
+
+      # Each ADR is numbered, well formed, in the index table and in the nav, and a superseded one
+      # names its successor, which links back. Standard-library Python: see scripts/adr_check.py.
+      - name: Check the ADRs
+        run: scripts/ci/without-workflow-commands.sh just check-adrs
 
       # Strict: any warning fails the build, including a link or anchor in a page that leads
       # nowhere. Then every link, image and anchor in the built HTML is checked, offline.

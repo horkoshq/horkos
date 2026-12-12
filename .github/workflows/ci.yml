@@ -246,13 +246,15 @@ jobs:
       - name: Set up just
         uses: ./.github/actions/setup-just
 
-      # The environments pre-commit builds for the remote hooks, such as gitleaks.
+      # The environments pre-commit builds for the remote hooks, such as gitleaks. The key names the
+      # architecture, as the Tooling job's does: without it, the restore prefix pre-commit-Windows-
+      # also matched Tooling's Windows ARM64 caches, and x64 then ran an arm64 gitleaks.exe.
       - name: Cache the pre-commit hook environments
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/pre-commit
-          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml', 'justfile') }}
-          restore-keys: pre-commit-${{ runner.os }}-
+          key: pre-commit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.pre-commit-config.yaml', 'justfile') }}
+          restore-keys: pre-commit-${{ runner.os }}-${{ runner.arch }}-
 
       # The Biome hook runs the Biome in web/node_modules.
       - name: Install the web dependencies

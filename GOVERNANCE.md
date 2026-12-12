@@ -16,7 +16,7 @@ Horkos has a single maintainer, Thomas Bernier ([@thomasbernier97](https://githu
 
 Most decisions are made in public, in issues and [GitHub Discussions](https://github.com/horkoshq/horkos/discussions). Anyone can take part. The maintainer looks for agreement. When there is none, the maintainer decides and explains why.
 
-Architectural decisions are recorded as an ADR (architecture decision record) in `docs/adr/`. This covers changes to the Review by Hash protocol, public APIs, configuration and storage formats, the security model, and new major dependencies. An ADR states the context, the decision and its consequences. It is proposed in a pull request and accepted when that pull request is merged. To change an accepted decision, write a new ADR that supersedes it.
+Architectural decisions are recorded as an ADR (architecture decision record) in [`docs/adr/`](docs/adr/index.md). This covers changes to the Review by Hash protocol, public APIs, configuration and storage formats, the security model, and new major dependencies. An ADR states the context, the options considered, the decision and its consequences, as [the template](docs/adr/template.md) lays out. It is proposed in a pull request titled `docs(adr): ...`, discussed on that pull request, and accepted when it is merged. To change an accepted decision, write a new ADR that supersedes it: the old one is kept and marked as superseded. The [ADR index](docs/adr/index.md) lists every ADR and gives the steps.
 
 Security reports are handled in private, as described in [SECURITY.md](SECURITY.md). Conduct reports are handled as described in the [Code of Conduct](CODE_OF_CONDUCT.md).
 

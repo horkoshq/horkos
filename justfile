@@ -60,8 +60,8 @@ typecheck: server-typecheck web-typecheck
 [parallel]
 test: server-test web-test desktop-test scripts-test
 
-# Check the 500-line rule and the design file hashes, build the docs site, then run lint, typecheck and test for the server, web, desktop and scripts
-check: check-lines check-hashes docs-build lint typecheck test
+# Check the 500-line rule, the design file hashes and the ADRs, build the docs site, then run lint, typecheck and test for the server, web, desktop and scripts
+check: check-lines check-hashes check-adrs docs-build lint typecheck test
 
 # Build the server packages, the web bundle and the desktop app
 [parallel]
@@ -89,6 +89,10 @@ check-lines:
 # Fail if any file in design/ differs from design/SHA256SUMS, is missing, or is not listed
 check-hashes:
     {{ uv_run }} horkos check hashes design/SHA256SUMS --complete design
+
+# Fail if an ADR in docs/adr/ is misnamed, misnumbered or malformed, or missing from the index or nav
+check-adrs:
+    uv run --no-project python scripts/adr_check.py
 
 # The private term scan reads a list kept outside the repository, so `check` and CI leave it out.
 # With no list set, both recipes skip and pass. See "Private term scan" in CONTRIBUTING.md.

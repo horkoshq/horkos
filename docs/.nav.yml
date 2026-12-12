@@ -1,0 +1,39 @@
+# The docs site's navigation, read by Zensical's built-in awesome-nav support. It replaces a `nav`
+# in mkdocs.yml, so the nav lives here and in one `.nav.yml` per folder that lists its own pages.
+# A folder entry, such as `adr` below, takes its pages from that folder's `.nav.yml`.
+# See "Where pages live" in CONTRIBUTING.md.
+nav:
+  - Home: index.md
+  - Get started:
+      - Install the CLI: get-started/install.md
+      - Platforms: get-started/platforms.md
+  - Concepts:
+      - How Horkos works: concepts/how-horkos-works.md
+  - Design:
+      - design/index.md
+      - Foundations:
+          - Overview: design/overview.md
+          - State vocabulary: design/state-vocabulary.md
+          - Accessibility and contrast: design/accessibility.md
+          - Layout and motion: design/layout-and-motion.md
+          - Voice and content: design/voice-and-content.md
+      - Surfaces:
+          - Terminal and CLI: design/terminal-and-cli.md
+          - Desktop and notifications: design/desktop.md
+          - Docs site: design/docs-site.md
+          - GitHub presence: design/github.md
+          - Charts: design/charts.md
+      - Engineering:
+          - How to use this system: design/engineering.md
+          - Decision log: design/decisions.md
+  - Community:
+      - Take part:
+          - Contributing: community/contributing.md
+          - Code of Conduct: community/code-of-conduct.md
+          - Governance: community/governance.md
+          - Architecture decisions: adr
+          - Roadmap: community/roadmap.md
+      - Help and policies:
+          - Support: community/support.md
+          - Security: community/security.md
+          - Privacy: community/privacy.md

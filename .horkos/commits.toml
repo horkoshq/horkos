@@ -12,8 +12,9 @@
 # config error: the check exits 3 and names the key.
 
 # The scopes a header may name in parentheses, such as `fix(web): ...`. Each is a part of the
-# project. Dependabot writes `build(deps)` and `ci(deps)`, so `deps` is here.
-scopes = ["server", "web", "desktop", "docs", "design", "cli", "ci", "deps", "release"]
+# project. Dependabot writes `build(deps)` and `ci(deps)`, so `deps` is here. `adr` is for an
+# architecture decision record in docs/adr/, proposed as `docs(adr): ...`.
+scopes = ["server", "web", "desktop", "docs", "adr", "design", "cli", "ci", "deps", "release"]
 
 # Whether every header must name a scope. When false, `feat: ...` and `feat(web): ...` both pass.
 require-scope = false
