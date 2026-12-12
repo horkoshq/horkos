@@ -1,0 +1,32 @@
+{#-
+  The edit and view buttons. A page that publishes a repository file, such as CONTRIBUTING.md,
+  names it in its `source` front matter, and the buttons lead to that file instead of the page.
+  Otherwise as in the theme.
+-#}
+{% if page.meta and page.meta.source %}
+  {% set edit_url = config.extra.source_edit_url ~ page.meta.source %}
+{% else %}
+  {% set edit_url = page.edit_url %}
+{% endif %}
+{% if edit_url %}
+  {% if "content.action.edit" in features %}
+    <a href="{{ edit_url }}" title="{{ lang.t('action.edit') }}"
+       class="md-content__button md-icon" rel="edit">
+      {% set icon = config.theme.icon.edit or "material/file-edit-outline" %}
+      <span aria-hidden="true">
+        {% include ".icons/" ~ icon ~ ".svg" %}
+      </span>
+      <span class="md-visually-hidden">{{ lang.t('action.edit') }}</span>
+    </a>
+  {% endif %}
+  {% if "content.action.view" in features %}
+    <a href="{{ edit_url | replace('/edit/', '/raw/') }}" title="{{ lang.t('action.view') }}"
+       class="md-content__button md-icon">
+      {% set icon = config.theme.icon.view or "material/file-eye-outline" %}
+      <span aria-hidden="true">
+        {% include ".icons/" ~ icon ~ ".svg" %}
+      </span>
+      <span class="md-visually-hidden">{{ lang.t('action.view') }}</span>
+    </a>
+  {% endif %}
+{% endif %}

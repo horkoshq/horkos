@@ -71,6 +71,10 @@
             "integration_id": 15368
           },
           {
+            "context": "Docs",
+            "integration_id": 15368
+          },
+          {
             "context": "Generated files",
             "integration_id": 15368
           },

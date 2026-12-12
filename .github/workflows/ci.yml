@@ -113,6 +113,13 @@ jobs:
       - name: Test the scripts
         run: scripts/ci/without-workflow-commands.sh just scripts-test
 
+      # The Docs workflow builds the site on Linux and publishes it. This proves the same recipe
+      # works on macOS and Windows too.
+      - name: Build the docs site
+        env:
+          NO_COLOR: "1"
+        run: scripts/ci/without-workflow-commands.sh just docs-build
+
       - name: Write the coverage report
         if: matrix.coverage
         run: |

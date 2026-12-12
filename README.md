@@ -7,6 +7,7 @@
 [![PyPI](https://img.shields.io/pypi/v/horkos-cli?color=016f85&style=flat)](https://pypi.org/project/horkos-cli/)
 [![Licence](https://img.shields.io/badge/licence-Apache--2.0-53595c?style=flat)](LICENSE)
 [![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/horkoshq/horkos?style=flat)](https://scorecard.dev/viewer/?uri=github.com/horkoshq/horkos)
+[![Docs](https://img.shields.io/badge/docs-horkoshq.github.io-53595c?style=flat)](https://horkoshq.github.io/horkos/)
 
 Horkos is the Greek god of oaths: every verdict is bound to the commit it was sworn on.
 
@@ -15,6 +16,8 @@ A control room for AI coding agents: they plan and review, you give the GO, and 
 No telemetry. Horkos runs on your machine and only talks to the services you configure.
 
 **Status:** early development. Horkos is not usable yet. It is being built in public.
+
+**Documentation:** [horkoshq.github.io/horkos](https://horkoshq.github.io/horkos/), with how to [install the CLI](https://horkoshq.github.io/horkos/get-started/install/) and [how Horkos works](https://horkoshq.github.io/horkos/concepts/how-horkos-works/).
 
 ## What it will do
 
@@ -28,7 +31,7 @@ No telemetry. Horkos runs on your machine and only talks to the services you con
 
 ## Contributing
 
-Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Linux, macOS and Windows are all supported: see [docs/platforms.md](docs/platforms.md).
+Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Linux, macOS and Windows are all supported: see [docs/get-started/platforms.md](docs/get-started/platforms.md).
 
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Security policy](SECURITY.md)

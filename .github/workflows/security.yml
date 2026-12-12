@@ -121,8 +121,10 @@ jobs:
       - name: Install the web dependencies
         run: scripts/ci/without-workflow-commands.sh just web-setup
 
+      # --all-groups installs every dependency group, the docs site's Zensical included, so the
+      # check reads them all.
       - name: Check every dependency's licence
-        run: uv --directory server run --locked horkos check licenses --format github
+        run: uv --directory server run --locked --all-groups horkos check licenses --format github
 
   audit:
     name: Audit

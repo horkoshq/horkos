@@ -41,6 +41,10 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.17.7",
 ]
+# The docs site's generator, run by `just docs` and `just docs-build`. Its only pin is uv.lock.
+docs = [
+    "zensical>=0.1.6",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14"]

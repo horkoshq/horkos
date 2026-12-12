@@ -18,11 +18,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from repo_settings_model import (
     ABSENT,
+    PAGES_FILE,
     REPOSITORY_FILE,
     SettingsError,
     diff,
     diff_all,
     dump,
+    export_pages,
     export_repository,
     export_ruleset,
     format_diffs,
@@ -220,6 +222,65 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(len(self.plan_steps()), 2)
         self.live = copy.deepcopy(self.files)
         self.assertEqual(self.plan_steps(), [])
+
+
+class PagesTest(unittest.TestCase):
+    """GitHub Pages, from a GET /pages response recorded on a site built by a workflow."""
+
+    def setUp(self) -> None:
+        self.live = live_documents()
+        self.files = copy.deepcopy(self.live)
+        self.files[PAGES_FILE] = {"build_type": "workflow", "cname": None, "https_enforced": True}
+
+    def plan_steps(self) -> list[tuple[str, str, Any]]:
+        steps = plan(diff_all(self.live, self.files), self.files, {"main": 29294254})
+        return [(step.method, step.path, step.body) for step in steps]
+
+    def test_export_keeps_only_the_settings(self) -> None:
+        self.assertEqual(export_pages(fixture("pages.json")), self.files[PAGES_FILE])
+
+    def test_pages_off_is_the_whole_file_and_is_created(self) -> None:
+        diffs = diff_all(self.live, self.files)
+        found = [(item.file, item.path, item.live) for item in diffs]
+        self.assertEqual(found, [(PAGES_FILE, (), ABSENT)])
+        self.assertIn("pages.json: (whole file)", format_diffs(diffs))
+        self.assertEqual(self.plan_steps(), [("POST", "pages", {"build_type": "workflow"})])
+
+    def test_create_then_sets_what_a_new_site_lacks(self) -> None:
+        self.files[PAGES_FILE]["cname"] = "docs.example.org"
+        self.assertEqual(
+            self.plan_steps(),
+            [
+                ("POST", "pages", {"build_type": "workflow"}),
+                ("PUT", "pages", {"cname": "docs.example.org"}),
+            ],
+        )
+
+    def test_changed_setting_is_updated(self) -> None:
+        self.live[PAGES_FILE] = export_pages(fixture("pages.json"))
+        self.live[PAGES_FILE]["build_type"] = "legacy"
+        self.assertEqual(self.plan_steps(), [("PUT", "pages", {"build_type": "workflow"})])
+        self.live[PAGES_FILE]["build_type"] = "workflow"
+        self.assertEqual(self.plan_steps(), [])
+
+    def test_pages_file_is_not_a_ruleset(self) -> None:
+        self.files["ruleset-main.json"]["rules"].append(STATUS_CHECKS)
+        self.files[PAGES_FILE]["rules"] = [STATUS_CHECKS]
+        contexts = [("CI passed", 15368), ("DCO sign-off", 15368)]
+        self.assertEqual(required_contexts(self.files), contexts)
+
+    def test_unknown_or_wrong_settings_are_refused(self) -> None:
+        for change, message in (
+            ({"source": {"branch": "main"}}, "must have exactly"),
+            ({"build_type": "jekyll"}, "build_type must be one of"),
+        ):
+            documents = copy.deepcopy(self.files)
+            documents[PAGES_FILE].update(change)
+            with tempfile.TemporaryDirectory() as temp:
+                for name, document in documents.items():
+                    (Path(temp) / name).write_text(dump(document), encoding="utf-8")
+                with self.assertRaisesRegex(SettingsError, message):
+                    load_files(Path(temp))
 
 
 class GuardTest(unittest.TestCase):

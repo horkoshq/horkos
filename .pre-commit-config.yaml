@@ -49,19 +49,19 @@ repos:
       # The three fixers below skip design/: it holds byte-exact exports, guarded by
       # design/SHA256SUMS, and any fix would change their hashes. Many of its SVGs and
       # tokens/states.json end without a newline. design/README.md is hand-written, so the
-      # fixers still cover it. They also skip server/src/horkos/data/, which holds byte-exact
-      # copies of design files, checked by `horkos check generated`.
+      # fixers still cover it. They also skip server/src/horkos/data/ and docs/assets/brand/,
+      # which hold byte-exact copies of design files, checked by `horkos check generated`.
       - id: end-of-file-fixer
-        exclude: ^(design/(?!README\.md$)|server/src/horkos/data/)
+        exclude: ^(design/(?!README\.md$)|server/src/horkos/data/|docs/assets/brand/)
         stages: [pre-commit]
       - id: trailing-whitespace
         # Two trailing spaces are a hard line break in Markdown.
         args: [--markdown-linebreak-ext=md]
-        exclude: ^(design/(?!README\.md$)|server/src/horkos/data/)
+        exclude: ^(design/(?!README\.md$)|server/src/horkos/data/|docs/assets/brand/)
         stages: [pre-commit]
       - id: mixed-line-ending
         args: [--fix=lf]
-        exclude: ^(design/(?!README\.md$)|server/src/horkos/data/)
+        exclude: ^(design/(?!README\.md$)|server/src/horkos/data/|docs/assets/brand/)
       - id: detect-private-key
       - id: check-executables-have-shebangs
         stages: [pre-commit]

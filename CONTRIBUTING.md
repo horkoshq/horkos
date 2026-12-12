@@ -25,7 +25,7 @@ Issues and pull requests are labelled by type, area and status. Issues marked `g
 
 ## Development setup
 
-Linux, macOS and native Windows are all supported, and everything below works on each. [docs/platforms.md](docs/platforms.md) lists the supported versions, what to install on each system, and the known limits.
+Linux, macOS and native Windows are all supported, and everything below works on each. [docs/get-started/platforms.md](docs/get-started/platforms.md) lists the supported versions, what to install on each system, and the known limits.
 
 You need:
 
@@ -126,7 +126,7 @@ The container keeps its own `server/.venv`, `web/node_modules` and Rust build ou
 
 The CI workflow, `.github/workflows/ci.yml`, runs on every pull request and every push to `main`. It runs on Linux (`ubuntu-latest`), macOS (`macos-latest`) and Windows (`windows-latest`):
 
-- **Server:** `server-lint`, `server-typecheck`, `server-test` and `scripts-test`, on Python 3.12 and 3.13 on Linux, and on Python 3.13 on macOS and Windows. One run uploads the coverage report as an artifact.
+- **Server:** `server-lint`, `server-typecheck`, `server-test`, `scripts-test` and `docs-build`, on Python 3.12 and 3.13 on Linux, and on Python 3.13 on macOS and Windows. One run uploads the coverage report as an artifact.
 - **Web:** `web-setup`, `web-lint`, `web-typecheck`, `web-test` and `web-build`.
 - **Desktop:** `desktop-lint` and `desktop-test`. On Linux, it first installs the system packages in `desktop/linux-packages.txt`, the same list the dev container installs. On Windows, Rust builds with the MSVC toolchain.
 - **Hooks:** `hooks-test`, then every pre-commit hook on every file, on Linux and Windows.
@@ -136,7 +136,7 @@ On Windows, `just` runs every recipe line with Windows PowerShell 5.1, the shell
 
 Each step runs the same `just` recipe you run locally, with the tool versions pinned in the repository, so passing locally and passing in CI mean the same thing.
 
-The check that matters is **CI passed**. It succeeds only when every job above succeeds on every platform, Windows legs and the Tooling job included, so it is the one to watch on your pull request. [docs/platforms.md](docs/platforms.md) lists what each system runs.
+The check that matters is **CI passed**. It succeeds only when every job above succeeds on every platform, Windows legs and the Tooling job included, so it is the one to watch on your pull request. [docs/get-started/platforms.md](docs/get-started/platforms.md) lists what each system runs.
 
 ## Security checks
 
@@ -224,6 +224,23 @@ A design change starts in the design system. Its files are then exported again a
 Read the guidelines in `design/guidelines/` (start with `overview.md` and the state vocabulary) and the component guidelines in `design/components/`.
 
 The `horkos` command reads `states.json` and the two CLI banners at run time, so the wheel ships copies of them in `server/src/horkos/data/`. After a design export, copy them again with `uv run --no-project python scripts/copy-design-data.py` and commit the copies with the export. They are listed in `.horkos/generated.txt`, so `horkos check generated` fails if a copy differs from its source.
+
+## Documentation
+
+The docs site, [horkoshq.github.io/horkos](https://horkoshq.github.io/horkos/), is built with [Zensical](https://zensical.org/) from `mkdocs.yml` and the pages in `docs/`. Zensical comes from the `docs` dependency group in `server/pyproject.toml`, so its only pin is `server/uv.lock`.
+
+- `just docs` serves the site on http://localhost:8000/horkos/ and rebuilds it on every change.
+- `just docs-build` builds it into `site/` in strict mode, so any warning fails, then checks every internal link, image and anchor in the built HTML, offline. It takes about a second, so `just check` runs it.
+
+Write every page in the voice of `design/guidelines/04-voice-and-content.md`: plain, exact and brief, with no hype and no exclamation marks. Describe what is built in the present tense; anything planned says so and names its phase.
+
+**Where pages live.** Hand-written pages are in `docs/`, one folder per tab: `get-started/`, `concepts/`, `design/` and `community/`. Add a page to `nav` in `mkdocs.yml`, give it a `title` and a `description` in its front matter, and link other pages by their path in `docs/`. `docs/overrides/` holds the theme's template overrides and `docs/assets/stylesheets/extra.css` the theme's CSS, which uses design tokens only. `docs/assets/brand/` holds byte-exact copies of design files, written by `scripts/copy-docs-assets.py` and listed in `.horkos/generated.txt`: never edit them.
+
+**Includes.** The design guidelines and the root files (this file, `SECURITY.md`, `ROADMAP.md` and the others) are published without copying them. A page in `docs/design/` or `docs/community/` holds front matter and one line, `--8<-- "CONTRIBUTING.md"`, which includes the file whole; its `source` front matter points its edit button at that file. Keep writing links in those files as repository paths, which work on GitHub. `scripts/docs_site_markdown.py` rewrites them for the site: a file that a page publishes, as `pages` in `mkdocs.yml` lists, leads to that page, and any other file leads to GitHub.
+
+**The Docs check.** The **Docs** job in `.github/workflows/docs.yml` runs `just docs-build` on every pull request, and on `main` it publishes the site to GitHub Pages. A weekly run checks the external links with lychee and fails on a broken one without blocking any pull request.
+
+Adding a template to `docs/overrides/` or changing `mkdocs.yml` makes Zensical restart its server, which then can't bind its port; `just docs` starts it again for you.
 
 ## Adding a command
 
@@ -413,6 +430,7 @@ Pull requests are merged with squash merge only. A maintainer may edit the pull 
 The ruleset that protects `main` and the repository's settings live in `.github/repo-settings/`, so a change to them is reviewed like any other change:
 
 - `ruleset-main.json` is the `main` ruleset: no deletion or force push, linear history, signed commits, pull requests merged by squash only, the required status checks and the code scanning results.
+- `pages.json` holds the GitHub Pages settings: the site is built by a workflow (`build_type`), the Docs workflow, with no custom domain and HTTPS enforced.
 - `repository.json` holds the merge settings (merge methods, the squash commit title and message, auto-merge, update branch, delete branch on merge), the features (issues, Discussions, wiki and projects), the default branch, and the security settings (secret scanning, push protection, vulnerability alerts, Dependabot security updates and private vulnerability reporting).
 
 `scripts/repo_settings.py` reads and changes them with the GitHub CLI, signed in as an account with admin rights on the repository. They need the network and those rights, so `just check` leaves these recipes out:
@@ -424,7 +442,7 @@ The ruleset that protects `main` and the repository's settings live in `.github/
 
 **To change a setting**, change the file in a pull request. After it merges, a maintainer runs `just repo-settings-apply`, then `just repo-settings-check`, which should report no drift. A setting changed only on GitHub shows up as drift, and the next apply puts the file's value back.
 
-**Required checks.** A pull request merges into `main` only when these checks pass, each reported by the GitHub Actions app (`integration_id` 15368): **CI passed**, **Security passed**, **Line limit (500 lines)**, **Design files**, **Generated files**, **DCO sign-off** and **PR title**. The branch must also be up to date with `main` (`strict_required_status_checks_policy`), so what merges is what was tested. When `main` moves on, use **Update branch** on the pull request.
+**Required checks.** A pull request merges into `main` only when these checks pass, each reported by the GitHub Actions app (`integration_id` 15368): **CI passed**, **Security passed**, **Docs**, **Line limit (500 lines)**, **Design files**, **Generated files**, **DCO sign-off** and **PR title**. The branch must also be up to date with `main` (`strict_required_status_checks_policy`), so what merges is what was tested. When `main` moves on, use **Update branch** on the pull request.
 
 The ruleset requires the aggregate checks, never a single matrix leg: **CI passed** fails unless every CI job succeeded on every platform, and **Security passed** unless every security job did. Adding a platform such as Windows, or a job, changes no rule, and no new leg can be left out by mistake. JSON has no comments, so this note stands in for one next to `required_status_checks`: add only aggregates and single-job workflows there. Scorecard and the label sync run only on `main`, so they are never required.
 
@@ -432,7 +450,7 @@ A required check's `context` must match the job's `name:` exactly. A name that n
 
 **CodeQL merge protection.** The `code_scanning` rule requires results from CodeQL. A pull request cannot merge while those results hold an alert at or above the thresholds: an alert of level error (`alerts_threshold`: `errors`), or a security alert of high or critical severity (`security_alerts_threshold`: `high_or_higher`). The **Analyze (...)** jobs that produce the results are covered by this rule rather than required by name.
 
-**What you see on a pull request.** In the checks list, each of the seven checks above carries the **Required** label. The merge button stays disabled until every required check passes and the code scanning rule is met. The other checks, such as each platform's CI job, show without the label: **CI passed** stands for them.
+**What you see on a pull request.** In the checks list, each of the eight checks above carries the **Required** label. The merge button stays disabled until every required check passes and the code scanning rule is met. The other checks, such as each platform's CI job, show without the label: **CI passed** stands for them.
 
 ## Reporting security issues
 

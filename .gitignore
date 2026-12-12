@@ -27,8 +27,9 @@ test-results/
 desktop/src-tauri/target/
 desktop/src-tauri/gen/schemas/
 
-# MkDocs
+# The docs site: Zensical builds into site/ and keeps its build cache in .cache/
 site/
+.cache/
 
 # Environment files
 .env

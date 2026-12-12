@@ -5,7 +5,8 @@
 # code through it, for example: scripts/ci/without-workflow-commands.sh just server-test
 #
 # It stays in bash on purpose: it runs only on GitHub's hosted runners, and every one has bash,
-# Windows runners included. Nothing a contributor runs locally calls it. See docs/platforms.md.
+# Windows runners included. Nothing a contributor runs locally calls it. See
+# docs/get-started/platforms.md.
 set -euo pipefail
 
 if [[ $# -eq 0 ]]; then

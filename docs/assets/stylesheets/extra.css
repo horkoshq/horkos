@@ -1,0 +1,266 @@
+/*
+ * The Horkos theme for the docs site, from design/guidelines/07-docs-site.md.
+ *
+ * The design tokens are loaded before this file, from byte-exact copies in docs/assets/brand/.
+ * They switch theme on data-theme, which docs/overrides/main.html keeps in step with Zensical's
+ * data-md-color-scheme. This file only maps Zensical's variables to tokens and styles the landing
+ * page: it holds no colour values of its own.
+ */
+
+/* Fonts: served from the site, never from Google Fonts (theme.font is false). */
+:root {
+  --md-text-font: "Atkinson Hyperlegible Next";
+  --md-code-font: "Atkinson Hyperlegible Mono";
+}
+
+/* The spec's mapping, as given: a graphite header in both schemes, the accent for links. */
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: var(--neutral-925);
+  --md-primary-fg-color--light: var(--neutral-800);
+  --md-primary-fg-color--dark: var(--neutral-1000);
+  --md-accent-fg-color: var(--cyan-700);
+  --md-typeset-a-color: var(--cyan-800);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-hue: 200;
+  --md-primary-fg-color: var(--neutral-950);
+  --md-primary-fg-color--light: var(--neutral-900);
+  --md-primary-fg-color--dark: var(--neutral-1000);
+  --md-accent-fg-color: var(--cyan-300);
+  --md-typeset-a-color: var(--cyan-400);
+}
+
+/*
+ * The variables the spec left to confirm, checked in Zensical's palette source
+ * (assets/stylesheets/classic/main.css, `:root,[data-md-color-scheme=default]` and
+ * `[data-md-color-scheme=slate]`), mapped to semantic tokens for both schemes.
+ */
+[data-md-color-scheme] {
+  /* The mark and the name in white on the graphite header, tabs and footer. */
+  --md-primary-bg-color: var(--neutral-0);
+  --md-primary-bg-color--light: var(--neutral-300);
+  --md-accent-fg-color--transparent: var(--accent-bg-subtle);
+  --md-accent-bg-color: var(--on-accent);
+
+  /* Surfaces and text. */
+  --md-default-bg-color: var(--bg-surface);
+  --md-default-fg-color: var(--text-primary);
+  --md-default-fg-color--light: var(--text-secondary);
+  --md-default-fg-color--lighter: var(--text-tertiary);
+  --md-default-fg-color--lightest: var(--border-subtle);
+  --md-typeset-color: var(--text-primary);
+  --md-typeset-mark-color: var(--selection-bg);
+  --md-typeset-table-color: var(--border-subtle);
+  --md-typeset-table-color--light: var(--bg-canvas);
+
+  /* Code: the sunken ground and the syntax tokens. */
+  --md-code-bg-color: var(--bg-sunken);
+  --md-code-fg-color: var(--text-primary);
+  --md-code-hl-color: var(--focus-ring);
+  --md-code-hl-color--light: var(--accent-bg-subtle);
+  --md-code-hl-keyword-color: var(--syntax-keyword);
+  --md-code-hl-string-color: var(--syntax-string);
+  --md-code-hl-number-color: var(--syntax-number);
+  --md-code-hl-function-color: var(--syntax-function);
+  --md-code-hl-constant-color: var(--syntax-type);
+  --md-code-hl-special-color: var(--syntax-type);
+  --md-code-hl-comment-color: var(--syntax-comment);
+  --md-code-hl-name-color: var(--text-primary);
+  --md-code-hl-operator-color: var(--text-secondary);
+  --md-code-hl-punctuation-color: var(--text-secondary);
+  --md-code-hl-generic-color: var(--text-secondary);
+  --md-code-hl-variable-color: var(--text-secondary);
+
+  /* Admonitions sit on the surface, like any other block. */
+  --md-admonition-bg-color: var(--bg-surface);
+  --md-admonition-fg-color: var(--text-primary);
+
+  /* The footer matches the header. */
+  --md-footer-bg-color: var(--md-primary-fg-color);
+  --md-footer-bg-color--dark: var(--md-primary-fg-color--dark);
+  --md-footer-fg-color: var(--neutral-0);
+  --md-footer-fg-color--light: var(--neutral-300);
+  --md-footer-fg-color--lighter: var(--neutral-400);
+
+  --md-shadow-z1: var(--elevation-1);
+  --md-shadow-z2: var(--elevation-2);
+  --md-shadow-z3: var(--elevation-3);
+}
+
+/* Numbers and hashes are read constantly: tabular digits everywhere. */
+.md-typeset {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Headings weigh 650, as in the type scale. */
+.md-typeset :is(h1, h2, h3) {
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+/* Admonitions map to tones: note to info, tip to go, warning to attention, danger to danger. */
+.md-typeset :is(.admonition, details):is(.note, .info) {
+  border-color: var(--info-border);
+}
+.md-typeset :is(.note, .info) > :is(.admonition-title, summary) {
+  background-color: var(--info-bg-subtle);
+}
+.md-typeset :is(.note, .info) > :is(.admonition-title, summary)::before {
+  background-color: var(--info-fg);
+}
+.md-typeset :is(.admonition, details):is(.tip, .hint, .important) {
+  border-color: var(--go-border);
+}
+.md-typeset :is(.tip, .hint, .important) > :is(.admonition-title, summary) {
+  background-color: var(--go-bg-subtle);
+}
+.md-typeset :is(.tip, .hint, .important) > :is(.admonition-title, summary)::before {
+  background-color: var(--go-fg);
+}
+.md-typeset :is(.admonition, details):is(.warning, .caution, .attention) {
+  border-color: var(--attention-border);
+}
+.md-typeset :is(.warning, .caution, .attention) > :is(.admonition-title, summary) {
+  background-color: var(--attention-bg-subtle);
+}
+.md-typeset :is(.warning, .caution, .attention) > :is(.admonition-title, summary)::before {
+  background-color: var(--attention-fg);
+}
+.md-typeset :is(.admonition, details):is(.danger, .error) {
+  border-color: var(--danger-border);
+}
+.md-typeset :is(.danger, .error) > :is(.admonition-title, summary) {
+  background-color: var(--danger-bg-subtle);
+}
+.md-typeset :is(.danger, .error) > :is(.admonition-title, summary)::before {
+  background-color: var(--danger-fg);
+}
+
+/* Buttons: the primary button is the accent fill, the other one an outline. */
+.md-typeset .md-button {
+  border-radius: var(--radius-4);
+  border: var(--border-1) solid var(--border-control);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.md-typeset .md-button--primary {
+  background-color: var(--accent-fill);
+  border-color: var(--accent-fill);
+  color: var(--on-accent);
+}
+.md-typeset .md-button:is(:hover, :focus) {
+  background-color: var(--accent-fill-hover);
+  border-color: var(--accent-fill-hover);
+  color: var(--on-accent);
+}
+.md-typeset .md-button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* --- The landing page ------------------------------------------------------------------------ */
+
+.hk-hero {
+  max-width: var(--prose);
+  margin: var(--space-40) auto var(--space-48);
+  text-align: center;
+}
+.md-typeset .hk-hero__lockup {
+  margin: 0 0 var(--space-16);
+  line-height: 0;
+}
+.hk-hero__lockup img {
+  height: var(--space-64);
+  width: auto;
+}
+.md-typeset .hk-hero__tagline {
+  margin: 0 0 var(--space-24);
+  font-size: 1.15rem;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+.md-typeset .hk-hero > p {
+  color: var(--text-secondary);
+}
+.md-typeset .hk-notice {
+  display: inline-block;
+  margin: var(--space-8) 0 var(--space-24);
+  padding: var(--space-8) var(--space-12);
+  border: var(--border-1) solid var(--border-subtle);
+  border-radius: var(--radius-4);
+  background-color: var(--bg-canvas);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+}
+.hk-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-12);
+}
+.md-typeset .hk-hero__actions p {
+  display: contents;
+}
+.md-typeset .hk-hero__actions .md-button {
+  margin: 0;
+}
+
+.hk-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-16);
+  margin: 0 0 var(--space-48);
+}
+.md-typeset .hk-card {
+  padding: var(--space-16) var(--space-20);
+  border: var(--border-1) solid var(--border-subtle);
+  border-radius: var(--radius-6);
+  background-color: var(--bg-raised);
+  box-shadow: var(--elevation-1);
+}
+.md-typeset .hk-card h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-8);
+  font-size: 0.85rem;
+}
+.md-typeset .hk-card h3 .twemoji {
+  color: var(--accent-fg);
+}
+.md-typeset .hk-card p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.md-typeset .hk-card h3 .headerlink {
+  display: none;
+}
+
+/* The landing page's "Why Horkos" list: each problem, then what Horkos does about it. */
+.md-typeset dl dt {
+  font-weight: 650;
+}
+
+/* In dark, the graphite header and footer share the surface's step: a hairline keeps them apart.
+   Tabs show from 76.25em, so the line sits under the tabs there and under the header below it. */
+[data-md-color-scheme="slate"] .md-tabs,
+[data-md-color-scheme="slate"] .md-footer {
+  box-shadow: inset 0 calc(-1 * var(--border-1)) 0 var(--border-subtle);
+}
+[data-md-color-scheme="slate"] .md-footer {
+  box-shadow: inset 0 var(--border-1) 0 var(--border-subtle);
+}
+@media screen and (max-width: 76.234375em) {
+  [data-md-color-scheme="slate"] .md-header {
+    box-shadow: inset 0 calc(-1 * var(--border-1)) 0 var(--border-subtle);
+  }
+}
+
+/* The 404 page. */
+.md-typeset .hk-not-found {
+  max-width: var(--prose);
+}
+.md-typeset .hk-not-found .md-button {
+  margin: 0 var(--space-8) var(--space-8) 0;
+}
