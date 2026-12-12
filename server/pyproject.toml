@@ -42,6 +42,7 @@ dev = [
     "pip-audit",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.7",
 ]
@@ -78,6 +79,8 @@ ban-relative-imports = "all"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = ["S101"]
+# The contract suite is a set of tests shipped in the package, for other engines' test runs.
+"src/horkos/engines/contract/*.py" = ["S101"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -98,7 +101,17 @@ addopts = [
     "--import-mode=importlib",
     "--cov",
     "--cov-report=term-missing",
+    # pytester runs the engine contract suite against broken engines in tests/engines/.
+    "-p",
+    "pytester",
 ]
+# pytest-asyncio runs the `async def` tests marked asyncio, in strict mode: only marked tests and
+# fixtures made with @pytest_asyncio.fixture are its own. Each test and fixture gets a new event
+# loop, so no state leaks between tests. Source, checked 12 Dec 2026:
+# https://pytest-asyncio.readthedocs.io/en/stable/reference/configuration.html
+asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"
+asyncio_default_test_loop_scope = "function"
 xfail_strict = true
 markers = ["slow: a benchmark, skipped unless HORKOS_BENCHMARK is set"]
 filterwarnings = ["error"]

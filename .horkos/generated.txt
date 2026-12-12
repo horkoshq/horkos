@@ -43,3 +43,7 @@ docs/assets/brand/** | uv run --no-project python scripts/copy-docs-assets.py
 # models. Regenerate both after changing a model; never edit them by hand.
 docs/schema/horkos.schema.json | uv run --project server --locked horkos config schema --output docs/schema/horkos.schema.json
 docs/reference/configuration.md | uv run --project server --locked horkos config schema --reference docs/reference/configuration.md
+
+# The engine contract rules, written from the rule docstrings in server/src/horkos/engines/contract/
+# and included whole by docs/reference/engines.md. Regenerate after changing a rule; never edit it.
+docs/reference/engine-rules.md | uv run --no-project python scripts/engine_rules.py
