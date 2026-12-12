@@ -1,4 +1,5 @@
 import pytest
+from pydantic import ValidationError
 
 from horkos.config import (
     Agent,
@@ -110,3 +111,28 @@ def test_the_rules_run_only_once_every_section_is_valid() -> None:
     assert errors(HorkosConfig, config) == [
         ("server.port", "Input should be greater than or equal to 1")
     ]
+
+
+@pytest.mark.parametrize(
+    ("agents", "operator_handle", "key_path"),
+    [
+        ((agent("lead"), agent("room")), "dana", "agents[1].id"),
+        ((agent("lead"), agent("b"), agent("lead"), agent("lead")), "dana", "agents[2].id"),
+        (
+            (agent("a", coordinator=True), agent("b"), agent("c", coordinator=True)),
+            "dana",
+            "agents[2].coordinator",
+        ),
+        ((agent("lead"),), "lead", "operator.handle"),
+    ],
+)
+def test_each_rule_names_the_key_at_fault(
+    agents: tuple[dict[str, object], ...], operator_handle: str, key_path: str
+) -> None:
+    # The loader reads key_path to point at the line, so every rule here must set it.
+    config = with_agents(*agents)
+    config["operator"]["handle"] = operator_handle
+    with pytest.raises(ValidationError) as caught:
+        HorkosConfig.model_validate(config)
+    [error] = caught.value.errors()
+    assert error.get("ctx", {}).get("key_path") == key_path
