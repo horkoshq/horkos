@@ -33,3 +33,8 @@ server/src/horkos/data/banner-compact.txt | uv run --no-project python scripts/c
 # files only from inside server/, and symlinks don't survive Windows checkouts. Edit the root files.
 server/LICENSE | uv run --no-project python scripts/copy-license-files.py
 server/NOTICE | uv run --no-project python scripts/copy-license-files.py
+
+# Copies of design files that the docs site serves: tokens, fonts and their licences, logos and the
+# social preview. The script copies them byte for byte and keeps their layout under design/, so the
+# font paths in fonts.css still work; never edit them by hand.
+docs/assets/brand/** | uv run --no-project python scripts/copy-docs-assets.py

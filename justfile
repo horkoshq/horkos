@@ -18,6 +18,9 @@ set shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Co
 # `--locked` fails if uv.lock is out of date instead of silently rewriting it.
 uv_run := "uv --directory server run --locked"
 
+# Runs scripts/docs_site.py with Zensical. uv's --directory makes the path relative to server/.
+docs_run := "uv --directory server run --locked --group docs python ../scripts/docs_site.py"
+
 # rustup picks the toolchain from the current directory, so the `desktop-*` recipes run in desktop/
 # to use the version pinned in desktop/rust-toolchain.toml. They point cargo at the crate's manifest.
 desktop_manifest := "--manifest-path src-tauri/Cargo.toml"
@@ -57,8 +60,8 @@ typecheck: server-typecheck web-typecheck
 [parallel]
 test: server-test web-test desktop-test scripts-test
 
-# Check the 500-line rule and the design file hashes, then run lint, typecheck and test for the server, web, desktop and scripts
-check: check-lines check-hashes lint typecheck test
+# Check the 500-line rule and the design file hashes, build the docs site, then run lint, typecheck and test for the server, web, desktop and scripts
+check: check-lines check-hashes docs-build lint typecheck test
 
 # Build the server packages, the web bundle and the desktop app
 [parallel]
@@ -66,6 +69,18 @@ build: server-build web-build desktop-build
 
 # Start the web dev server
 dev: web-dev
+
+# The docs site is built with Zensical, from the `docs` dependency group in server/pyproject.toml.
+# scripts/docs_site.py runs it from the repository root. The build is offline and takes about a
+# second, so `check` runs it. See "Documentation" in CONTRIBUTING.md.
+
+# Serve the docs site on http://localhost:8000, rebuilding on every change
+docs:
+    {{ docs_run }} serve
+
+# Build the docs site into site/ in strict mode, then check every internal link and anchor in it
+docs-build:
+    {{ docs_run }} build
 
 # Fail if any hand-written file is over 500 lines
 check-lines:
@@ -101,7 +116,7 @@ security: licenses-check deps-audit
 
 # Fail if any server, web or desktop dependency's licence breaks .horkos/licenses.toml
 licenses-check: web-setup
-    {{ uv_run }} horkos check licenses
+    {{ uv_run }} --all-groups horkos check licenses
 
 # Audit the server and web dependencies for known vulnerabilities, failing on any with a fix
 deps-audit:

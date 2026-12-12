@@ -1,0 +1,145 @@
+name: Docs
+
+# Builds the docs site with Zensical in strict mode and checks every internal link and anchor,
+# offline, on every pull request and push to main. On a push to main, it then publishes the site
+# to GitHub Pages. Once a week, and on demand, it checks the external links too: that job fails on
+# a broken link without blocking any pull request. See "Documentation" in CONTRIBUTING.md.
+#
+# "Docs" is the check to require. Each step runs the same `just` recipe contributors run.
+#
+# Every tool version is read from the repository, never written here:
+# - just: .just-version, checked against .just-checksums by scripts/install-just.py.
+# - uv: required-version in server/pyproject.toml, the lowest version it allows.
+# - Zensical: the `docs` dependency group, locked in server/uv.lock.
+# - lychee: the version the pinned lychee-action release installs.
+#
+# The build runs project code from the pull request, so it goes through
+# scripts/ci/without-workflow-commands.sh. Its slowest measured run is under a minute.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  schedule:
+    # Mondays at 06:17 UTC, off the hour to spread the load on GitHub.
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+# A new push to a pull request cancels its older run. Runs on main are never cancelled, so a
+# deploy that has started always finishes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: server/pyproject.toml
+          resolution-strategy: lowest
+          enable-cache: true
+          cache-dependency-glob: server/uv.lock
+
+      - name: Set up just
+        uses: ./.github/actions/setup-just
+
+      # Strict: any warning fails the build, including a link or anchor in a page that leads
+      # nowhere. Then every link, image and anchor in the built HTML is checked, offline.
+      - name: Build the site and check its internal links
+        env:
+          NO_COLOR: "1"
+        run: scripts/ci/without-workflow-commands.sh just docs-build
+
+      - name: Upload the site for GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site/
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Only this job can publish: it writes to Pages and proves who it is with an OIDC token.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # One deploy at a time, and a queued one never cancels the one in progress.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy the site
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  external-links:
+    name: External links
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: server/pyproject.toml
+          resolution-strategy: lowest
+          enable-cache: true
+          cache-dependency-glob: server/uv.lock
+
+      - name: Set up just
+        uses: ./.github/actions/setup-just
+
+      - name: Build the site
+        env:
+          NO_COLOR: "1"
+        run: scripts/ci/without-workflow-commands.sh just docs-build
+
+      # Only http and https links: the build has already checked every internal one. 429 means
+      # the site is up and rate-limiting the checker, so it counts as working. The GitHub token
+      # raises GitHub's rate limit for links to github.com; it can read nothing new.
+      - name: Check the external links
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: >-
+            --no-progress
+            --scheme https --scheme http
+            --max-concurrency 8
+            --max-retries 3
+            --accept 200..=299,429
+            --exclude-path site/404.html
+            'site/**/*.html'
+          fail: true
+          jobSummary: true
+          token: ${{ github.token }}

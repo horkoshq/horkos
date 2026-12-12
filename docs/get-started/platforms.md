@@ -14,7 +14,7 @@ Windows means native Windows, not WSL. WSL runs the Linux setup and works as Lin
 
 ## What to install
 
-Every system needs the same tools. Their versions are pinned in the repository, as [CONTRIBUTING.md](../CONTRIBUTING.md#development-setup) describes, so you install the tool and the repository picks the version.
+Every system needs the same tools. Their versions are pinned in the repository, as [CONTRIBUTING.md](../community/contributing.md#development-setup) describes, so you install the tool and the repository picks the version.
 
 | Tool | Linux | macOS | Windows |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Only two scripts stay in bash. `scripts/ci/without-workflow-commands.sh` runs on
 
 ## Tested in CI
 
-Every job feeds **CI passed**, the one required check, so a pull request can't merge unless all of this passes on every system. See "Continuous integration" in [CONTRIBUTING.md](../CONTRIBUTING.md#continuous-integration).
+Every job feeds **CI passed**, the one required check, so a pull request can't merge unless all of this passes on every system. See "Continuous integration" in [CONTRIBUTING.md](../community/contributing.md#continuous-integration).
 
 | Job | Linux | macOS | Windows x86_64 | Windows arm64 |
 | --- | --- | --- | --- | --- |

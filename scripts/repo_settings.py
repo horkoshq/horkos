@@ -4,9 +4,9 @@
     uv run --no-project python scripts/repo_settings.py MODE --repo OWNER/NAME
 
 Modes:
-- export: write the live settings into the files: repository.json, and ruleset-<name>.json for
-  each of the repository's own rulesets. Ids, timestamps and links are dropped, keys and lists
-  sorted, so the files diff cleanly.
+- export: write the live settings into the files: repository.json, pages.json when GitHub Pages
+  is on, and ruleset-<name>.json for each of the repository's own rulesets. Ids, timestamps and
+  links are dropped, keys and lists sorted, so the files diff cleanly.
 - check: print each difference between the live repository and the files, as a path, the live
   value and the file value. Exit 0 when they match, 1 on drift.
 - guard: check that every required status check in the ruleset files ran, as a completed check
@@ -34,11 +34,13 @@ from pathlib import Path
 from typing import Any
 
 from repo_settings_model import (
+    PAGES_FILE,
     REPOSITORY_FILE,
     TOGGLES,
     SettingsError,
     diff_all,
     dump,
+    export_pages,
     export_repository,
     export_ruleset,
     format_diffs,
@@ -122,6 +124,16 @@ class Gh:
             items += page if isinstance(page, list) else [page]
         return items
 
+    def optional(self, path: str) -> Any:
+        """A resource that may not exist, such as the Pages site: its JSON, or None on 404."""
+        status, data = self.request("GET", path)
+        if status == 404:
+            return None
+        if not 200 <= status < 300:
+            message = f"GET {self.url(path)} answered {status}: {data}"
+            raise SettingsError(message, "Check gh's access to the repository.")
+        return data
+
     def enabled(self, path: str) -> bool:
         """A toggle endpoint: on as 204 or {"enabled": true}, off as 404 or {"enabled": false}."""
         status, data = self.request("GET", path)
@@ -163,11 +175,15 @@ def read_live(gh: Gh) -> tuple[dict[str, Any], dict[str, int]]:
     with ThreadPoolExecutor(max_workers=6) as pool:
         toggles = {key: pool.submit(gh.enabled, path) for key, path in TOGGLES.items()}
         repo = pool.submit(gh.get, "")
+        # A repository without Pages answers 404: pages.json is then absent from the live side.
+        pages = pool.submit(gh.optional, "pages")
         # includes_parents=false leaves out organization rulesets: they are not this repository's.
         summaries = gh.paginate("rulesets?includes_parents=false&per_page=100")
         rulesets = list(pool.map(gh.get, [f"rulesets/{item['id']}" for item in summaries]))
         states = {key: future.result() for key, future in toggles.items()}
         documents: dict[str, Any] = {REPOSITORY_FILE: export_repository(repo.result(), states)}
+        if (site := pages.result()) is not None:
+            documents[PAGES_FILE] = export_pages(site)
     ids: dict[str, int] = {}
     for raw in rulesets:
         documents[ruleset_file(raw["name"])] = export_ruleset(raw)

@@ -1,0 +1,189 @@
+# The docs site, built with Zensical, which reads this MkDocs file. Build and serve it with
+# `just docs-build` and `just docs`, never with `zensical` directly: scripts/docs_site.py puts the
+# docs_site_markdown extension on the import path. See "Documentation" in CONTRIBUTING.md.
+# The theme follows design/guidelines/07-docs-site.md.
+
+site_name: Horkos
+site_description: >-
+  A control room for AI coding agents. Every verdict is bound to the commit it was sworn on.
+site_url: https://horkoshq.github.io/horkos/
+repo_url: https://github.com/horkoshq/horkos
+repo_name: horkoshq/horkos
+edit_uri: edit/main/docs/
+copyright: Copyright 2026 Thomas Bernier and contributors. Apache-2.0.
+
+docs_dir: docs
+site_dir: site
+# Templates and the theme script, not pages.
+exclude_docs: |
+  overrides/
+
+theme:
+  name: material
+  # Classic keeps Material's look, which the design spec is written against: the primary colour
+  # paints the header and the tabs.
+  variant: classic
+  custom_dir: docs/overrides
+  language: en
+  # No Google Fonts: the fonts come from the design system, served from the site.
+  font: false
+  logo: assets/brand/assets/logos/mark-on-dark.svg
+  favicon: assets/brand/assets/logos/favicon.svg
+  icon:
+    repo: lucide/git-branch
+    edit: lucide/pencil-line
+    view: lucide/file-text
+    top: lucide/arrow-up
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: lucide/sun
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: lucide/moon
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - navigation.tracking
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+    - content.action.view
+    - toc.follow
+
+extra_css:
+  - assets/brand/tokens/css/fonts.css
+  - assets/brand/tokens/css/primitives.css
+  - assets/brand/tokens/css/theme-light.css
+  - assets/brand/tokens/css/theme-dark.css
+  - assets/brand/tokens/css/theme-hc-light.css
+  - assets/brand/tokens/css/theme-hc-dark.css
+  - assets/brand/tokens/css/scale.css
+  - assets/stylesheets/extra.css
+
+extra:
+  # The "Made with Zensical" line in the footer is a link, not a request: it stays.
+  social:
+    - icon: lucide/git-branch
+      link: https://github.com/horkoshq/horkos
+      name: Horkos on GitHub
+  # Used by docs/overrides/main.html for Open Graph and Twitter cards. The image must be an
+  # absolute URL, so the template joins it to site_url.
+  social_image: assets/brand/assets/social/social-preview.png
+  social_image_alt: >-
+    Horkos. A control room for AI coding agents. Ready for GO becomes GO given on the same SHA.
+  # Pages that publish a repository file show it in their edit link, through the page's
+  # `source` front matter: this is the URL that path is joined to.
+  source_edit_url: https://github.com/horkoshq/horkos/edit/main/
+
+plugins:
+  - search
+
+validation:
+  invalid_links: true
+  invalid_link_anchors: true
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      permalink_title: Link to this section
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+      combine_header_slug: true
+  # Inline icons, such as :lucide-bot:, from the theme's bundled Lucide set. Zensical resolves
+  # these dotted names itself, so this file stays plain YAML with no Python tags.
+  - pymdownx.emoji:
+      emoji_index: zensical.extensions.emoji.twemoji
+      emoji_generator: zensical.extensions.emoji.to_svg
+  # Root files and design guidelines are published by including them whole: never copied. Paths
+  # are from the repository root, and a missing file fails the build.
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+      url_download: false
+  # Rewrites the links of every page and included file for the site: see
+  # scripts/docs_site_markdown.py. `pages` names the site page that publishes each repository
+  # file, so a link to that file leads there; links to other repository files lead to GitHub.
+  - docs_site_markdown:
+      branch: main
+      pages:
+        CONTRIBUTING.md: community/contributing.md
+        CODE_OF_CONDUCT.md: community/code-of-conduct.md
+        SECURITY.md: community/security.md
+        GOVERNANCE.md: community/governance.md
+        SUPPORT.md: community/support.md
+        PRIVACY.md: community/privacy.md
+        ROADMAP.md: community/roadmap.md
+        design/guidelines/overview.md: design/overview.md
+        design/guidelines/01-state-vocabulary.md: design/state-vocabulary.md
+        design/guidelines/02-accessibility.md: design/accessibility.md
+        design/guidelines/03-layout-and-motion.md: design/layout-and-motion.md
+        design/guidelines/04-voice-and-content.md: design/voice-and-content.md
+        design/guidelines/05-terminal-and-cli.md: design/terminal-and-cli.md
+        design/guidelines/06-desktop.md: design/desktop.md
+        design/guidelines/07-docs-site.md: design/docs-site.md
+        design/guidelines/08-github.md: design/github.md
+        design/guidelines/09-charts.md: design/charts.md
+        design/guidelines/10-engineering.md: design/engineering.md
+        design/guidelines/11-decisions.md: design/decisions.md
+
+nav:
+  - Home: index.md
+  - Get started:
+      - Install the CLI: get-started/install.md
+      - Platforms: get-started/platforms.md
+  - Concepts:
+      - How Horkos works: concepts/how-horkos-works.md
+  - Design:
+      - design/index.md
+      - Foundations:
+          - Overview: design/overview.md
+          - State vocabulary: design/state-vocabulary.md
+          - Accessibility and contrast: design/accessibility.md
+          - Layout and motion: design/layout-and-motion.md
+          - Voice and content: design/voice-and-content.md
+      - Surfaces:
+          - Terminal and CLI: design/terminal-and-cli.md
+          - Desktop and notifications: design/desktop.md
+          - Docs site: design/docs-site.md
+          - GitHub presence: design/github.md
+          - Charts: design/charts.md
+      - Engineering:
+          - How to use this system: design/engineering.md
+          - Decision log: design/decisions.md
+  - Community:
+      - Take part:
+          - Contributing: community/contributing.md
+          - Code of Conduct: community/code-of-conduct.md
+          - Governance: community/governance.md
+          - Roadmap: community/roadmap.md
+      - Help and policies:
+          - Support: community/support.md
+          - Security: community/security.md
+          - Privacy: community/privacy.md

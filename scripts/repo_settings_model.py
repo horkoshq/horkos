@@ -15,7 +15,17 @@ from pathlib import Path
 from typing import Any
 
 REPOSITORY_FILE = "repository.json"
+PAGES_FILE = "pages.json"
 RULESET_PREFIX = "ruleset-"
+
+# The GitHub Pages settings pages.json keeps, from GET /repos/{repo}/pages. The rest of the
+# response (url, status, html_url, source, public, custom_404, https_certificate) describes the
+# published site, not how it is set up. With build_type "workflow" the Docs workflow publishes it.
+PAGES_KEYS = ("build_type", "cname", "https_enforced")
+PAGE_BUILD_TYPES = ("legacy", "workflow")
+# What a new github.io site starts with: POST /pages takes only build_type, so the plan sends the
+# other settings afterwards, and only when the file wants something else.
+PAGES_CREATED = {"cname": None, "https_enforced": True}
 
 # The fields a ruleset file keeps. The rest of a GET response (id, node_id, source, timestamps,
 # _links, current_user_can_bypass) describes the copy on GitHub, not the rules.
@@ -126,6 +136,21 @@ def export_repository(repo: dict[str, Any], toggles: dict[str, bool]) -> dict[st
     return normalize(document)
 
 
+def export_pages(raw: dict[str, Any]) -> dict[str, Any]:
+    """pages.json from GET /repos/{repo}/pages."""
+    return normalize({key: raw.get(key) for key in PAGES_KEYS})
+
+
+def validate_pages(document: Any) -> None:
+    """pages.json must hold exactly the Pages settings this script knows how to apply."""
+    fix = "Run `just repo-settings-export` to see the expected layout."
+    if not isinstance(document, dict) or set(document) != set(PAGES_KEYS):
+        raise SettingsError(f"{PAGES_FILE} must have exactly: {', '.join(PAGES_KEYS)}.", fix)
+    if document["build_type"] not in PAGE_BUILD_TYPES:
+        message = f"{PAGES_FILE}: build_type must be one of: {', '.join(PAGE_BUILD_TYPES)}."
+        raise SettingsError(message, fix)
+
+
 def validate_repository(document: Any) -> None:
     """repository.json must hold exactly the settings this script knows how to apply."""
     groups: dict[str, tuple[str, ...]] = {
@@ -156,8 +181,10 @@ def load_files(directory: Path) -> dict[str, Any]:
             message = f"{path.name} is not valid JSON: {error}."
             raise SettingsError(message, "Fix the file.") from error
     validate_repository(files[REPOSITORY_FILE])
+    if PAGES_FILE in files:
+        validate_pages(files[PAGES_FILE])
     for name, document in files.items():
-        if name == REPOSITORY_FILE:
+        if name in (REPOSITORY_FILE, PAGES_FILE):
             continue
         if not name.startswith(RULESET_PREFIX) or not isinstance(document, dict):
             raise SettingsError(f"{name} is not a ruleset file.", "Name it ruleset-<name>.json.")
@@ -235,9 +262,15 @@ def plan(diffs: list[Diff], files: dict[str, Any], ruleset_ids: dict[str, int]) 
     analysis: dict[str, Any] = {}
     toggles: dict[str, bool] = {}
     rulesets: set[str] = set()
+    pages: dict[str, Any] = {}
+    create_pages = False
     for item in diffs:
         key = item.path[-1] if item.path else ""
-        if item.file != REPOSITORY_FILE:
+        if item.file == PAGES_FILE:
+            create_pages = create_pages or item.live is ABSENT and not item.path
+            if item.path:
+                pages[key] = item.want
+        elif item.file != REPOSITORY_FILE:
             rulesets.add(item.file)
         elif item.path == ("default_branch",) or item.path[0] in REPOSITORY_GROUPS:
             patch[key] = item.want
@@ -257,6 +290,7 @@ def plan(diffs: list[Diff], files: dict[str, Any], ruleset_ids: dict[str, int]) 
     for key in TOGGLES:
         if toggles.get(key) is True:
             steps.append(Step("PUT", TOGGLES[key], None, f"enable {key}"))
+    steps += _pages_steps(files.get(PAGES_FILE), create_pages, pages)
     for name in sorted(rulesets):
         document = normalize(files[name])
         ruleset_id = ruleset_ids.get(document["name"])
@@ -269,6 +303,20 @@ def plan(diffs: list[Diff], files: dict[str, Any], ruleset_ids: dict[str, int]) 
     return steps
 
 
+def _pages_steps(want: Any, create: bool, changed: dict[str, Any]) -> list[Step]:
+    """Create the Pages site, then set what differs from a new site's defaults; or update it."""
+    steps: list[Step] = []
+    if create:
+        body = {"build_type": want["build_type"]}
+        summary = f"turn on GitHub Pages, built by {want['build_type']}"
+        steps.append(Step("POST", "pages", body, summary))
+        changed = {key: want[key] for key in PAGES_CREATED if want[key] != PAGES_CREATED[key]}
+    if changed:
+        summary = f"update the GitHub Pages settings: {', '.join(sorted(changed))}"
+        steps.append(Step("PUT", "pages", changed, summary))
+    return steps
+
+
 # --- Guard ---------------------------------------------------------------------------------------
 
 
@@ -276,7 +324,7 @@ def required_contexts(files: dict[str, Any]) -> list[tuple[str, int | None]]:
     """Every required status check in the ruleset files, with the app it must come from."""
     contexts: set[tuple[str, int | None]] = set()
     for name, document in files.items():
-        if name == REPOSITORY_FILE:
+        if not name.startswith(RULESET_PREFIX):
             continue
         for rule in document.get("rules", []):
             if rule.get("type") != "required_status_checks":

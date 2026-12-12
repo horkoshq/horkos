@@ -20,7 +20,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import repo_settings
-from repo_settings_model import REPOSITORY_FILE, SettingsError, dump
+from repo_settings_model import PAGES_FILE, REPOSITORY_FILE, SettingsError, dump
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 RULESET_ID = 29294254
@@ -43,6 +43,8 @@ class FakeGh(repo_settings.Gh):
             "automated-security-fixes": True,
             "private-vulnerability-reporting": True,
         }
+        # GitHub Pages is off until a test turns it on, as on the repository today.
+        self.pages: dict[str, Any] | None = None
         self.writes: list[tuple[str, str]] = []
 
     def request(self, method: str, path: str, body: Any = None) -> tuple[int, Any]:
@@ -55,6 +57,8 @@ class FakeGh(repo_settings.Gh):
         if path == f"rulesets/{RULESET_ID}" and method == "PUT":
             self.ruleset.update(body)
             return 200, self.ruleset
+        if path == "pages":
+            return self.pages_request(method, body)
         if path == "vulnerability-alerts" and method == "GET":
             return (204 if self.toggles[path] else 404), None
         if path in self.toggles and method == "GET":
@@ -66,6 +70,17 @@ class FakeGh(repo_settings.Gh):
             self.repository.update({k: v for k, v in body.items() if k != "security_and_analysis"})
             return 200, self.repository
         return 404, {"message": "Not Found"}
+
+    def pages_request(self, method: str, body: Any) -> tuple[int, Any]:
+        if method == "GET":
+            return (404, {"message": "Not Found"}) if self.pages is None else (200, self.pages)
+        if method == "POST" and self.pages is None:
+            self.pages = {**fixture("pages.json"), "status": None, **body}
+            return 201, self.pages
+        if method == "PUT" and self.pages is not None:
+            self.pages.update(body)
+            return 204, None
+        return 409, {"message": "Conflict"}
 
     def paginate(self, path: str) -> list[Any]:
         if path.startswith("rulesets?"):
@@ -100,7 +115,9 @@ class ParseIncludeTest(unittest.TestCase):
         self.assertIsNone(repo_settings.parse_include(""))
 
 
-class ModesTest(unittest.TestCase):
+class ModesBase(unittest.TestCase):
+    """A fake gh, a settings directory, and a way to run a mode on them."""
+
     def setUp(self) -> None:
         self.gh = FakeGh()
         self.temp = tempfile.TemporaryDirectory()
@@ -129,6 +146,8 @@ class ModesTest(unittest.TestCase):
         )
         path.write_text(dump(document), encoding="utf-8")
 
+
+class ModesTest(ModesBase):
     def test_export_then_check_finds_no_drift(self) -> None:
         self.assertEqual(self.run_mode("export"), 0)
         self.assertEqual(
@@ -189,6 +208,39 @@ class ModesTest(unittest.TestCase):
             self.assertEqual(self.run_mode("apply", TtyInput()), 0)
         self.assertEqual(self.gh.writes, [("PUT", f"rulesets/{RULESET_ID}")])
         self.assertIn("Nothing to apply", self.out.getvalue())
+        self.assertEqual(self.run_mode("check"), 0)
+
+
+class PagesModesTest(ModesBase):
+    """GitHub Pages: absent from the export while off, created by apply, then left alone."""
+
+    def add_pages(self) -> None:
+        pages = {"build_type": "workflow", "cname": None, "https_enforced": True}
+        (self.directory / PAGES_FILE).write_text(dump(pages), encoding="utf-8")
+
+    def test_export_writes_pages_only_when_on(self) -> None:
+        self.run_mode("export")
+        self.assertFalse((self.directory / PAGES_FILE).exists())
+        self.gh.pages = fixture("pages.json")
+        self.run_mode("export")
+        exported = json.loads((self.directory / PAGES_FILE).read_text(encoding="utf-8"))
+        want = {"build_type": "workflow", "cname": None, "https_enforced": True}
+        self.assertEqual(exported, want)
+
+    def test_check_reports_pages_off(self) -> None:
+        self.run_mode("export")
+        self.add_pages()
+        self.assertEqual(self.run_mode("check"), 1)
+        self.assertIn("pages.json: (whole file)", self.out.getvalue())
+
+    def test_apply_turns_pages_on_once(self) -> None:
+        self.run_mode("export")
+        self.add_pages()
+        with mock.patch("builtins.input", return_value="y"):
+            self.assertEqual(self.run_mode("apply", TtyInput()), 0)
+            self.assertEqual(self.run_mode("apply", TtyInput()), 0)
+        self.assertEqual(self.gh.writes, [("POST", "pages")])
+        self.assertIn("turn on GitHub Pages, built by workflow", self.out.getvalue())
         self.assertEqual(self.run_mode("check"), 0)
 
 

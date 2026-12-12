@@ -1,0 +1,72 @@
+{#-
+  Horkos overrides of the Zensical theme. Templates are MiniJinja.
+-#}
+{% extends "base.html" %}
+
+{#- The page title: "Page - Horkos", or "Horkos" alone on the home page, whose title is the site's
+    name. The browser tab and the cards both use it. -#}
+{% macro page_title() -%}
+  {%- set meta = page.meta or {} -%}
+  {%- set name = meta.title or (page.title | striptags if page.title else "") -%}
+  {%- if not name or name == config.site_name or page.is_homepage -%}
+    {{ config.site_name }}
+  {%- else -%}
+    {{ name }} - {{ config.site_name }}
+  {%- endif -%}
+{%- endmacro %}
+
+{% block htmltitle %}
+  <title>{{ page_title() }}</title>
+{% endblock %}
+
+{#- Open Graph and Twitter cards. The image is the design system's social preview, served from
+    this site; card images must be absolute URLs, so it is joined to site_url. -#}
+{% block extrahead %}
+  {% set meta = page.meta or {} %}
+  {% set description = meta.description or config.site_description %}
+  {% set title = page_title() %}
+  {% set image = config.site_url ~ config.extra.social_image %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta property="og:title" content="{{ title | e }}">
+  <meta property="og:description" content="{{ description | e }}">
+  {% if page.canonical_url %}
+    <meta property="og:url" content="{{ page.canonical_url }}">
+  {% endif %}
+  <meta property="og:image" content="{{ image }}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="{{ config.extra.social_image_alt | e }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ title | e }}">
+  <meta name="twitter:description" content="{{ description | e }}">
+  <meta name="twitter:image" content="{{ image }}">
+  <meta name="twitter:image:alt" content="{{ config.extra.social_image_alt | e }}">
+{% endblock %}
+
+{#- The design tokens switch theme on data-theme, the theme on data-md-color-scheme. The header
+    sets the scheme on <body> as it is parsed, so this runs right after it, before the content is
+    drawn: it copies the scheme to data-theme on <html>, choosing the high-contrast pair when the
+    system asks for more contrast, and follows every later change. -#}
+{% block header %}
+  {{ super() }}
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var body = document.body;
+      var contrast = window.matchMedia("(prefers-contrast: more)");
+      function sync() {
+        var dark = body.getAttribute("data-md-color-scheme") === "slate";
+        var theme = (contrast.matches ? "hc-" : "") + (dark ? "dark" : "light");
+        root.setAttribute("data-theme", theme);
+      }
+      sync();
+      new MutationObserver(sync).observe(body, {
+        attributes: true,
+        attributeFilter: ["data-md-color-scheme"],
+      });
+      contrast.addEventListener("change", sync);
+    })();
+  </script>
+{% endblock %}

@@ -57,11 +57,17 @@ package = "nodeenv"
 license = "BSD"
 reason = "Its LICENSE file is the 3-clause BSD licence (BSD-3-Clause); its metadata says only BSD."
 
+[[exceptions]]
+package = "Jinja2"
+license = "License :: OSI Approved :: BSD License"
+reason = "Its LICENSE.txt is the 3-clause BSD licence (BSD-3-Clause); its metadata names only BSD."
+
 # Where the dependencies come from, one source per ecosystem. Commands run from the repository root
 # with a list of arguments, never through a shell, and print JSON in the source's format.
 
-# Every distribution installed in the environment `horkos` runs in: with `uv --directory server run`,
-# the server and its dev tools as locked in server/uv.lock. This project's own package is skipped.
+# Every distribution installed in the environment `horkos` runs in: with `uv --directory server run
+# --all-groups`, the server and every dependency group (dev tools and the docs site's Zensical) as
+# locked in server/uv.lock. This project's own package is skipped.
 [[sources]]
 name = "python"
 format = "python-environment"

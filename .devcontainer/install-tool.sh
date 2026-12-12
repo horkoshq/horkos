@@ -11,7 +11,7 @@
 # Every download is checked against the SHA-256 its publisher lists next to it.
 #
 # It stays in bash on purpose: it runs only inside the Linux dev container image, as the
-# Dockerfile builds it, never on a contributor's own system. See docs/platforms.md.
+# Dockerfile builds it, never on a contributor's own system. See docs/get-started/platforms.md.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

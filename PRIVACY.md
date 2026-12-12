@@ -75,7 +75,7 @@ Until redaction exists, a secret that shows up in an agent's output or in a comm
 
 ## The docs site
 
-The Horkos documentation will be hosted on GitHub Pages. The project will add no analytics or tracking to it. GitHub hosts the site, so [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies to your visits.
+The docs site, [horkoshq.github.io/horkos](https://horkoshq.github.io/horkos/), is a static site on GitHub Pages, with no analytics or cookies from Horkos and nothing loaded from other sites; GitHub may log your visits, as [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) says.
 
 ## How this statement changes
 
