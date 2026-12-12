@@ -79,6 +79,10 @@
        engine script
        and see each
        event
+     \e[36mhorkos sample create <path>\e[0m
+       Create a made-up
+       project repo to
+       try Horkos on
    History
      \e[36mhorkos ledger list\e[0m
        List the room's

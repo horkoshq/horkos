@@ -1,0 +1,17 @@
+"""The API's routes: each path and the function that answers it."""
+
+from api.accounts import FIELDS
+
+
+def health() -> dict[str, object]:
+    return {"status": "ok"}
+
+
+def account_fields() -> dict[str, object]:
+    return {"fields": list(FIELDS)}
+
+
+ROUTES = {
+    "/health": health,
+    "/accounts/fields": account_fields,
+}

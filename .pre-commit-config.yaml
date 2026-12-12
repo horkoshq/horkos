@@ -62,7 +62,10 @@ repos:
       - id: mixed-line-ending
         args: [--fix=lf]
         exclude: ^(design/(?!README\.md$)|server/src/horkos/data/|docs/assets/brand/)
+      # The sample repo's SSH test key is published on purpose and never trusted: see
+      # server/src/horkos/sample/data/README.md. gitleaks skips the same one path, in .gitleaks.toml.
       - id: detect-private-key
+        exclude: ^server/src/horkos/sample/data/test_signing_key$
       - id: check-executables-have-shebangs
         stages: [pre-commit]
       - id: check-symlinks

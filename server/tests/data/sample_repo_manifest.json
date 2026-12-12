@@ -1,0 +1,84 @@
+{
+  "format": 1,
+  "refs": {
+    "refs/heads/feature/binary": "7ae529ce7765e136153812655b437294bf92096c",
+    "refs/heads/feature/binary-changed": "a90c87d60211b117529d5e4170f246ab805d9121",
+    "refs/heads/feature/clean": "ad1cadb4290b6e2e56b21f52d0197363c2478000",
+    "refs/heads/feature/clean-shifted": "ae25d5fe676e445e3577f01f71f4232d07b91447",
+    "refs/heads/feature/conflict": "b21c3c26bf43e12c7b84ef4dd779c89219a7a6fe",
+    "refs/heads/feature/conflict-resolved": "9153b9a3356889948f46e78147e69aa15a5e9c47",
+    "refs/heads/feature/first": "b75eb94c0ef1cdb2b3e0735b33e777e2446f0792",
+    "refs/heads/feature/migration": "119380de75906f5d4f9fc5f86b1fd83322b191d5",
+    "refs/heads/feature/migration-changed": "c0607a9a04e7086777c1d4d2ce3cd1228612d3b7",
+    "refs/heads/feature/reword": "0d0f11dac48493e92591214da6259a65b0511b9a",
+    "refs/heads/feature/reword-amended": "f0a2506c44cb99d4044ac9ec81a15a5b6a4cd1ae",
+    "refs/heads/feature/signed": "74f6a35ce4b18384830dffdadb1448f9a72a7391",
+    "refs/heads/main": "5c2d97ce619fc650eacc6957d0d15df9662aa513",
+    "refs/tags/v0.1.0": "564b40af0ec68004dffefff4a638b59ae009fb50"
+  },
+  "trees": {
+    "refs/heads/feature/binary": "7a76a56cecafbb0f4c942286c8b9e81af617bd07",
+    "refs/heads/feature/binary-changed": "79d0bebcd749265d84ed173b760887536752cda5",
+    "refs/heads/feature/clean": "383bef43bdc66cc6cac082d71fed51d2bb820646",
+    "refs/heads/feature/clean-shifted": "78859b2b6908af9d084e7ecf2cc3cb525c76db05",
+    "refs/heads/feature/conflict": "9584536868ac57a1dea811f8b0145c3f0aedfcd2",
+    "refs/heads/feature/conflict-resolved": "1e810292ae8e7abb57ed9b12cc3d73617134ff86",
+    "refs/heads/feature/first": "34220fe6faa5866e5006daaf9c13c1c96e1030e1",
+    "refs/heads/feature/migration": "cd7af4390a5ab69174ba736b0da5c43827bd1f0c",
+    "refs/heads/feature/migration-changed": "5a93fdc6fe39e979893054af2b77974123100ba8",
+    "refs/heads/feature/reword": "29e69aa8230b60ce3d1c6c2813bef68f459732bb",
+    "refs/heads/feature/reword-amended": "29e69aa8230b60ce3d1c6c2813bef68f459732bb",
+    "refs/heads/feature/signed": "f8c5ae93409db104a6e783b411ebe7e9622361e5",
+    "refs/heads/main": "1096e032d1bf3c5ce79d665eae7e1207e761daf8"
+  },
+  "situations": [
+    {
+      "name": "clean",
+      "description": "The branch is reviewed and has not changed since.",
+      "before": "refs/heads/feature/clean",
+      "after": "refs/heads/feature/clean"
+    },
+    {
+      "name": "shifted",
+      "description": "Rebased onto a newer main with no conflict: same patches, new hashes.",
+      "before": "refs/heads/feature/clean",
+      "after": "refs/heads/feature/clean-shifted"
+    },
+    {
+      "name": "content-changed",
+      "description": "Rebased with a conflict resolved by hand: the patch content changed.",
+      "before": "refs/heads/feature/conflict",
+      "after": "refs/heads/feature/conflict-resolved"
+    },
+    {
+      "name": "amended",
+      "description": "Only the tip's message was amended: same tree, same parent.",
+      "before": "refs/heads/feature/reword",
+      "after": "refs/heads/feature/reword-amended"
+    },
+    {
+      "name": "sensitive-diff-changed",
+      "description": "Made again with only the change under migrations/, a sensitive path, different.",
+      "before": "refs/heads/feature/migration",
+      "after": "refs/heads/feature/migration-changed"
+    },
+    {
+      "name": "binaries",
+      "description": "Made again with only a binary file's bytes different.",
+      "before": "refs/heads/feature/binary",
+      "after": "refs/heads/feature/binary-changed"
+    },
+    {
+      "name": "signed",
+      "description": "Two commits signed with the sample's SSH test key.",
+      "before": null,
+      "after": "refs/heads/feature/signed"
+    },
+    {
+      "name": "first-build",
+      "description": "A branch with no earlier review: nothing to compare against.",
+      "before": null,
+      "after": "refs/heads/feature/first"
+    }
+  ]
+}

@@ -90,6 +90,14 @@ config-docs:
     uv run --project server --locked horkos config schema --output docs/schema/horkos.schema.json
     uv run --project server --locked horkos config schema --reference docs/reference/configuration.md
 
+# The golden manifest and the situations table are listed in .horkos/generated.txt with this same
+# command, so `check-generated` fails when they drift from the story. See "The sample repo" in
+# CONTRIBUTING.md.
+
+# Write the sample repo's golden manifest and the docs site's situations table from its story
+sample-manifest:
+    uv run --project server --locked horkos sample manifest --output server/tests/data/sample_repo_manifest.json --situations docs/reference/sample-situations.md
+
 # Fail if any hand-written file is over 500 lines
 check-lines:
     {{ uv_run }} horkos check lines

@@ -79,6 +79,10 @@
        engine script
        and see each
        event
+     horkos sample create <path>
+       Create a made-up
+       project repo to
+       try Horkos on
    History
      horkos ledger list
        List the room's

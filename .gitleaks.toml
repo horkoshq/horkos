@@ -1,0 +1,15 @@
+# gitleaks settings, read from the repository root by the pre-commit hook in
+# .pre-commit-config.yaml and by the Secrets job in .github/workflows/security.yml. Every default
+# rule stays on; the one exception below is one file, matched by its exact path.
+# Syntax: https://github.com/gitleaks/gitleaks#configuration (gitleaks 8.25 and later).
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+# The sample repo's SSH signing key, published on purpose and never to be trusted: Ed25519 signs
+# deterministically, so committing the key is what lets the sample's signed commits have the same
+# SHA on every machine. Only the sample repo's own .git/allowed_signers trusts it, and a test
+# checks that no other allowed signers file does. See server/src/horkos/sample/data/README.md.
+description = "The sample repo's published test signing key, which nothing trusts"
+paths = ['''^server/src/horkos/sample/data/test_signing_key$''']

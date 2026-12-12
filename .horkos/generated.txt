@@ -47,3 +47,10 @@ docs/reference/configuration.md | uv run --project server --locked horkos config
 # The engine contract rules, written from the rule docstrings in server/src/horkos/engines/contract/
 # and included whole by docs/reference/engines.md. Regenerate after changing a rule; never edit it.
 docs/reference/engine-rules.md | uv run --no-project python scripts/engine_rules.py
+
+# The sample repo's manifest as committed, which tests/sample/test_reproducible.py compares every
+# build against on Linux, macOS and Windows, and the situations table that
+# docs/reference/sample-repo.md includes. Both come from the story in server/src/horkos/sample/:
+# after changing it on purpose, run `just sample-manifest` and review every hash that moved.
+server/tests/data/sample_repo_manifest.json | uv run --project server --locked horkos sample manifest --output server/tests/data/sample_repo_manifest.json --situations docs/reference/sample-situations.md
+docs/reference/sample-situations.md | uv run --project server --locked horkos sample manifest --output server/tests/data/sample_repo_manifest.json --situations docs/reference/sample-situations.md
