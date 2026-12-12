@@ -96,6 +96,7 @@ def test_the_checks_are_registered_in_the_checks_group() -> None:
         ("horkos check audit", CHECKS),
         ("horkos check hashes", CHECKS),
         ("horkos check terms", CHECKS),
+        ("horkos check commit-title", CHECKS),
     ]
     assert all("hooks" not in entry.usage for entry in home_commands())
 

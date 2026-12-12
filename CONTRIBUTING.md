@@ -92,7 +92,7 @@ When you commit, the hooks check the files you staged:
 - `web/`: Biome applies its safe fixes and formats the code.
 - `desktop/`: `cargo fmt --check` checks the formatting. Clippy is too slow for a commit hook, so it runs in `just check` and CI.
 
-The `commit-msg` hook then checks the message. It rejects a commit with no `Signed-off-by:` trailer (see [Sign your commits](#sign-your-commits-dco)) and a message with tool attribution (see [AI-assisted contributions](#ai-assisted-contributions)). `just hooks-test` runs its tests.
+The `commit-msg` hooks then check the message. They reject a commit with no `Signed-off-by:` trailer (see [Sign your commits](#sign-your-commits-dco)), a message with tool attribution (see [AI-assisted contributions](#ai-assisted-contributions)), and a first line that breaks the [commit rules](#commits). `just hooks-test` runs the tests of the first two checks.
 
 When you push, the `pre-push` hook scans what the push publishes for private terms. It passes at once unless you keep a private term list: see [Private term scan](#private-term-scan).
 
@@ -279,7 +279,7 @@ These are the types we use:
 | `chore` | Maintenance that fits no other type |
 | `revert` | Reverting an earlier commit |
 
-The scope is optional. It names the part of the project the change touches, such as `server`, `web`, `desktop` or `docs`.
+The scope is optional. It names the part of the project the change touches, and must be one of: `server`, `web`, `desktop`, `docs`, `design`, `cli`, `ci`, `deps` or `release`.
 
 Mark a breaking change with `!` after the type or scope, or with a `BREAKING CHANGE:` footer that explains what breaks and how to migrate:
 
@@ -290,6 +290,18 @@ BREAKING CHANGE: clients must now send the token in the Authorization header.
 ```
 
 Write the description in the imperative mood ("add", not "added"). Releases and the changelog are generated from these messages, so write them for someone reading the changelog.
+
+The header, the first line, is at most 72 characters. Start the description with a lowercase letter and don't end it with a full stop.
+
+These rules live in one file, `.horkos/commits.toml`: the types, the scopes, the length limit and the exemptions. The table and the scope list above must match it, and a server test fails if they differ. Two checks read it: the `commit-msg` hook checks every commit you make, and the **PR title** workflow checks every pull request title. The hook exempts the messages git writes itself (`Merge ...` and `Revert "..."`) and `fixup!`, `squash!` and `amend!` commits. A pull request title is never exempt.
+
+To check a title before you use it:
+
+```sh
+uv --directory server run --locked horkos check commit-title "feat(web): add the queue board"
+```
+
+It prints each problem on its own line, a corrected title where it can build one, and exits with 1 if anything is wrong. `--stdin` reads the title from standard input, and `--message-file <path>` checks the first line of a commit message file, as the hook does.
 
 ## Sign your commits (DCO)
 
@@ -318,7 +330,11 @@ A pull request with any commit that lacks a sign-off cannot be merged.
 
 - Fill in the [pull request template](.github/pull_request_template.md). Its checklist follows the definition of done below.
 - Keep each pull request small and focused on one change. Split unrelated changes into separate pull requests.
-- The pull request title becomes the commit message when it is squash merged, so it must follow Conventional Commits, for example `fix(web): keep the queue board sorted after a refresh`.
+- The pull request title becomes the commit message when it is squash merged, so it must follow the [commit rules](#commits) in `.horkos/commits.toml`, for example `fix(web): keep the queue board sorted after a refresh`. The **PR title** workflow checks it when you open the pull request, push to it or edit its title, and shows each problem as an annotation on the run. To fix a title, edit it, and the check runs again:
+
+  ```sh
+  gh pr edit <number> --title "fix(web): keep the queue board sorted after a refresh"
+  ```
 - Link the issue it resolves in the description, for example `Closes #123`.
 - Say what changed, why, and how you tested it.
 - Open a draft pull request if you want early feedback.

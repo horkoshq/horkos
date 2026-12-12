@@ -167,7 +167,7 @@ def test_bare_horkos_piped_prints_the_screen_without_art() -> None:
     assert result.stderr == ""
     assert result.stdout.startswith(f"   horkos {__version__}\n")
     assert "@" not in result.stdout
-    assert "     horkos check lines       Find hand-written files over the line limit\n" in (
+    assert "     horkos check lines          Find hand-written files over the line limit\n" in (
         result.stdout
     )
     assert "hooks" not in result.stdout

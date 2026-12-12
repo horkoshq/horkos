@@ -20,6 +20,7 @@ from typing import Annotated
 import typer
 
 from horkos.checks.annotations import OutputFormat, violation_annotation
+from horkos.checks.commit_title_cli import COMMIT_TITLE_HELP, commit_title_command
 from horkos.checks.files import CheckError, list_files, repo_root
 from horkos.checks.generated import (
     DEFAULT_TIMEOUT_SECONDS,
@@ -46,7 +47,8 @@ check_app = new_app(
     f"Check that every hand-written file is {MAX_LINES} lines or fewer, that every file "
     f"exempt as generated is really written by its listed command, that dependencies "
     f"have allowed licences and no fixable known vulnerability, that exported files match "
-    f"their SHA-256 manifest, and that no private term is about to leave this machine.",
+    f"their SHA-256 manifest, that no private term is about to leave this machine, and that "
+    f"commit and PR titles follow the commit rules.",
     no_args_is_help=True,
 )
 
@@ -233,3 +235,10 @@ command(
     group=CHECKS,
     description="Find private terms before they leave this machine",
 )(terms_command)
+command(
+    check_app,
+    "commit-title",
+    help=COMMIT_TITLE_HELP,
+    group=CHECKS,
+    description="Check a commit or PR title against the commit rules",
+)(commit_title_command)

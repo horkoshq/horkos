@@ -1,0 +1,62 @@
+# The commit rules: the one place they live. `horkos check commit-title` reads this file, and so do
+# the two checks that run it: the PR title workflow (.github/workflows/pr-title.yml) on every pull
+# request title, and the commit-msg hook (.pre-commit-config.yaml) on every local commit message.
+# See "Commits" and "Pull requests" in CONTRIBUTING.md.
+#
+# The header of a message, its first line, follows Conventional Commits 1.0.0:
+#
+#   <type>[(<scope>)][!]: <description>
+#
+# Pull requests are squash merged, so the PR title becomes the commit message on main and later the
+# changelog line. A key that is missing, has the wrong kind of value, or is not known here is a
+# config error: the check exits 3 and names the key.
+
+# The scopes a header may name in parentheses, such as `fix(web): ...`. Each is a part of the
+# project. Dependabot writes `build(deps)` and `ci(deps)`, so `deps` is here.
+scopes = ["server", "web", "desktop", "docs", "design", "cli", "ci", "deps", "release"]
+
+# Whether every header must name a scope. When false, `feat: ...` and `feat(web): ...` both pass.
+require-scope = false
+
+# Python regular expressions, each searched for in the header of a local commit message. A header
+# that matches one is exempt from every rule, because git or a later rebase writes it: merges,
+# reverts, and the fixup!, squash! and amend! commits that `git rebase --autosquash` folds away.
+# They apply only with `--kind commit`. A pull request title is never exempt.
+exempt-commit-patterns = [
+  # `git merge` and `git pull`: Merge branch 'x', Merge remote-tracking branch 'origin/x', and so on.
+  '^Merge (branch|branches|remote-tracking branch|tag|commit) ',
+  # `git revert`: Revert "<the subject of the reverted commit>".
+  '^Revert ".*"$',
+  # `git commit --fixup`, `--squash` and `--fixup=amend:` / `--fixup=reword:`.
+  '^(fixup|squash|amend)! ',
+]
+
+# The types a header may start with, each with what it is for, in the order CONTRIBUTING.md lists
+# them. A type is matched exactly, in lowercase. Keep the types table in CONTRIBUTING.md equal to
+# this table: a server test fails if the two differ. Release automation will read these too.
+[types]
+feat = "A new feature"
+fix = "A bug fix"
+docs = "Documentation only"
+refactor = "A code change that neither fixes a bug nor adds a feature"
+perf = "A change that improves performance"
+test = "Adding or fixing tests"
+build = "The build system or dependencies"
+ci = "CI configuration and scripts"
+chore = "Maintenance that fits no other type"
+revert = "Reverting an earlier commit"
+
+[header]
+# The most characters the header may have, counting the type, scope and description.
+max-length = 72
+
+[description]
+# The description, after `: `, must not start with a capital letter: `add`, not `Add`.
+lowercase-start = true
+# The description must not end with a full stop.
+no-trailing-period = true
+
+[breaking]
+# Whether a header may mark a breaking change with `!` after the type or scope, such as
+# `feat(server)!: ...`. A `BREAKING CHANGE:` footer in the body is always allowed.
+allow-bang = true

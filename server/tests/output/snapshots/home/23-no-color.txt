@@ -33,6 +33,11 @@
        terms before
        they leave this
        machine
+     horkos check commit-title
+       Check a commit
+       or PR title
+       against the
+       commit rules
 
    Run horkos <command>
    --help for details.
