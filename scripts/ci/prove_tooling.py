@@ -35,7 +35,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 STEP_TIMEOUT = 900
-TERM = "quillfeather-7d31"
+# Built here, so that only the proof file holds the term, not this script.
+TERM = "-".join(("quillfeather", "7d31"))
 PROOF_FILE = "tooling-proof.txt"
 TREE_TIMEOUT = 5
 
@@ -145,6 +146,8 @@ def prove_hooks() -> None:
 
         remote = work / "remote.git"
         git(work, "init", "--quiet", "--bare", str(remote), env=env)
+        # CI checks out one commit, so the clone is shallow, and a push from it needs this.
+        git(remote, "config", "receive.shallowUpdate", "true", env=env)
         git(clone, "remote", "add", "proof", str(remote), env=env)
         terms = work / "terms.txt"
         terms.write_text(f"# Invented for this proof.\n{TERM}\n", encoding="utf-8")

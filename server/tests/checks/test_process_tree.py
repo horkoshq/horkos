@@ -51,6 +51,7 @@ class FakeTaskkill:
         if self.error is not None:
             raise self.error
         if self.kill_group:
+            assert sys.platform != "win32"  # Only the POSIX-only test below sets kill_group.
             os.killpg(int(argv[-1]), signal.SIGKILL)
 
 
@@ -84,6 +85,7 @@ def test_windows_still_stops_the_command_when_taskkill_fails(error: Exception) -
 
 @posix_only
 def test_linux_and_macos_stop_the_group() -> None:
+    assert sys.platform != "win32"  # For the type checker: os.killpg is POSIX only.
     process = sleeper(new_session=True)
     stop_tree(process, sys.platform)
     assert process.returncode == -signal.SIGKILL
@@ -91,6 +93,7 @@ def test_linux_and_macos_stop_the_group() -> None:
 
 @posix_only
 def test_a_group_that_already_ended_is_not_an_error() -> None:
+    assert sys.platform != "win32"  # For the type checker: os.killpg is POSIX only.
     process = sleeper(new_session=True)
     os.killpg(process.pid, signal.SIGKILL)
     process.wait()

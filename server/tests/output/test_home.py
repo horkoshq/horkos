@@ -198,6 +198,7 @@ def test_no_art_on_help_or_other_commands() -> None:
 )
 @pytest.mark.parametrize(("width", "art"), [(100, "@@@@@"), (70, "|--(")])
 def test_a_real_terminal_shows_the_banner(width: int, art: str) -> None:
+    assert sys.platform != "win32"  # For the type checker: pty, fcntl and termios are POSIX only.
     import fcntl
     import pty
     import struct

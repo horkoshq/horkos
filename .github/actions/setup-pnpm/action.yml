@@ -20,9 +20,12 @@ runs:
     # The store goes in the runner's temporary directory, on the same disk as the checkout, so pnpm
     # can hard-link packages from it into web/node_modules. COREPACK_HOME puts Corepack's download
     # of pnpm there too, the same path on every system: its default differs on Windows.
+    # The Windows image installs yarn globally, and its yarn.cmd would block Corepack's own shim,
+    # so a global yarn or pnpm is removed first, as Corepack's README says.
     - name: Install Corepack
       shell: bash
       run: |
+        npm uninstall --global yarn pnpm
         npm install --global corepack@latest
         echo "pnpm_config_store_dir=${RUNNER_TEMP}/pnpm-store" >>"${GITHUB_ENV}"
         echo "COREPACK_HOME=${RUNNER_TEMP}/corepack" >>"${GITHUB_ENV}"
