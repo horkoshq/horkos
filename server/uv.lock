@@ -355,6 +355,7 @@ name = "horkos-cli"
 version = "0.0.0"
 source = { editable = "." }
 dependencies = [
+    { name = "pydantic" },
     { name = "typer" },
 ]
 
@@ -371,7 +372,10 @@ docs = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "typer", specifier = ">=0.29.3" }]
+requires-dist = [
+    { name = "pydantic", specifier = ">=2.14.4" },
+    { name = "typer", specifier = ">=0.29.3" },
+]
 
 [package.metadata.requires-dev]
 dev = [
