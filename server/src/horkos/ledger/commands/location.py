@@ -1,0 +1,91 @@
+"""Which ledger file a command reads: --ledger, or ledger.db in the paths.state folder.
+
+A standard state folder for each operating system isn't in this version yet, so with neither
+the command says how to name one.
+"""
+
+from pathlib import Path
+from typing import Annotated, NoReturn
+
+import typer
+
+from horkos.config import (
+    CONFIG_NAME,
+    CONFIG_VARIABLE,
+    ConfigLoadError,
+    load_config,
+    resolve_local_path,
+)
+from horkos.ledger import LedgerError, LedgerReader
+from horkos.output import Console, ExitCode
+
+LEDGER_NAME = "ledger.db"
+
+LedgerOption = Annotated[
+    Path | None,
+    typer.Option(
+        "--ledger",
+        help=f"The ledger file to read. Without it, {LEDGER_NAME} in the paths.state folder "
+        f"that {CONFIG_NAME} sets.",
+        show_default=False,
+    ),
+]
+
+
+ConfigOption = Annotated[
+    Path | None,
+    typer.Option(
+        "--config",
+        help=f"The {CONFIG_NAME} that sets paths.state. Without it, the file {CONFIG_VARIABLE} "
+        f"names, or else the first {CONFIG_NAME} in the current folder or a folder above it.",
+        show_default=False,
+    ),
+]
+
+
+def _no_location(out: Console, why: str) -> NoReturn:
+    out.fail(
+        f"No ledger to read: {why}.",
+        f"pass the ledger file with --ledger PATH, or set paths.state in {CONFIG_NAME}. This "
+        "version of Horkos has no standard state folder for your system yet.",
+        ExitCode.USAGE,
+    )
+
+
+def ledger_path(out: Console, ledger: Path | None, config: Path | None) -> Path:
+    """The ledger file to read: `ledger`, or <paths.state>/ledger.db from horkos.yaml."""
+    if ledger is not None:
+        return ledger
+    try:
+        loaded = load_config(config)
+    except ConfigLoadError as error:
+        if config is None and any(p.code == "config_not_found" for p in error.problems):
+            _no_location(out, f"no --ledger was given and no {CONFIG_NAME} was found")
+        count = len(error.problems)
+        out.fail(
+            f"{CONFIG_NAME} has {count} problem{'' if count == 1 else 's'}, so the ledger's "
+            "folder isn't known.",
+            f"run horkos config validate to see {'it' if count == 1 else 'them'}, or pass "
+            "--ledger PATH.",
+            ExitCode.CONFIG,
+        )
+    state = loaded.config.paths.state
+    if state is None:
+        _no_location(out, f"no --ledger was given and {CONFIG_NAME} doesn't set paths.state")
+    folder = resolve_local_path(state, home=Path.home(), folder=loaded.folder)
+    return folder / LEDGER_NAME
+
+
+def open_ledger(out: Console, ledger: Path | None, config: Path | None) -> LedgerReader:
+    """A read-only reader on the ledger, or the error and its fix, then exit 1."""
+    path = ledger_path(out, ledger, config)
+    if not path.is_file():
+        out.fail(
+            f"There's no ledger at {path}.",
+            f"check --ledger, or paths.state in {CONFIG_NAME}. Run horkos ledger path to see "
+            "which file Horkos reads.",
+        )
+    try:
+        return LedgerReader.open(path)
+    except LedgerError as error:
+        out.fail(error.what, error.fix or "check the path to the ledger file.")

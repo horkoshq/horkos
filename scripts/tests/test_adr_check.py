@@ -76,10 +76,12 @@ class AdrCheckTest(unittest.TestCase):
         )
 
     def test_a_gap_in_the_numbers_fails(self) -> None:
-        (self.dir / "0004-zensical-docs-site.md").rename(self.dir / "0005-zensical-docs-site.md")
-        self.assert_problem(
-            "0005-zensical-docs-site.md", "there is no ADR 0004", "rename it to 0004-"
-        )
+        # Move the newest ADR one number up, so the test holds however many ADRs there are.
+        newest = sorted(self.dir.glob("[0-9][0-9][0-9][0-9]-*.md"))[-1]
+        number = int(newest.name[:4])
+        moved = f"{number + 1:04d}{newest.name[4:]}"
+        newest.rename(self.dir / moved)
+        self.assert_problem(moved, f"there is no ADR {number:04d}", f"rename it to {number:04d}-")
 
     def test_a_file_not_named_like_an_adr_fails(self) -> None:
         (self.dir / "notes.md").write_text("---\ntitle: x\n---\n", encoding="utf-8")

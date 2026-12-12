@@ -23,6 +23,7 @@ MAY_CALL_REPLACE_FILE = {
 WRITES_OTHER_FILES = {
     CONFIG / "document" / "write.py": "replace_file itself",
     CONFIG / "commands" / "schema.py": "the JSON Schema and the reference page, for --output",
+    SOURCE / "horkos" / "ledger": "the ledger, through SQLite, and horkos ledger export --output",
 }
 WRITE_METHODS = {"write_text", "write_bytes", "touch", "rename", "symlink_to", "hardlink_to"}
 WRITE_FUNCTIONS = {

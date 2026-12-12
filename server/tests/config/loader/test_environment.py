@@ -20,6 +20,7 @@ TOOL_SETTINGS = {
     "HORKOS_NO_BANNER": "drops the art from the home screen",
     "HORKOS_PRIVATE_TERMS": "names the private term list",
     "HORKOS_UPDATE_SNAPSHOTS": "rewrites the home screen snapshots in the tests",
+    "HORKOS_BENCHMARK": "runs the ledger benchmark in the tests",
 }
 """Every HORKOS_ variable that is one of the tool's settings, not a key of horkos.yaml."""
 

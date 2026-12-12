@@ -13,6 +13,7 @@ nav:
   - Reference:
       - Configuration: reference/configuration.md
       - JSON Schema: schema/horkos.schema.json
+      - Ledger: reference/ledger.md
   - Design:
       - design/index.md
       - Foundations:

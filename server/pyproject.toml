@@ -99,6 +99,7 @@ addopts = [
     "--cov-report=term-missing",
 ]
 xfail_strict = true
+markers = ["slow: a benchmark, skipped unless HORKOS_BENCHMARK is set"]
 filterwarnings = ["error"]
 
 [tool.coverage.run]

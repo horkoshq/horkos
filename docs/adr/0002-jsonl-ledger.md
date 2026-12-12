@@ -1,13 +1,13 @@
 ---
 title: "ADR-0002: An append-only JSONL ledger for room state"
 description: "Room state is an append-only ledger of JSON Lines events, each with a schema version, replayed on start."
-status: Accepted
+status: Superseded by ADR-0005
 date: 2026-12-12
 ---
 
 # ADR-0002: An append-only JSONL ledger for room state
 
-**Status:** Accepted. **Date:** 12 Dec 2026.
+**Status:** Superseded by [ADR-0005](0005-sqlite-event-store.md). **Date:** 12 Dec 2026.
 
 !!! note "Not built yet"
     This ADR records a decision about code that does not exist yet. The ledger is built in P0.8-1 and P0.8-2. Until then, nothing here works.
