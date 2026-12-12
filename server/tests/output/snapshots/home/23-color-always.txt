@@ -17,6 +17,11 @@
        Print the JSON
        Schema for
        editors
+     \e[36mhorkos config migrate\e[0m
+       Update
+       horkos.yaml to
+       this version's
+       format
    Checks
      \e[36mhorkos check lines\e[0m
        Find

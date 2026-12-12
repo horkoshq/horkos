@@ -17,6 +17,11 @@
        Print the JSON
        Schema for
        editors
+     horkos config migrate
+       Update
+       horkos.yaml to
+       this version's
+       format
    Checks
      horkos check lines
        Find

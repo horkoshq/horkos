@@ -23,7 +23,6 @@ SERVER = Path(__file__).resolve().parents[2]
 PACKAGE = SERVER / "src" / "horkos" / "config"
 LOADER = PACKAGE / "loader"
 COMMANDS = "horkos.config.commands"
-LOADER_TESTS = SERVER / "tests" / "config" / "loader"
 
 
 def models_in(annotation: Any) -> set[type[BaseModel]]:
@@ -134,8 +133,15 @@ def imports(path: Path) -> set[str]:
     return names
 
 
-# The loader reads files, the schema package writes text, and the commands print: none are models.
-NOT_MODELS = (LOADER, PACKAGE / "schema", PACKAGE / "commands")
+# The loader reads files, the schema package writes text, the commands print, the document layer
+# writes horkos.yaml and the migrations read its version: none are models.
+NOT_MODELS = (
+    LOADER,
+    PACKAGE / "schema",
+    PACKAGE / "commands",
+    PACKAGE / "document",
+    PACKAGE / "migrations",
+)
 MODEL_FILES = sorted(
     path for path in PACKAGE.rglob("*.py") if not any(f in path.parents for f in NOT_MODELS)
 )
@@ -160,12 +166,17 @@ def test_other_code_imports_only_from_horkos_config() -> None:
         for path in outside
         for name in imports(path)
         if name.startswith("horkos.config.")
-        and not _tests_the_loader(path, name)
+        and not _tests_its_own_package(path, name)
         and name != COMMANDS  # The CLI adds the config commands to its root app.
     }
     assert not offenders
 
 
-def _tests_the_loader(path: Path, name: str) -> bool:
-    """The loader's own tests test its modules one by one, so they import them."""
-    return LOADER_TESTS in path.parents and name.startswith("horkos.config.loader.")
+def _tests_its_own_package(path: Path, name: str) -> bool:
+    """The loader's, the document layer's and the migrations' own tests test their modules one
+    by one, so they import them."""
+    return any(
+        SERVER / "tests" / "config" / package in path.parents
+        and name.startswith(f"horkos.config.{package}.")
+        for package in ("loader", "document", "migrations")
+    )

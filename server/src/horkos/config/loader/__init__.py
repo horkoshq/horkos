@@ -8,6 +8,7 @@ problem is reported with its file, line and column, and a fix. Import from horko
 from horkos.config.loader.environment import variable_for
 from horkos.config.loader.errors import ConfigLoadError, ConfigProblem
 from horkos.config.loader.find import CONFIG_NAME, CONFIG_VARIABLE
+from horkos.config.loader.keys import FILE_ONLY, VERSION_KEY
 from horkos.config.loader.load import LoadedConfig, load_config
 from horkos.config.loader.resolve import resolve_local_path, resolve_relative_file
 from horkos.config.loader.sources import KeyPath, Source
@@ -15,6 +16,8 @@ from horkos.config.loader.sources import KeyPath, Source
 __all__ = [
     "CONFIG_NAME",
     "CONFIG_VARIABLE",
+    "FILE_ONLY",
+    "VERSION_KEY",
     "ConfigLoadError",
     "ConfigProblem",
     "KeyPath",

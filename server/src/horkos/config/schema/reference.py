@@ -50,11 +50,11 @@ def yaml_text(data: Any) -> str:
 def reference_page() -> str:
     """The whole reference page, ending with a line break."""
     facts = config_facts()
-    sections = [each for each in facts if each.is_top]
-    blocks = [_HEAD, _sections_table(sections)]
-    for section in sections:
-        blocks.append(_key(section))
-        blocks.extend(_key(each) for each in facts if _within(each, section))
+    tops = [each for each in facts if each.is_top]
+    blocks = [_HEAD, _sections_table([each for each in tops if each.holds_keys])]
+    for top in tops:
+        blocks.append(_key(top))
+        blocks.extend(_key(each) for each in facts if _within(each, top))
     example = yaml_text(full_example())
     blocks.append(
         "## Full example\n\nEvery key set, with the editor comment on the first line.\n\n"
@@ -63,8 +63,8 @@ def reference_page() -> str:
     return "\n".join(blocks)
 
 
-def _within(each: KeyFacts, section: KeyFacts) -> bool:
-    return each.path.startswith((f"{section.path}.", f"{section.path}[]"))
+def _within(each: KeyFacts, top: KeyFacts) -> bool:
+    return each.path.startswith((f"{top.path}.", f"{top.path}[]"))
 
 
 def _sections_table(sections: list[KeyFacts]) -> str:
@@ -95,7 +95,7 @@ def _key(facts: KeyFacts) -> str:
         lines.append(f"- **Environment:** `{facts.environment}`")
     elif facts.type != "section":
         lines.append("- **Environment:** not settable from the environment")
-    if facts.example is not None and not facts.is_top:
+    if facts.example is not None and not facts.holds_keys:
         lines += ["", "```yaml", _example(facts).rstrip("\n"), "```"]
     return "\n".join(lines) + "\n"
 

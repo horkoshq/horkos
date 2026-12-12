@@ -257,6 +257,14 @@
   },
   "additionalProperties": false,
   "properties": {
+    "version": {
+      "const": 1,
+      "description": "The version of this file's format, not of Horkos. When an editor flags it, run horkos config migrate to update the file to the format this Horkos reads.",
+      "examples": [
+        1
+      ],
+      "type": "integer"
+    },
     "project": {
       "$ref": "#/$defs/ProjectSection"
     },
@@ -371,6 +379,7 @@
     }
   },
   "required": [
+    "version",
     "project",
     "operator",
     "paths",

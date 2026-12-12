@@ -12,7 +12,7 @@ from typing import Any, cast
 from pydantic import BaseModel
 
 from horkos.config.loader.environment import Override
-from horkos.config.loader.keys import Keys, lookup
+from horkos.config.loader.keys import FILE_ONLY, Keys, lookup
 from horkos.config.loader.read_yaml import YamlDocument
 from horkos.config.loader.sources import KeyPath, Origin, Source
 
@@ -56,6 +56,8 @@ def _flag_path(key: str, flag: str, keys: Keys) -> KeyPath:
         raise ValueError(f"{flag} sets {key!r}, which isn't a key path in horkos.yaml") from None
     if isinstance(node, dict) or any(isinstance(part, int) for part in path.parts):
         raise ValueError(f"{flag} sets {key!r}: a flag sets one setting or a whole list")
+    if path in FILE_ONLY:
+        raise ValueError(f"{flag} sets {key!r}, which only horkos.yaml itself can set")
     return path
 
 

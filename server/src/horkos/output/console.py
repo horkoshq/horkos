@@ -223,6 +223,18 @@ class Console:
             for line in wrapped[1:]:
                 self.emit(" " * start + line)
 
+    def diff(self, text: str) -> None:
+        """A unified diff: added lines in the go tone, removed lines in the danger tone, the
+        rest plain. Outside text, so every line is cleaned. With `--json`, nothing."""
+        if self.json_mode:
+            return
+        for line in (clean(each) for each in text.splitlines()):
+            if line.startswith("+") and not line.startswith("+++"):
+                line = self.paint(line, tone_codes(TONES[ToneName.GO]))
+            elif line.startswith("-") and not line.startswith("---"):
+                line = self.paint(line, tone_codes(TONES[ToneName.DANGER]))
+            self.emit(line)
+
     def summary(self, text: str, command: str = "", purpose: str = "") -> None:
         """The one-line summary, and the next command to run when there is one.
 

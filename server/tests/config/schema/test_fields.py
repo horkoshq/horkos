@@ -13,6 +13,7 @@ def facts(path: str) -> KeyFacts:
 
 def test_every_key_in_order() -> None:
     assert [each.path for each in config_facts()] == [
+        "version",
         "project",
         "project.name",
         "operator",

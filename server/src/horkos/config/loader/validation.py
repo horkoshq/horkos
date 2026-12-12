@@ -16,7 +16,7 @@ from pydantic_core import ErrorDetails
 from horkos.config.loader.core_schema import resolve_plain
 from horkos.config.loader.environment import looks_secret
 from horkos.config.loader.errors import ConfigProblem, join_words
-from horkos.config.loader.keys import Keys, lookup
+from horkos.config.loader.keys import FILE_ONLY, Keys, lookup
 from horkos.config.loader.layers import Layered
 from horkos.config.loader.sources import KeyPath, Origin, Part
 
@@ -133,9 +133,10 @@ def _unknown_key(path: KeyPath, keys: Keys) -> tuple[str, str]:
     real = list(node) if isinstance(node, dict) else []
     close = difflib.get_close_matches(name.lower(), real, n=1, cutoff=0.6)
     if not parent.parts:
+        sections = [each for each in real if KeyPath((each,)) not in FILE_ONLY]
         message, there = (
             f"horkos.yaml has no section {name}.",
-            f"The sections are {join_words(real)}.",
+            f"The sections are {join_words(sections)}.",
         )
     else:
         message, there = f"{parent} has no key {name}.", f"Its keys are {join_words(real)}."

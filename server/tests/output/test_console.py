@@ -230,3 +230,28 @@ def test_facts_dim_the_label_in_colour_and_print_nothing_with_json(stream: Strea
     out, stdout, _ = console(stream, Settings(json=True))
     out.facts([("Key", "server.port")])
     assert stdout.getvalue() == ""
+
+
+DIFF = "--- a (now)\n+++ a (after)\n@@ -1,2 +1,2 @@\n kept\n-old\x1b[2J\n+new"
+
+
+def test_diff_paints_added_lines_go_and_removed_lines_danger(stream: StreamFactory) -> None:
+    out, stdout, _ = console(stream, Settings(color=ColorMode.ALWAYS))
+    out.diff(DIFF)
+    assert stdout.getvalue().splitlines() == [
+        "--- a (now)",
+        "+++ a (after)",
+        "@@ -1,2 +1,2 @@",
+        " kept",
+        "\x1b[31m-old[2J\x1b[0m",
+        "\x1b[32m+new\x1b[0m",
+    ]
+
+
+def test_diff_is_plain_without_colour_and_absent_with_json(stream: StreamFactory) -> None:
+    out, stdout, _ = console(stream)
+    out.diff(DIFF)
+    assert stdout.getvalue() == DIFF.replace("\x1b", "") + "\n"  # Control characters go.
+    out, stdout, _ = console(stream, Settings(json=True))
+    out.diff(DIFF)
+    assert stdout.getvalue() == ""

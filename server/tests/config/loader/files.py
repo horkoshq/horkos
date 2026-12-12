@@ -11,6 +11,7 @@ from horkos.config.loader.layers import Flags
 from horkos.config.loader.read_yaml import YamlDocument, read_yaml
 
 MINIMAL = """\
+version: 1
 project:
   name: Acme
 operator:

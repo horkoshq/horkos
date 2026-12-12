@@ -65,7 +65,8 @@ def test_a_file_that_cant_be_read_says_so(tmp_path: Path) -> None:
 @pytest.mark.parametrize("text", ["", "\n\n", "# only a comment\n", "---\n", "~\n", "---\n...\n"])
 def test_an_empty_file_names_the_required_sections(tmp_path: Path, text: str) -> None:
     assert read_problems(tmp_path, text) == [
-        f"horkos.yaml:1:1: horkos.yaml is empty. Add the sections it needs: {REQUIRED}."
+        f"horkos.yaml:1:1: horkos.yaml is empty. Add version: 1 and the sections it needs: "
+        f"{REQUIRED}."
     ]
 
 

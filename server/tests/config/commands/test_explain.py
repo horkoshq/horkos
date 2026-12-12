@@ -27,7 +27,7 @@ def test_a_key_set_in_the_file(tmp_path: Path) -> None:
         "Type          whole number, 1 to 65535",
         "Default       8787",
         "Value         8800",
-        "Source        horkos.yaml:12:3",
+        "Source        horkos.yaml:13:3",
         "Environment   HORKOS_SERVER__PORT",
     ]
 
@@ -38,7 +38,7 @@ def test_each_source_kind(tmp_path: Path) -> None:
     by_variable = explain("engine.auth", env={"HORKOS_ENGINE__AUTH": "api-key"})[1]
     assert "Value         api-key\nSource        HORKOS_ENGINE__AUTH\n" in by_variable
     assert "Only when     kind is claude-code" in by_variable
-    assert "Source        horkos.yaml:9:5" in explain("agents[0].id")[1]
+    assert "Source        horkos.yaml:10:5" in explain("agents[0].id")[1]
 
 
 def test_a_key_in_a_list_shows_its_rules(tmp_path: Path) -> None:
@@ -61,8 +61,9 @@ def test_every_key_with_its_value_and_source(tmp_path: Path) -> None:
     code, out, _ = explain(env={"HORKOS_ENGINE__RUNTIME": "docker"})
     assert code == 0
     lines = out.splitlines()
-    assert lines[0] == "project.name            Acme               horkos.yaml:2:3"
-    assert "server.port             8800               horkos.yaml:12:3" in lines
+    assert lines[0] == "version                 1                  horkos.yaml:1:1"
+    assert lines[1] == "project.name            Acme               horkos.yaml:3:3"
+    assert "server.port             8800               horkos.yaml:13:3" in lines
     assert "agents[0].name          reviewer           default" in lines
     assert lines[-1] == "engine.runtime          docker             HORKOS_ENGINE__RUNTIME"
 
@@ -73,9 +74,9 @@ def test_a_section_lists_its_values(tmp_path: Path) -> None:
     assert out.startswith("Key        server\nMeaning    Where the room server listens.\n")
     assert out.endswith(
         "\nValues under server\nserver.host   127.0.0.1  default\n"
-        "server.port   8800       horkos.yaml:12:3\n"
+        "server.port   8800       horkos.yaml:13:3\n"
     )
-    assert "agents[0].id   reviewer  horkos.yaml:9:5" in explain("agents[].id")[1]
+    assert "agents[0].id   reviewer  horkos.yaml:10:5" in explain("agents[].id")[1]
     assert "agents[0].role" in explain("agents[0]")[1]
 
 
@@ -111,7 +112,7 @@ def test_a_config_that_does_not_load_prints_its_problems(tmp_path: Path) -> None
     write(tmp_path, CONFIG.replace("8800", "0"))
     code, out, err = explain("server.port")
     assert code == 3
-    assert out == "✗ horkos.yaml:12:9   server.port\n    Must be at least 1, got 0.\n"
+    assert out == "✗ horkos.yaml:13:9   server.port\n    Must be at least 1, got 0.\n"
     assert err.startswith("error: 1 problem in horkos.yaml.\n")
 
 
@@ -131,7 +132,7 @@ def test_json_for_one_key(tmp_path: Path) -> None:
         "only_when": None,
         "environment": "HORKOS_SERVER__PORT",
         "value": 8800,
-        "source": {"kind": "file", "path": "horkos.yaml", "line": 12, "column": 3, "name": ""},
+        "source": {"kind": "file", "path": "horkos.yaml", "line": 13, "column": 3, "name": ""},
     }
 
 
@@ -139,9 +140,9 @@ def test_json_for_every_key_and_for_a_section(tmp_path: Path) -> None:
     write(tmp_path, CONFIG)
     document = json.loads(explain("--json")[1])
     assert document["file"] == "horkos.yaml"
-    assert document["keys"][0]["key"] == "project.name"
-    assert len(document["keys"]) == 14
+    assert document["keys"][0]["key"] == "version"
+    assert len(document["keys"]) == 15
     section = json.loads(explain("--json", "server")[1])
     assert [each["key"] for each in section["keys"]] == ["server.host", "server.port"]
     defaults = json.loads(explain("--json", "--defaults")[1])
-    assert len(defaults["keys"]) == 14
+    assert len(defaults["keys"]) == 15

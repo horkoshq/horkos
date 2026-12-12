@@ -1,9 +1,10 @@
-"""Typed confirmation, for the riskiest commands.
+"""Confirmation: a yes or no question, and typed confirmation for the riskiest commands.
 
 Source: design/guidelines/05-terminal-and-cli.md, "No-colour and plain fallbacks": the GO prompt
 prints the tip SHA and asks the operator to type its 9 characters. There is deliberately no flag
 that skips the prompt, and it refuses to run when standard input is not a terminal, so no script,
-pipe or agent can answer it.
+pipe or agent can answer it. A yes or no question refuses the same way; a command that asks one
+takes --yes, for scripts.
 """
 
 import sys
@@ -12,6 +13,29 @@ from typing import TextIO
 from horkos.output.console import Console
 from horkos.output.exit_codes import ExitCode
 from horkos.output.terminal import clean, is_tty, write
+
+
+def confirm(out: Console, question: str, *, stdin: TextIO | None = None) -> bool:
+    """Ask `question` and return whether the answer is y or yes, in any case. Anything else,
+    Enter alone or closed input is no.
+
+    `question` ends with its mark, such as `Apply these changes to horkos.yaml?`; ` [y/N] ` is
+    added. When standard input is not a terminal, this prints an error and exits with 4,
+    refused by a gate: the command's --yes answers for a script.
+    """
+    source = stdin or sys.stdin
+    if not is_tty(source):
+        out.fail(
+            f"this needs an answer from a terminal: {clean(question)}",
+            "pass --yes to answer yes without a terminal, or run the command again in an "
+            "interactive terminal.",
+            ExitCode.REFUSED,
+        )
+    write(out.stdout, f"{clean(question)} [y/N] ")
+    answer = _read(source)
+    if not answer:
+        out.emit("")  # The input was closed: end the prompt's line.
+    return answer.strip().lower() in ("y", "yes")
 
 
 def confirm_typed(
@@ -41,10 +65,15 @@ def confirm_typed(
         )
     out.emit(clean(value))
     write(out.stdout, f"Type {out.accent(expected)} to {clean(action)}, or press Enter to cancel: ")
-    try:
-        answer = source.readline()
-    except (OSError, ValueError):
-        answer = ""
+    answer = _read(source)
     if not answer:
         out.emit("")  # The input was closed: end the prompt's line.
     return answer.strip() == expected
+
+
+def _read(source: TextIO) -> str:
+    """One line of the answer, or "" when the input is closed or broken."""
+    try:
+        return source.readline()
+    except (OSError, ValueError):
+        return ""

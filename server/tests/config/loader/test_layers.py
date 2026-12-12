@@ -83,6 +83,7 @@ def test_a_flag_can_set_a_whole_list(tmp_path: Path) -> None:
         ("Server.Port", "--x sets 'Server.Port', which isn't a key path in horkos.yaml"),
         ("server", "--x sets 'server': a flag sets one setting or a whole list"),
         ("agents[0].role", "--x sets 'agents[0].role': a flag sets one setting or a whole list"),
+        ("version", "--x sets 'version', which only horkos.yaml itself can set"),
     ],
 )
 def test_a_flag_for_no_setting_is_a_programming_error(tmp_path: Path, key: str, error: str) -> None:

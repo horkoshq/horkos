@@ -28,10 +28,10 @@ def test_every_problem_compiler_style_then_a_summary(tmp_path: Path) -> None:
     result = runner.invoke(app, ["config", "validate"], env={"HORKOS_SERVER__PORT": "80000"})
     assert result.exit_code == 3
     assert result.stdout.splitlines() == [
-        "✗ horkos.yaml:5:11      operator.handle",
+        "✗ horkos.yaml:6:11      operator.handle",
         "    Dana isn't a valid id. Use lowercase letters, digits and single hyphens, starting "
         "with a letter, such as dana or reviewer-2.",
-        "✗ horkos.yaml:10:11     agents[0].role",
+        "✗ horkos.yaml:11:11     agents[0].role",
         "    roles\\reviewer.md uses backslashes. Use forward slashes, such as roles/reviewer.md, "
         "so the config works on every system.",
         "✗ HORKOS_SERVER__PORT   server.port",
@@ -91,7 +91,7 @@ def test_json_lists_every_problem(tmp_path: Path) -> None:
     assert document["problems"][0] == {
         "code": "identifier",
         "key": "operator.handle",
-        "source": {"kind": "file", "path": "horkos.yaml", "line": 5, "column": 11, "name": ""},
+        "source": {"kind": "file", "path": "horkos.yaml", "line": 6, "column": 11, "name": ""},
         "message": "Dana isn't a valid id. Use lowercase letters, digits and single hyphens, "
         "starting with a letter, such as dana or reviewer-2.",
         "fix": None,

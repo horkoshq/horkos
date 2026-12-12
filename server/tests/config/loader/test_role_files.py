@@ -6,7 +6,7 @@ import pytest
 
 from tests.config.loader.files import MINIMAL, load, problems
 
-ROLE_LINE = "horkos.yaml:10:11: agents[0].role"
+ROLE_LINE = "horkos.yaml:11:11: agents[0].role"
 
 
 def with_role(role: str) -> str:

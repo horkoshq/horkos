@@ -13,6 +13,7 @@ Today, only the `horkos config` commands read `horkos.yaml`. Nothing else in Hor
 
 ```yaml
 # yaml-language-server: $schema=https://horkoshq.github.io/horkos/schema/horkos.schema.json
+version: 1
 project:
   name: Acme
 operator:
@@ -25,7 +26,7 @@ agents:
     role: roles/reviewer.md
 ```
 
-These are the keys you must set. Every other key has a default. With this file, `roles/reviewer.md` must exist beside `horkos.yaml`. The first line is a comment for your editor: see [Editor setup](#editor-setup). The [configuration reference](../reference/configuration.md) lists every key, its type, its default and its rules.
+These are the keys you must set. Every other key has a default. `version` is the version of the file's format: see [Versions and upgrades](#versions-and-upgrades). With this file, `roles/reviewer.md` must exist beside `horkos.yaml`. The first line is a comment for your editor: see [Editor setup](#editor-setup). The [configuration reference](../reference/configuration.md) lists every key, its type, its default and its rules.
 
 Horkos reads the file as YAML 1.2. `yes`, `no`, `on` and `off` are text, not true or false. Write `true` and `false`.
 
@@ -105,10 +106,10 @@ horkos.yaml is valid.
 
 ```text
 $ HORKOS_SERVER__PORT=80000 horkos config validate
-✗ horkos.yaml:6:11      operator.handle
+✗ horkos.yaml:7:11      operator.handle
     Dana isn't a valid id. Use lowercase letters, digits and single hyphens,
     starting with a letter, such as dana or reviewer-2.
-✗ horkos.yaml:11:11     agents[0].role
+✗ horkos.yaml:12:11     agents[0].role
     roles\reviewer.md uses backslashes. Use forward slashes, such as
     roles/reviewer.md, so the config works on every system.
 ✗ HORKOS_SERVER__PORT   server.port
@@ -133,6 +134,10 @@ Environment   HORKOS_SERVER__PORT
 ```
 
 Without a key, it lists every key with its value and source. With `--defaults`, it explains keys from the schema alone, with no `horkos.yaml`.
+
+## Versions and upgrades
+
+`version` is the version of the file's format, not of Horkos. This Horkos reads version 1, the only version so far, and an optional key added with a default never needs a new one. When a release does change the format, it refuses an older file and checks nothing more until you run `horkos config migrate`. That command shows each step and the change, checks the result, then asks before writing it, and keeps the old file beside it as `horkos.yaml.v1.bak`. `--yes` skips the question, and `--check` exits with 1 when the file needs migrating, for CI. A file from a newer Horkos is refused too: update Horkos.
 
 ## Next
 

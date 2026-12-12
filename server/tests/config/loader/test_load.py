@@ -25,7 +25,7 @@ def test_server_port_from_each_layer(tmp_path: Path) -> None:
     environ = {"HORKOS_SERVER__PORT": "9000"}
     flags = {"server.port": (9100, "--port")}
     assert load(tmp_path).source_of("server.port") == Source.default()
-    assert load(tmp_path, PORT).source_of("server.port") == Source.file(SHOWN, 12, 3)
+    assert load(tmp_path, PORT).source_of("server.port") == Source.file(SHOWN, 13, 3)
     by_environment = load(tmp_path, PORT, environ=environ)
     assert by_environment.config.server.port == 9000
     assert by_environment.source_of("server.port") == Source.environment("HORKOS_SERVER__PORT")
@@ -53,28 +53,29 @@ def test_every_key_path_has_a_source(tmp_path: Path) -> None:
     walk(loaded.config.model_dump(), KeyPath())
     assert set(loaded.sources) == set(paths)
     assert {str(path): str(loaded.source_of(path)) for path in paths} == {
-        "project": "horkos.yaml:1:1",
-        "project.name": "horkos.yaml:2:3",
-        "operator": "horkos.yaml:3:1",
-        "operator.name": "horkos.yaml:4:3",
-        "operator.handle": "horkos.yaml:5:3",
-        "paths": "horkos.yaml:6:1",
-        "paths.checkout": "horkos.yaml:7:3",
+        "version": "horkos.yaml:1:1",
+        "project": "horkos.yaml:2:1",
+        "project.name": "horkos.yaml:3:3",
+        "operator": "horkos.yaml:4:1",
+        "operator.name": "horkos.yaml:5:3",
+        "operator.handle": "horkos.yaml:6:3",
+        "paths": "horkos.yaml:7:1",
+        "paths.checkout": "horkos.yaml:8:3",
         "paths.state": "default",
         "server": "default",
         "server.host": "default",
         "server.port": "default",
-        "agents": "horkos.yaml:8:1",
-        "agents[0]": "horkos.yaml:9:5",
-        "agents[0].id": "horkos.yaml:9:5",
+        "agents": "horkos.yaml:9:1",
+        "agents[0]": "horkos.yaml:10:5",
+        "agents[0].id": "horkos.yaml:10:5",
         "agents[0].name": "default",
-        "agents[0].role": "horkos.yaml:10:5",
+        "agents[0].role": "horkos.yaml:11:5",
         "agents[0].coordinator": "default",
-        "agents[1]": "horkos.yaml:11:5",
-        "agents[1].id": "horkos.yaml:11:5",
+        "agents[1]": "horkos.yaml:12:5",
+        "agents[1].id": "horkos.yaml:12:5",
         "agents[1].name": "default",
-        "agents[1].role": "horkos.yaml:12:5",
-        "agents[1].coordinator": "horkos.yaml:13:5",
+        "agents[1].role": "horkos.yaml:13:5",
+        "agents[1].coordinator": "horkos.yaml:14:5",
         "engine": "HORKOS_ENGINE__AUTH",
         "engine.kind": "default",
         "engine.auth": "HORKOS_ENGINE__AUTH",
@@ -93,38 +94,38 @@ SAMPLES: dict[str, tuple[str, dict[str, str], str]] = {
     "syntax error": (
         MINIMAL + "server:\n  host: ::1\n port: 1\n",
         {},
-        "horkos.yaml:13:2: This line is indented differently from the lines around it. "
+        "horkos.yaml:14:2: This line is indented differently from the lines around it. "
         "Line it up with the other keys at its level, using spaces.",
     ),
     "duplicate key": (
         MINIMAL.replace("  handle: dana\n", "  handle: dana\n  name: Dana\n"),
         {},
-        "horkos.yaml:6:3: operator.name: This key is set twice, on lines 4 and 6. "
+        "horkos.yaml:7:3: operator.name: This key is set twice, on lines 5 and 7. "
         "Keep one of them.",
     ),
     "tag": (
         MINIMAL.replace("name: Acme", "name: !!python/object:os.system Acme"),
         {},
-        "horkos.yaml:2:9: !!python/object:os.system is a YAML tag, and horkos.yaml can't use "
+        "horkos.yaml:3:9: !!python/object:os.system is a YAML tag, and horkos.yaml can't use "
         "tags: it holds plain data only. Remove !!python/object:os.system. To keep a value as "
         "text, put it in quotes.",
     ),
     "unquoted 3.10": (
         MINIMAL.replace("name: Acme", "name: 3.10"),
         {},
-        "horkos.yaml:2:9: project.name: Must be text, got the number 3.10. "
+        "horkos.yaml:3:9: project.name: Must be text, got the number 3.10. "
         "Put it in quotes: '3.10'.",
     ),
     "reserved agent id": (
         MINIMAL.replace("id: reviewer", "id: room"),
         {},
-        "horkos.yaml:9:9: agents[0].id: Agent id room is reserved: it means the room itself. "
+        "horkos.yaml:10:9: agents[0].id: Agent id room is reserved: it means the room itself. "
         "Choose another id.",
     ),
     "unknown key": (
         PORT.replace("port:", "prot:"),
         {},
-        "horkos.yaml:12:3: server.prot: server has no key prot. "
+        "horkos.yaml:13:3: server.prot: server has no key prot. "
         "Did you mean port? Rename it, or remove it.",
     ),
     "missing section": (
@@ -141,13 +142,13 @@ SAMPLES: dict[str, tuple[str, dict[str, str], str]] = {
     "missing role file": (
         MINIMAL.replace("roles/reviewer.md", "roles/builder.md"),
         {},
-        "horkos.yaml:10:11: agents[0].role: The role file roles/builder.md doesn't exist. "
+        "horkos.yaml:11:11: agents[0].role: The role file roles/builder.md doesn't exist. "
         "It's read from {folder}. Create it, or correct the path.",
     ),
     "value out of range": (
         PORT.replace("8800", "70000"),
         {},
-        "horkos.yaml:12:9: server.port: Must be at most 65535, got 70000.",
+        "horkos.yaml:13:9: server.port: Must be at most 65535, got 70000.",
     ),
 }
 
@@ -163,8 +164,8 @@ def test_problems_from_every_stage_come_together_in_file_order(tmp_path: Path) -
     assert [
         line.split(": ")[0] for line in problems(tmp_path, text, environ={"HORKOS_X__Y": "1"})
     ] == [
-        "horkos.yaml:2:9",
-        "horkos.yaml:10:11",
+        "horkos.yaml:3:9",
+        "horkos.yaml:11:11",
         "HORKOS_X__Y",
     ]
 
@@ -182,7 +183,7 @@ def test_a_file_found_above_the_current_folder_is_named_in_full(tmp_path: Path) 
     (tmp_path / "src").mkdir()
     with pytest.raises(ConfigLoadError) as caught:
         load_config(environ={}, cwd=tmp_path / "src")
-    assert str(caught.value).startswith(f"{tmp_path / 'horkos.yaml'}:2:9: project.name: ")
+    assert str(caught.value).startswith(f"{tmp_path / 'horkos.yaml'}:3:9: project.name: ")
 
 
 def test_the_path_given_is_loaded(tmp_path: Path) -> None:
@@ -225,4 +226,4 @@ def test_a_file_that_starts_with_the_editor_comment_loads(tmp_path: Path) -> Non
     modeline = "# yaml-language-server: $schema=https://horkoshq.github.io/horkos/schema/horkos.schema.json\n"
     loaded = load(tmp_path, modeline + MINIMAL)
     assert loaded.config.project.name == "Acme"
-    assert loaded.source_of("project.name") == Source.file(SHOWN, 3, 3)
+    assert loaded.source_of("project.name") == Source.file(SHOWN, 4, 3)
