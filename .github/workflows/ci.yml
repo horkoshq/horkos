@@ -23,8 +23,9 @@ name: CI
 # comes from the pull request, so the runner must not read it as workflow commands. Steps run with
 # bash, Git Bash on Windows; the recipes a step starts run in the shell the justfile names.
 #
-# Each Windows timeout is about twice the leg's measured time with a warm cache, as macOS's
-# and Linux's are.
+# Each job's timeout holds its slowest measured run on every system at least four times over,
+# Windows included: Server 2.5 minutes, Web 1, Desktop 3.5 with a cold Cargo cache, Hooks 2.5
+# and Tooling 3 with cold hook environments.
 
 on:
   pull_request:
@@ -47,7 +48,7 @@ jobs:
   server:
     name: Server (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && 30 || 15 }}
+    timeout-minutes: 15
     permissions:
       contents: read
     # Both Python versions run on Linux. macOS and Windows run only the newer one: a difference
@@ -134,7 +135,7 @@ jobs:
   web:
     name: Web (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && 30 || 15 }}
+    timeout-minutes: 15
     permissions:
       contents: read
     strategy:
@@ -171,7 +172,7 @@ jobs:
   desktop:
     name: Desktop (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && 60 || 30 }}
+    timeout-minutes: 30
     permissions:
       contents: read
     # On Windows, Rust builds with the MSVC toolchain and the Visual Studio Build Tools the runner
@@ -204,7 +205,7 @@ jobs:
   hooks:
     name: Hooks (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && 30 || 20 }}
+    timeout-minutes: 20
     permissions:
       contents: read
     # Windows runs every hook through pre-commit's own Windows support, with the hook scripts in
@@ -265,7 +266,7 @@ jobs:
   tooling:
     name: Tooling (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 15
     permissions:
       contents: read
     strategy:
@@ -277,6 +278,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # The temporary clone installs the server's packages, from this cache.
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: server/pyproject.toml
+          resolution-strategy: lowest
+          enable-cache: true
+          cache-dependency-glob: server/uv.lock
 
       # check-generated reruns pnpm, uv and cargo, the commands in .horkos/generated.txt.
       - name: Set up Node.js and pnpm

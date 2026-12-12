@@ -61,7 +61,10 @@ def posix_shells() -> list[str]:
     return [shell for shell in ("bash", "sh") if sys.platform != "win32" and shutil.which(shell)]
 
 
-@pytest.mark.parametrize("shell", posix_shells() or [pytest.param("bash", marks=pytest.mark.skip)])
+NO_POSIX_SHELL = pytest.mark.skip(reason="on Windows the fix is quoted for PowerShell: see below")
+
+
+@pytest.mark.parametrize("shell", posix_shells() or [pytest.param("bash", marks=NO_POSIX_SHELL)])
 @pytest.mark.parametrize("title", TITLES)
 def test_a_posix_shell_passes_the_title_unchanged(shell: str, title: str, tmp_path: Path) -> None:
     out = tmp_path / "argv.json"
