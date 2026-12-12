@@ -111,10 +111,10 @@ def lines_command(
         root = repo_root()
         entries = load_entries(root)
         files = list_files(root, paths or ())
+        violations = find_violations(root, files, lambda path: is_exempt(path, entries))
     except CheckError as error:
         out.fail(str(error), error.fix, error.exit_code)
     exempt = sum(1 for path in files if is_exempt(path, entries))
-    violations = find_violations(root, files, lambda path: is_exempt(path, entries))
     checked = f"{_files(len(files))} checked, {exempt} exempt as generated"
     failed = f"{_files(len(violations))} over the {MAX_LINES}-line limit ({checked})."
     passed = f"No file over the {MAX_LINES}-line limit ({checked})."

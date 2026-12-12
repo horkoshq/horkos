@@ -2,22 +2,32 @@
 
 The format is UTF-8 text. Blank lines and lines starting with `#` are ignored. Every other line is
 `<glob> | <command>`, split on the first ` | `. The glob is a repo-relative path (see
-`horkos.checks.globs` for what `*`, `**` and `?` match), and the command is one bash command
-line, run from the repository root. A file that matches any glob is exempt from the 500-line rule.
+`horkos.checks.globs` for what `*`, `**` and `?` match). A file that matches any glob is exempt
+from the 500-line rule.
+
+The command is one program and its arguments, run without a shell, so it runs the same on Linux,
+macOS and Windows. It is split into arguments with POSIX shell quoting rules (Python's `shlex`) on
+every system, so paths in it use `/`. Shell operators and expansions (`&`, `|`, `;`, `<`, `>`,
+`$` and backticks) are refused, because no shell would run them. The command runs from the
+repository root, or from the directory a leading `in <directory>:` names, relative to the root:
+
+    desktop/src-tauri/Cargo.lock | in desktop: cargo update --workspace
 """
 
-import os
-import signal
-import subprocess
+import shlex
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from horkos.checks.files import ConfigError, run_git, tracked_files
+from horkos.checks.files import ConfigError, run_git, tracked_files, without_bom
 from horkos.checks.globs import glob_matches
+from horkos.checks.process_tree import resolve_program, run_with_timeout
 
 GENERATED_LIST = Path(".horkos") / "generated.txt"
 SEPARATOR = " | "
+DIRECTORY_KEYWORD = "in"
+# Each is refused anywhere in a command, quoted or not: no shell runs the command to read them.
+SHELL_OPERATORS = ("&", "|", ";", "<", ">", "$", "`")
 DEFAULT_TIMEOUT_SECONDS = 300.0
 OUTPUT_TAIL_LINES = 20
 
@@ -27,17 +37,72 @@ class GeneratedListError(ConfigError):
 
     fix = (
         f"correct that line of {GENERATED_LIST.as_posix()}: each entry is "
-        f"'<glob>{SEPARATOR}<command>', one glob per line."
+        f"'<glob>{SEPARATOR}[{DIRECTORY_KEYWORD} <directory>:] <program> <argument>...', one glob "
+        "per line, with no shell operators."
     )
 
 
 @dataclass(frozen=True, slots=True)
+class Command:
+    """A command split into its program and arguments, and the directory it runs from."""
+
+    argv: tuple[str, ...]
+    directory: str = "."
+
+
+@dataclass(frozen=True, slots=True)
 class Entry:
-    """One line of the list: where it is, the glob, and the command that writes the files."""
+    """One line of the list: where it is, the glob, and the command that writes the files.
+
+    `command` is the text as written, which messages show. `parse_command` turns it into the
+    program, its arguments and its directory.
+    """
 
     line: int
     glob: str
     command: str
+
+
+def _check_relative(kind: str, path: str) -> str | None:
+    """Why `path` is not a plain repo-relative path with `/` separators, or None if it is."""
+    parts = path.split("/")
+    # A leading `/`, a backslash or a drive letter such as `C:` would leave the repository.
+    if path.startswith("/") or "\\" in path or ":" in parts[0]:
+        return f"the {kind} must be relative to the repository root, with '/': {path}"
+    if ".." in parts:
+        return f"the {kind} must not contain '..': {path}"
+    return None
+
+
+def parse_command(command: str) -> Command:
+    """Split `command` into a `Command`. Raises `ValueError` with the reason it can't."""
+    found = [operator for operator in SHELL_OPERATORS if operator in command]
+    if found:
+        hint = (
+            f"; to run from a directory, start the command with '{DIRECTORY_KEYWORD} <directory>:'"
+            if "&" in found
+            else ""
+        )
+        raise ValueError(
+            f"shell operators are not allowed: {' '.join(found)} (commands run without a "
+            f"shell){hint}"
+        )
+    try:
+        words = shlex.split(command)
+    except ValueError as error:
+        raise ValueError(f"the command can't be split into arguments: {error}") from error
+    directory = "."
+    if words and words[0] == DIRECTORY_KEYWORD:
+        if len(words) < 3 or not words[1].endswith(":") or words[1] == ":":
+            raise ValueError(f"expected '{DIRECTORY_KEYWORD} <directory>: <program> <argument>...'")
+        directory = words[1].removesuffix(":")
+        reason = _check_relative("directory", directory)
+        if reason is not None:
+            raise ValueError(reason)
+        words = words[2:]
+    if not words or not words[0]:
+        raise ValueError("the command is empty")
+    return Command(tuple(words), directory)
 
 
 def _parse_line(number: int, text: str) -> Entry:
@@ -51,10 +116,13 @@ def _parse_line(number: int, text: str) -> Entry:
         raise error("the glob is empty")
     if not command:
         raise error("the command is empty")
-    if glob.startswith("/"):
-        raise error(f"the glob must be relative to the repository root: {glob}")
-    if ".." in glob.split("/"):
-        raise error(f"the glob must not contain '..': {glob}")
+    reason = _check_relative("glob", glob)
+    if reason is not None:
+        raise error(reason)
+    try:
+        parse_command(command)
+    except ValueError as problem:
+        raise error(str(problem)) from problem
     return Entry(number, glob, command)
 
 
@@ -83,7 +151,7 @@ def load_entries(root: Path) -> list[Entry]:
     if not path.exists():
         return []
     try:
-        text = path.read_bytes().decode("utf-8")
+        text = without_bom(path.read_bytes()).decode("utf-8")
     except UnicodeDecodeError as error:
         raise GeneratedListError(f"{GENERATED_LIST.as_posix()} is not valid UTF-8") from error
     return parse_entries(text)
@@ -124,25 +192,28 @@ def _status(root: Path) -> dict[str, str]:
 
 
 def _run_command(root: Path, command: str, timeout: float) -> tuple[str | None, str]:
-    """Run `command` with bash from `root`. Return the problem, if any, and the output's tail."""
-    # The command is the repository's own trusted config, run by bash from PATH. It runs in its
-    # own process group, so a timeout stops everything it started.
-    process = subprocess.Popen(  # noqa: S603
-        ["bash", "-c", command],  # noqa: S607
-        cwd=root,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        start_new_session=True,
-    )
+    """Run `command`, without a shell. Return the problem, if any, and the output's tail."""
     try:
-        raw, _ = process.communicate(timeout=timeout)
-        problem = None if process.returncode == 0 else f"exited with code {process.returncode}"
-    except subprocess.TimeoutExpired:
-        os.killpg(process.pid, signal.SIGKILL)
-        raw, _ = process.communicate()
-        problem = f"timed out after {timeout:g}s"
-    tail = raw.decode(errors="replace").splitlines()[-OUTPUT_TAIL_LINES:]
+        parsed = parse_command(command)
+    except ValueError as error:
+        return str(error), ""
+    cwd = root / parsed.directory
+    if not cwd.is_dir():
+        return f"the directory {parsed.directory} does not exist", ""
+    program = resolve_program(parsed.argv[0], cwd)
+    if program is None:
+        return f"{parsed.argv[0]} is not installed or not on PATH", ""
+    try:
+        finished = run_with_timeout([program, *parsed.argv[1:]], cwd, timeout)
+    except OSError as error:
+        return f"{parsed.argv[0]} could not start: {error.strerror or error}", ""
+    if finished.returncode is None:
+        problem: str | None = f"timed out after {timeout:g}s"
+    elif finished.returncode != 0:
+        problem = f"exited with code {finished.returncode}"
+    else:
+        problem = None
+    tail = finished.output.decode(errors="replace").splitlines()[-OUTPUT_TAIL_LINES:]
     return problem, "\n".join(tail)
 
 
@@ -150,7 +221,8 @@ def check_entry(root: Path, entry: Entry, tracked: Sequence[str], timeout: float
     """Rerun one entry's command and report any difference from what is committed.
 
     The command comes from the repository's own `.horkos/generated.txt`. It is trusted config,
-    at the same level as the `justfile`: it runs unsandboxed, with bash, from the repository root.
+    at the same level as the `justfile`: it runs unsandboxed, without a shell, from the repository
+    root or the directory its entry names.
 
     This never reverts or cleans anything. Files the command changed stay changed.
     """

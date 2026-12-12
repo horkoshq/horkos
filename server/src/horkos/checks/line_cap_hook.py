@@ -163,9 +163,10 @@ def _in_project(project: Path, root: Path) -> bool:
     return root == project or _common_dir(root) == _common_dir(project)
 
 
-def _nearest_dir(path: Path) -> Path:
+def _nearest_dir(path: Path) -> Path | None:
     # Write creates missing parent directories, so start git from the nearest one that exists.
-    return next(candidate for candidate in path.parents if candidate.is_dir())
+    # On Windows none may exist: a drive that isn't there (Z:\\) or a share that can't be reached.
+    return next((candidate for candidate in path.parents if candidate.is_dir()), None)
 
 
 def _content_after(call: Call, current: bytes) -> bytes | None:
@@ -184,8 +185,11 @@ def _content_after(call: Call, current: bytes) -> bytes | None:
 def _decide(payload_text: str, project_dir: Path) -> Decision:
     call = parse_payload(payload_text)
     project = repo_root(project_dir)
+    nearest = _nearest_dir(call.path)
+    if nearest is None:
+        return ALLOW  # No folder of the path exists, so no repository holds it.
     try:
-        root = repo_root(_nearest_dir(call.path))
+        root = repo_root(nearest)
     except CheckError:
         return ALLOW  # Outside any git repository.
     if not _in_project(project, root):

@@ -5,8 +5,9 @@ description = "A control room for coding agents: they plan and review, the opera
 readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"
-# LICENSE and NOTICE are symlinks to the repository root, because license files must sit
-# inside the project directory.
+# uv_build reads license files only from inside the project directory (it refuses `..`), so
+# server/LICENSE and server/NOTICE are byte-exact copies of the root files, written by
+# scripts/copy-license-files.py and checked by `horkos check generated`. Edit the root files.
 license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Thomas Bernier" }]
 keywords = ["agents", "code-review", "developer-tools", "orchestration", "workflow"]

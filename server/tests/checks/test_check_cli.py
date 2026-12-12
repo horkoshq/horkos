@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-import os
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -14,6 +14,11 @@ if TYPE_CHECKING:
     from conftest import Repo
 
 runner = CliRunner()
+
+# Windows file names can't hold control characters or `:`. test_annotations.py covers the escaping.
+NTFS_REFUSES_NAME = pytest.mark.skipif(
+    sys.platform == "win32", reason="Windows can't create this file name"
+)
 
 X = "\u2717"
 OK = "\u2713"
@@ -108,6 +113,7 @@ def test_lines_format_text_is_the_default(repo: Repo) -> None:
     assert horkos("lines", "--format", "text") == horkos("lines")
 
 
+@NTFS_REFUSES_NAME
 def test_lines_format_github_escapes_a_crafted_file_name(repo: Repo) -> None:
     repo.write("x\n::warning::y,z:w%.py", repo.lines_of(501))
     code, out, _ = horkos("lines", "--format", "github")
@@ -140,7 +146,7 @@ def test_listed_generated_file_is_exempt_and_unlisted_fails(repo: Repo) -> None:
 def test_symlink_to_a_long_file_is_not_counted(repo: Repo, tmp_path: Path) -> None:
     outside = tmp_path / "long.txt"
     outside.write_text(repo.lines_of(900))
-    os.symlink(outside, repo.root / "link.txt")
+    repo.symlink("link.txt", outside)
     code, _, _ = horkos("lines")
     assert code == 0
 
@@ -151,8 +157,8 @@ def test_lines_with_a_malformed_list_exits_3(repo: Repo) -> None:
     assert code == 3
     assert err.splitlines() == [
         "error: .horkos/generated.txt:1: expected '<glob> | <command>'",
-        "fix: correct that line of .horkos/generated.txt: each entry is '<glob> | <command>', "
-        "one glob per line.",
+        "fix: correct that line of .horkos/generated.txt: each entry is '<glob> | [in "
+        "<directory>:] <program> <argument>...', one glob per line, with no shell operators.",
     ]
 
 
@@ -176,6 +182,7 @@ def test_lines_with_a_path_outside_the_repository_exits_2(repo: Repo) -> None:
     assert err.startswith("error: path is outside the repository: ../elsewhere.py\nfix: ")
 
 
+@NTFS_REFUSES_NAME
 def test_lines_strips_control_characters_from_file_names(repo: Repo) -> None:
     repo.write("x\x1b[31m\nforged.py", repo.lines_of(501))
     code, out, _ = horkos("lines")
@@ -217,101 +224,3 @@ def test_lines_color_always_colours_the_symbol_and_the_path(repo: Repo) -> None:
     repo.write("big.py", repo.lines_of(501))
     _, out, _ = horkos("lines", "--color", "always")
     assert out == "\x1b[31m\u2717\x1b[0m \x1b[31mbig.py\x1b[0m   501 lines (limit 500)\n"
-
-
-def test_generated_passes_and_warns(repo: Repo) -> None:
-    repo.write("a.lock", "a\n")
-    repo.write(".horkos/generated.txt", "# list\na.lock | printf 'a\\n' > a.lock\n")
-    repo.commit()
-    code, out, err = horkos("generated")
-    assert code == 0
-    assert err == (
-        "! This reruns every command in .horkos/generated.txt and may change the working tree.\n"
-    )
-    assert out.splitlines() == [
-        f"{OK} a.lock   printf 'a\\n' > a.lock",
-        "",
-        "1 of 1 entries ok, 0 failed.",
-    ]
-    assert repo.status() == ""
-
-
-def test_generated_reports_failures_and_how_to_restore(repo: Repo) -> None:
-    repo.write("a.lock", "a\n")
-    repo.write("b.lock", "b\n")
-    entries = [
-        "a.lock | echo changed >> a.lock",
-        "b.lock | true",
-        "c.lock | true",
-        "d.lock | true",
-        "*.lock | touch new.txt",
-    ]
-    repo.write(".horkos/generated.txt", "\n".join(entries) + "\n")
-    repo.commit()
-    code, out, err = horkos("generated")
-    assert code == 1
-    assert out.splitlines() == [
-        f"{X} a.lock   echo changed >> a.lock",
-        "    line 1 of .horkos/generated.txt: the command changed files: they differ from what "
-        "is committed",
-        "    changed: a.lock",
-        f"{OK} b.lock   true",
-        f"{X} c.lock   true",
-        "    line 3 of .horkos/generated.txt: stale entry: the glob matches no tracked file",
-        f"{X} d.lock   true",
-        "    line 4 of .horkos/generated.txt: stale entry: the glob matches no tracked file",
-        f"{X} *.lock   touch new.txt",
-        "    line 5 of .horkos/generated.txt: uncommitted changes in a.lock; commit or restore "
-        "them first",
-    ]
-    assert err.splitlines()[1:] == [
-        "error: 1 of 5 entries ok, 4 failed.",
-        "fix: nothing was reverted. Restore the changed files: git restore -- a.lock",
-        "fix: commit what each command writes, or correct its entry in .horkos/generated.txt, "
-        "then run the check again.",
-    ]
-
-
-def test_generated_shows_new_files_and_command_output(repo: Repo) -> None:
-    repo.write("a.lock", "a\n")
-    repo.write(".horkos/generated.txt", "a.lock | touch new.txt; echo oops; exit 1\n")
-    repo.commit()
-    code, out, err = horkos("generated")
-    assert code == 1
-    assert out.splitlines()[1:] == [
-        "    line 1 of .horkos/generated.txt: exited with code 1",
-        "    new file: new.txt",
-        "    command output (last lines):",
-        "      oops",
-    ]
-    assert "fix: nothing was reverted. Delete the new files: new.txt" in err.splitlines()
-
-
-def test_generated_with_no_list(repo: Repo) -> None:
-    code, out, _ = horkos("generated")
-    assert code == 0
-    assert out == "No entries in .horkos/generated.txt.\n"
-
-
-def test_generated_json_has_every_entry(repo: Repo) -> None:
-    repo.write("a.lock", "a\n")
-    repo.write(".horkos/generated.txt", "a.lock | true\n")
-    repo.commit()
-    code, out, err = horkos("generated", "--json")
-    assert code == 0
-    assert err.startswith("! This reruns every command")
-    assert json.loads(out)["items"] == [
-        {"tone": "go", "glob": "a.lock", "command": "true", "line": 1}
-    ]
-
-
-def test_generated_with_a_malformed_list_exits_3(repo: Repo) -> None:
-    repo.write(".horkos/generated.txt", "a.lock | one\na.lock | two\n")
-    code, _, err = horkos("generated")
-    assert code == 3
-    assert "error: .horkos/generated.txt:2: the glob a.lock is already listed on line 1" in err
-
-
-def test_generated_rejects_a_timeout_below_one_second(repo: Repo) -> None:
-    code, _, _ = horkos("generated", "--timeout", "0")
-    assert code == 2

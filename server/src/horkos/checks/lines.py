@@ -7,6 +7,8 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+from horkos.checks.files import read_file
+
 MAX_LINES = 500
 
 # A file whose first BINARY_SNIFF_BYTES bytes contain a NUL byte is binary and is not checked.
@@ -52,7 +54,7 @@ def find_violations(
     for path in sorted(paths):
         if is_exempt(path):
             continue
-        data = (root / path).read_bytes()
+        data = read_file(root / path, path)
         if is_binary(data):
             continue
         lines = count_lines(data)

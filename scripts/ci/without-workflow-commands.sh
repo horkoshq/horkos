@@ -3,6 +3,9 @@
 # such as a file name, a test name or a diff from a pull request, is read as a workflow command.
 # They come back on when the command ends, however it ends. CI runs every step that runs project
 # code through it, for example: scripts/ci/without-workflow-commands.sh just server-test
+#
+# It stays in bash on purpose: it runs only on GitHub's hosted runners, and every one has bash,
+# Windows runners included. Nothing a contributor runs locally calls it. See docs/platforms.md.
 set -euo pipefail
 
 if [[ $# -eq 0 ]]; then

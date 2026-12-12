@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import cast
 
 from horkos.checks import spdx
-from horkos.checks.files import ConfigError
+from horkos.checks.files import ConfigError, without_bom
 
 LICENSE_POLICY = Path(".horkos") / "licenses.toml"
 
@@ -196,7 +196,7 @@ def load_policy(root: Path) -> Policy:
     """Read and validate the policy in the repository at `root`."""
     path = root / LICENSE_POLICY
     try:
-        text = path.read_bytes().decode("utf-8")
+        text = without_bom(path.read_bytes()).decode("utf-8")
     except FileNotFoundError as error:
         raise PolicyError(f"{LICENSE_POLICY.as_posix()} does not exist") from error
     except UnicodeDecodeError as error:

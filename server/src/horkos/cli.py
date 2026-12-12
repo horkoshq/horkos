@@ -65,4 +65,6 @@ def root(
 
 def main() -> None:
     """Run the command line. This is the `horkos` console script."""
-    app()
+    # On Windows, Typer would otherwise expand `~`, `$VAR`, `%VAR%` and globs in every argument,
+    # as no shell there does: a commit title holding `$HOME` would be checked with the path.
+    app(windows_expand_args=False)

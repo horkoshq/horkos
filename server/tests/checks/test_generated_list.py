@@ -5,10 +5,12 @@ from typing import TYPE_CHECKING
 import pytest
 
 from horkos.checks.generated import (
+    Command,
     Entry,
     GeneratedListError,
     is_exempt,
     load_entries,
+    parse_command,
     parse_entries,
 )
 
@@ -21,14 +23,17 @@ def test_comments_and_blank_lines_are_ignored() -> None:
     assert parse_entries(text) == [Entry(5, "server/uv.lock", "uv lock")]
 
 
-def test_splits_on_the_first_separator_only() -> None:
-    text = "a.lock | gen --out a.lock | tee log\n"
-    assert parse_entries(text) == [Entry(1, "a.lock", "gen --out a.lock | tee log")]
-
-
 def test_strips_whitespace_and_accepts_crlf() -> None:
     assert parse_entries("  **/gen.json  |  make gen  \r\n") == [
         Entry(1, "**/gen.json", "make gen")
+    ]
+
+
+def test_every_line_of_a_crlf_file_parses() -> None:
+    text = "# header\r\na.lock | gen a\r\n\r\nin/b.lock | in sub: gen b\r\n"
+    assert parse_entries(text) == [
+        Entry(2, "a.lock", "gen a"),
+        Entry(4, "in/b.lock", "in sub: gen b"),
     ]
 
 
@@ -39,9 +44,26 @@ def test_strips_whitespace_and_accepts_crlf() -> None:
         ("server/uv.lock|uv lock", "expected '<glob> | <command>'"),
         (" | uv lock", "the glob is empty"),
         ("server/uv.lock | ", "the command is empty"),
-        ("/etc/passwd | true", "must be relative to the repository root"),
-        ("../outside.lock | true", "must not contain '..'"),
-        ("server/../x.lock | true", "must not contain '..'"),
+        ("/etc/passwd | true", "the glob must be relative to the repository root"),
+        ("C:/x.lock | true", "the glob must be relative to the repository root"),
+        ("server\\uv.lock | true", "the glob must be relative to the repository root"),
+        ("../outside.lock | true", "the glob must not contain '..'"),
+        ("server/../x.lock | true", "the glob must not contain '..'"),
+        ("a.lock | gen --out a.lock | tee log", "shell operators are not allowed: |"),
+        ("a.lock | cd desktop && cargo update", "shell operators are not allowed: &"),
+        ("a.lock | gen; gen", "shell operators are not allowed: ;"),
+        ("a.lock | gen > a.lock", "shell operators are not allowed: >"),
+        ("a.lock | gen < in.txt", "shell operators are not allowed: <"),
+        ("a.lock | gen $(date)", "shell operators are not allowed: $"),
+        ("a.lock | gen `date`", "shell operators are not allowed: `"),
+        ("a.lock | gen 'unclosed", "the command can't be split into arguments"),
+        ("a.lock | in desktop cargo update", "expected 'in <directory>: <program>"),
+        ("a.lock | in desktop:", "expected 'in <directory>: <program>"),
+        ("a.lock | in : cargo update", "expected 'in <directory>: <program>"),
+        ("a.lock | in ../x: gen", "the directory must not contain '..'"),
+        ("a.lock | in /tmp: gen", "the directory must be relative to the repository root"),
+        ("a.lock | in C:\\\\x: gen", "the directory must be relative to the repository root"),
+        ("a.lock | ''", "the command is empty"),
     ],
 )
 def test_malformed_lines_name_the_line_number(line: str, reason: str) -> None:
@@ -49,6 +71,42 @@ def test_malformed_lines_name_the_line_number(line: str, reason: str) -> None:
         parse_entries(f"# header\n\n{line}\n")
     assert str(caught.value).startswith(".horkos/generated.txt:3: ")
     assert reason in str(caught.value)
+
+
+def test_cd_and_chain_points_at_the_directory_form() -> None:
+    with pytest.raises(GeneratedListError, match="start the command with 'in <directory>:'"):
+        parse_entries("a.lock | cd desktop && cargo update\n")
+
+
+def test_operators_are_refused_even_when_quoted() -> None:
+    # No shell reads the command, so a quoted operator would reach the program as written.
+    with pytest.raises(GeneratedListError, match="shell operators are not allowed: >"):
+        parse_entries("a.lock | gen '>' a.lock\n")
+
+
+def test_commands_split_into_arguments_with_shell_quoting() -> None:
+    assert parse_command("uv run --no-project python scripts/copy-design-data.py") == Command(
+        ("uv", "run", "--no-project", "python", "scripts/copy-design-data.py")
+    )
+    assert parse_command("gen 'two words' \"and more\"") == Command(
+        ("gen", "two words", "and more")
+    )
+
+
+def test_quoted_windows_paths_keep_their_backslashes() -> None:
+    assert parse_command("'C:\\Python\\python.exe' -V") == Command(("C:\\Python\\python.exe", "-V"))
+
+
+def test_in_names_the_working_directory() -> None:
+    command = "in desktop: cargo update --workspace --manifest-path src-tauri/Cargo.toml"
+    assert parse_command(command) == Command(
+        ("cargo", "update", "--workspace", "--manifest-path", "src-tauri/Cargo.toml"), "desktop"
+    )
+    assert parse_command("in web/app: pnpm install") == Command(("pnpm", "install"), "web/app")
+
+
+def test_in_is_only_special_as_the_first_word() -> None:
+    assert parse_command("gen in desktop:") == Command(("gen", "in", "desktop:"))
 
 
 def test_dots_inside_a_name_are_allowed() -> None:

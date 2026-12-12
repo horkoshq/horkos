@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
 
-from horkos.checks.files import ConfigError, UsageError
+from horkos.checks.files import READ_FIX, CheckError, ConfigError, UsageError, without_bom
 
 # The `sha256sum` line: the digest, one space, the mode character, then the path.
 _LINE = re.compile(r"(?P<digest>[0-9A-Fa-f]{64}) (?P<mode>[ *])(?P<path>.+)")
@@ -89,7 +89,7 @@ def parse_manifest(text: str) -> list[Entry]:
 def load_manifest(root: Path, manifest: str) -> list[Entry]:
     """Read and parse the manifest at the repo-relative path `manifest`."""
     try:
-        text = (root / manifest).read_bytes().decode("utf-8")
+        text = without_bom((root / manifest).read_bytes()).decode("utf-8")
     except FileNotFoundError as error:
         raise UsageError(
             f"no manifest at {manifest}",
@@ -103,10 +103,14 @@ def load_manifest(root: Path, manifest: str) -> list[Entry]:
         raise ManifestError(f"{manifest} {error}") from error
 
 
-def file_digest(path: Path) -> str:
-    """Return the SHA-256 of the file's bytes, in lowercase hex."""
-    with path.open("rb") as handle:
-        return hashlib.file_digest(handle, "sha256").hexdigest()
+def file_digest(path: Path, shown: str = "") -> str:
+    """The SHA-256 of the file's bytes, in lowercase hex. Raises `CheckError` if unreadable."""
+    try:
+        with path.open("rb") as handle:
+            return hashlib.file_digest(handle, "sha256").hexdigest()
+    except OSError as error:
+        name = shown or path.as_posix()
+        raise CheckError(f"can't read {name}: {error.strerror or error}", READ_FIX) from error
 
 
 def check_entries(root: Path, entries: Iterable[Entry]) -> list[Problem]:
@@ -117,7 +121,7 @@ def check_entries(root: Path, entries: Iterable[Entry]) -> list[Problem]:
         if not target.is_file():
             problems.append(Problem(ProblemKind.MISSING, entry.path, entry.line))
             continue
-        actual = file_digest(target)
+        actual = file_digest(target, entry.path)
         if actual != entry.digest:
             problems.append(
                 Problem(ProblemKind.MISMATCH, entry.path, entry.line, entry.digest, actual)

@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from horkos.checks.files import CheckError, ConfigError, UsageError, run_git
+from horkos.checks.files import CheckError, ConfigError, UsageError, run_git, without_bom
 
 TERMS_CONFIG = Path(".horkos/terms.toml")
 REGEX_PREFIX = "re:"
@@ -50,7 +50,7 @@ def load_config(root: Path | None) -> TermsConfig:
     name = TERMS_CONFIG.as_posix()
     fix = f"correct {name}, then run the check again."
     try:
-        data = tomllib.loads(path.read_bytes().decode())
+        data = tomllib.loads(without_bom(path.read_bytes()).decode())
     except (UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
         raise ConfigError(f"{name} is not valid TOML: {error}", fix) from error
     table: object = data.get("list")
@@ -113,7 +113,7 @@ def _plain(entry: str) -> str:
 def parse_list(data: bytes) -> list[Term]:
     """Compile every entry in the list's bytes. Raise `ConfigError` naming the line, never it."""
     terms: list[Term] = []
-    for number, raw in enumerate(data.splitlines(), start=1):
+    for number, raw in enumerate(without_bom(data).splitlines(), start=1):
         try:
             line = raw.decode().strip()
         except UnicodeDecodeError as error:

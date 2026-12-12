@@ -16,16 +16,21 @@ RUN --mount=type=bind,source=desktop/linux-packages.txt,target=/tmp/linux-packag
         | DEBIAN_FRONTEND=noninteractive xargs apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
-# just, the task runner, at the version in .just-version.
-RUN --mount=type=bind,source=.just-version,target=/tmp/horkos/.just-version \
-    --mount=type=bind,source=scripts/install-just.sh,target=/tmp/horkos/scripts/install-just.sh \
-    bash /tmp/horkos/scripts/install-just.sh /usr/local/bin
-
 # uv, at the lowest version required-version in server/pyproject.toml allows. uv installs the
 # Python version in server/.python-version when `just setup` first runs it.
 RUN --mount=type=bind,source=.devcontainer/install-tool.sh,target=/tmp/horkos/.devcontainer/install-tool.sh \
     --mount=type=bind,source=server/pyproject.toml,target=/tmp/horkos/server/pyproject.toml \
     bash /tmp/horkos/.devcontainer/install-tool.sh uv
+
+# just, the task runner, at the version in .just-version, checked against .just-checksums, with
+# scripts/install-just.py, as CI installs it. The base image has no Python, so uv downloads one
+# for this step only, into a temporary folder that the step deletes again.
+RUN --mount=type=bind,source=.just-version,target=/tmp/horkos/.just-version \
+    --mount=type=bind,source=.just-checksums,target=/tmp/horkos/.just-checksums \
+    --mount=type=bind,source=scripts/install-just.py,target=/tmp/horkos/scripts/install-just.py \
+    UV_PYTHON_INSTALL_DIR=/tmp/uv-python UV_CACHE_DIR=/tmp/uv-cache \
+        uv run --no-project python /tmp/horkos/scripts/install-just.py /usr/local/bin \
+    && rm -rf /tmp/uv-python /tmp/uv-cache
 
 # Node.js, at the version in web/.node-version, with Corepack, which provides the pnpm version
 # pinned in web/package.json.
