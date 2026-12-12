@@ -6,7 +6,16 @@ from typing import Any
 
 from ruamel.yaml import YAML
 
-from horkos.config import SCHEMA_URL, config_facts, full_example, load_config, reference_page
+from horkos.config import (
+    CAPABILITIES,
+    SCHEMA_URL,
+    config_facts,
+    full_example,
+    load_config,
+    models_section,
+    reference_page,
+)
+from tests.config.model_choice.tables import SECOND
 
 
 def test_it_opens_with_front_matter_a_do_not_edit_comment_and_a_link_to_the_guide() -> None:
@@ -55,3 +64,25 @@ def test_the_full_example_loads_and_is_the_tests_full_config(tmp_path: Path) -> 
     (tmp_path / "horkos.yaml").write_text(text[1], encoding="utf-8")
     loaded = load_config(environ={}, cwd=tmp_path)
     assert loaded.config.model_dump(mode="json") == full_example()
+
+
+def test_the_models_and_effort_levels_come_from_the_table() -> None:
+    section = models_section()
+    assert section in reference_page()
+    assert section.startswith("## Models and effort levels\n")
+    for engine in CAPABILITIES.engines:
+        assert f"### Engine `{engine.kind}`" in section
+        assert all(f"`{model.id}`" in section for model in engine.models)
+        assert all(
+            f"| `{preset.name}` | `{preset.model}` |" in section for preset in engine.presets
+        )
+        assert f"{engine.checked}." in section
+    assert "checks nothing" in section
+
+
+def test_an_engine_with_no_effort_levels_says_so() -> None:
+    section = models_section(SECOND)
+    assert "It has no effort levels: no model, preset or setting can carry an effort." in section
+    assert "| `plain-2` | - | no effort levels |" in section
+    assert "| `fast` | `flat` | - |" in section
+    assert "Read from <https://docs.example.com/models>, on 2026-01-02." in section

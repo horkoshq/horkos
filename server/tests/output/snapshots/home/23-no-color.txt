@@ -13,6 +13,12 @@
        Explain a key
        and where its
        value was set
+     horkos config models
+       Show each
+       agent's model
+       and effort, and
+       where they came
+       from
      horkos config schema
        Print the JSON
        Schema for

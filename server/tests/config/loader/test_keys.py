@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from horkos.config import KeyPath
 from horkos.config.loader.keys import (
     ListOf,
+    MapOf,
     config_keys,
     keys_of,
     lookup,
@@ -21,8 +22,24 @@ def test_the_keys_are_read_from_the_models() -> None:
         "operator": {"name": None, "handle": None},
         "paths": {"checkout": None, "state": None},
         "server": {"host": None, "port": None},
-        "agents": ListOf({"id": None, "name": None, "role": None, "coordinator": None}),
+        "agents": ListOf(
+            {
+                "id": None,
+                "name": None,
+                "role": None,
+                "coordinator": None,
+                "preset": None,
+                "model": None,
+                "effort": None,
+            }
+        ),
         "engine": {"kind": None, "auth": None, "runtime": None},
+        "models": {
+            "default": {"preset": None, "model": None, "effort": None},
+            "presets": MapOf({"model": None, "effort": None}),
+            "roles": MapOf({"preset": None, "model": None, "effort": None}),
+            "extra_models": ListOf({"name": None, "efforts": ListOf(None)}),
+        },
     }
 
 
@@ -40,6 +57,9 @@ def test_lookup_follows_keys_and_list_items() -> None:
         "name": None,
         "role": None,
         "coordinator": None,
+        "preset": None,
+        "model": None,
+        "effort": None,
     }
 
 
@@ -61,6 +81,9 @@ def test_single_values_leave_lists_out() -> None:
         "engine.kind",
         "engine.auth",
         "engine.runtime",
+        "models.default.preset",
+        "models.default.model",
+        "models.default.effort",
     ]
 
 

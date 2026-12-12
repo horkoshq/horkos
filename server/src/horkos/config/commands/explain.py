@@ -11,6 +11,8 @@ import typer
 
 from horkos.config import (
     CONFIG_NAME,
+    NAME_PART,
+    SECTIONS_BY_NAME,
     KeyFacts,
     LoadedConfig,
     config_facts,
@@ -52,7 +54,8 @@ def explain_command(
         _list(out, loaded, facts)
         return
     rows = value_rows(loaded, key) if loaded is not None else []
-    single = found.path == facts_pattern(key) and "[]" not in key and not found.holds_keys
+    written = "[]" not in key and NAME_PART not in key
+    single = found.path == facts_pattern(key) and written and not found.holds_keys
     if loaded is not None and not rows and not (single and found.only_when):
         out.fail(
             f"{shown(loaded.file)} has no {key}.",
@@ -80,9 +83,14 @@ def explain_command(
 
 
 def _facts_for(out: Console, key: str, facts: tuple[KeyFacts, ...]) -> KeyFacts:
-    """The facts for `key`, or for the list `key` is an item of; a usage error for no key."""
+    """The facts for `key`, or for the list or the sections by name `key` is an item of; a usage
+    error for no key."""
     pattern = facts_pattern(key)
-    found = find_facts(pattern, facts) or find_facts(pattern.removesuffix("[]"), facts)
+    found = (
+        find_facts(pattern, facts)
+        or find_facts(pattern.removesuffix("[]"), facts)
+        or find_facts(pattern.removesuffix(f".{NAME_PART}"), facts)
+    )
     if found is not None:
         return found
     close = difflib.get_close_matches(pattern, [each.path for each in facts], n=1, cutoff=0.5)
@@ -111,7 +119,7 @@ def _fact_lines(
     if facts.only_when:
         lines.append(("Only when", facts.only_when))
     lines += value_lines
-    if not facts.holds_keys or facts.type == "list":
+    if not facts.holds_keys or facts.type in ("list", SECTIONS_BY_NAME):
         lines.append(("Environment", facts.environment or "not settable from the environment"))
     return lines
 

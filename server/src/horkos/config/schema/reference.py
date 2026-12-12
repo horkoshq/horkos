@@ -2,7 +2,8 @@
 
 Every word about a key comes from the models, through the schema: this module only lays it out.
 The page lists the sections, then every key with its type, default, rules, environment variable,
-description and an example, and ends with the full example. `horkos config schema --reference`
+description and an example, then the models and effort levels each engine accepts, and ends with
+the full example. `horkos config schema --reference`
 writes it to docs/reference/configuration.md.
 """
 
@@ -13,8 +14,9 @@ from ruamel.yaml import YAML
 
 from horkos.config.schema.build import SCHEMA_URL
 from horkos.config.schema.example import full_example
-from horkos.config.schema.fields import KeyFacts, config_facts
-from horkos.config.schema.words import value_text
+from horkos.config.schema.fields import NAME_PART, KeyFacts, config_facts
+from horkos.config.schema.model_tables import models_section
+from horkos.config.schema.words import SECTIONS_BY_NAME, value_text
 
 GUIDE = "../get-started/configuration.md"
 SCHEMA_LINK = "../schema/horkos.schema.json"
@@ -52,15 +54,23 @@ def reference_page() -> str:
     facts = config_facts()
     tops = [each for each in facts if each.is_top]
     blocks = [_HEAD, _sections_table([each for each in tops if each.holds_keys])]
+    names = {each.path: _first_name(each) for each in facts if each.type == SECTIONS_BY_NAME}
     for top in tops:
-        blocks.append(_key(top))
-        blocks.extend(_key(each) for each in facts if _within(each, top))
+        blocks.append(_key(top, names))
+        blocks.extend(_key(each, names) for each in facts if _within(each, top))
+    blocks.append(models_section())
     example = yaml_text(full_example())
     blocks.append(
         "## Full example\n\nEvery key set, with the editor comment on the first line.\n\n"
         f"```yaml\n{MODELINE}\n{example}```\n"
     )
     return "\n".join(blocks)
+
+
+def _first_name(facts: KeyFacts) -> str:
+    """The first name in the example of sections by name, such as careful for models.presets."""
+    example: dict[str, Any] = facts.example
+    return next(iter(example))
 
 
 def _within(each: KeyFacts, top: KeyFacts) -> bool:
@@ -77,7 +87,7 @@ def _sections_table(sections: list[KeyFacts]) -> str:
     return "\n".join([header, *rows]) + "\n"
 
 
-def _key(facts: KeyFacts) -> str:
+def _key(facts: KeyFacts, names: dict[str, str]) -> str:
     """A section's or a key's heading, description and facts, and an example of a key."""
     heading = f"## {facts.path}" if facts.is_top else f"### `{facts.path}`"
     lines = [heading, "", facts.description, ""]
@@ -96,7 +106,7 @@ def _key(facts: KeyFacts) -> str:
     elif facts.type != "section":
         lines.append("- **Environment:** not settable from the environment")
     if facts.example is not None and not facts.holds_keys:
-        lines += ["", "```yaml", _example(facts).rstrip("\n"), "```"]
+        lines += ["", "```yaml", _example(facts, names).rstrip("\n"), "```"]
     return "\n".join(lines) + "\n"
 
 
@@ -108,9 +118,14 @@ def _type(facts: KeyFacts) -> str:
     return ", ".join(words)
 
 
-def _example(facts: KeyFacts) -> str:
-    """The key in place, set to its example: server.port becomes server: port: 8787."""
-    *outer, name = facts.path.split(".")
+def _example(facts: KeyFacts, names: dict[str, str]) -> str:
+    """The key in place, set to its example: server.port becomes server: port: 8787, and the
+    <name> in models.presets.<name>.model becomes the example name of models.presets."""
+    steps = facts.path.split(".")
+    for index, step in enumerate(steps):
+        if step == NAME_PART:
+            steps[index] = names[".".join(steps[:index])]
+    *outer, name = steps
     value: Any = {name: facts.example}
     if facts.only_when:
         key, kind = facts.only_when.split(" is ")

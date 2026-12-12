@@ -14,6 +14,7 @@ from horkos.config import KeyPath, Source
         ("agents[1].role", ("agents", 1, "role")),
         ("agents[0]", ("agents", 0)),
         ("a[1][2].b_c", ("a", 1, 2, "b_c")),
+        ("models.presets.careful-2.model", ("models", "presets", "careful-2", "model")),
     ],
 )
 def test_a_key_path_reads_and_writes_the_same_text(text: str, parts: tuple[str | int]) -> None:

@@ -65,7 +65,8 @@ def test_every_key_with_its_value_and_source(tmp_path: Path) -> None:
     assert lines[1] == "project.name            Acme               horkos.yaml:3:3"
     assert "server.port             8800               horkos.yaml:13:3" in lines
     assert "agents[0].name          reviewer           default" in lines
-    assert lines[-1] == "engine.runtime          docker             HORKOS_ENGINE__RUNTIME"
+    assert "engine.runtime          docker             HORKOS_ENGINE__RUNTIME" in lines
+    assert lines[-1] == "models.default.effort   null               default"
 
 
 def test_a_section_lists_its_values(tmp_path: Path) -> None:
@@ -86,9 +87,10 @@ def test_defaults_need_no_file() -> None:
     assert "Required      yes\n" in out
     assert "Value" not in out
     listing = explain("--defaults")[1].splitlines()
-    assert "server.port            8787" in listing
-    assert "project.name           required" in listing
-    assert "agents[].name          optional" in listing
+    assert "server.port                    8787" in listing
+    assert "project.name                   required" in listing
+    assert "agents[].name                  optional" in listing
+    assert "models.presets.<name>.model    required" in listing
 
 
 def test_an_unknown_key_is_a_usage_error_with_the_closest_key() -> None:
@@ -141,8 +143,8 @@ def test_json_for_every_key_and_for_a_section(tmp_path: Path) -> None:
     document = json.loads(explain("--json")[1])
     assert document["file"] == "horkos.yaml"
     assert document["keys"][0]["key"] == "version"
-    assert len(document["keys"]) == 15
+    assert len(document["keys"]) == 21
     section = json.loads(explain("--json", "server")[1])
     assert [each["key"] for each in section["keys"]] == ["server.host", "server.port"]
     defaults = json.loads(explain("--json", "--defaults")[1])
-    assert len(defaults["keys"]) == 15
+    assert len(defaults["keys"]) == 27

@@ -4,6 +4,8 @@
    Get started
      horkos config validate        Check horkos.yaml and list every problem
      horkos config explain [key]   Explain a key and where its value was set
+     horkos config models          Show each agent's model and effort, and where
+                                   they came from
      horkos config schema          Print the JSON Schema for editors
      horkos config migrate         Update horkos.yaml to this version's format
    Checks

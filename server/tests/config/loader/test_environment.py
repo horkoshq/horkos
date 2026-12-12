@@ -151,6 +151,27 @@ def test_a_list_cant_be_set(name: str) -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("name", "path"),
+    [
+        ("HORKOS_MODELS__PRESETS", "models.presets"),
+        ("HORKOS_MODELS__PRESETS__CAREFUL__MODEL", "models.presets"),
+        ("HORKOS_MODELS__ROLES__REVIEWER__EFFORT", "models.roles"),
+    ],
+)
+def test_settings_by_name_cant_be_set(name: str, path: str) -> None:
+    assert problems(**{name: "opus"}) == [
+        f"{name}: {path}: This holds settings by names you chose, which can't be set from the "
+        f"environment. Edit {path} in horkos.yaml instead."
+    ]
+
+
+def test_the_default_choice_can_be_set() -> None:
+    overrides, found = read_environment({"HORKOS_MODELS__DEFAULT__EFFORT": "high"}, config_keys())
+    assert not found
+    assert [str(each.path) for each in overrides] == ["models.default.effort"]
+
+
 def test_a_group_of_settings_or_a_nested_list_cant_be_set() -> None:
     keys: Keys = {"review": {"limits": {"max_units": None}, "rules": ListOf(None)}}
     environ = {"HORKOS_REVIEW__LIMITS": "3", "HORKOS_REVIEW__RULES": "x"}

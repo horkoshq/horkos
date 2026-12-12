@@ -11,7 +11,11 @@ import unicodedata
 from typing import Annotated
 
 from pydantic import AfterValidator, Field, StringConstraints
+from pydantic.config import JsonDict, JsonValue
 from pydantic_core import PydanticCustomError
+
+from horkos.config.model_choice.capabilities import CAPABILITIES
+from horkos.config.model_choice.table import known_model_names
 
 IDENTIFIER_SHAPE = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 """A letter, then letters and digits, in groups joined by single hyphens."""
@@ -66,3 +70,64 @@ DisplayName = Annotated[
 ]
 """A name people read, such as Acme or Dana Ortiz: 1 to 64 characters, with no control
 characters."""
+
+
+PresetName = Identifier
+"""A preset's name, such as fast or careful: a built-in preset's, or one under models.presets."""
+
+
+def _check_model_name(value: str) -> str:
+    if any(character.isspace() for character in value):
+        raise PydanticCustomError(
+            "model_name",
+            "{value} isn't a model name: a model's name has no spaces in it. "
+            "Write it as the engine does, such as opus.",
+            {"value": value},
+        )
+    return value
+
+
+def _suggest_known_models(schema: JsonDict) -> None:
+    """Editors suggest every model the capability table knows, and still take any other name,
+    for a model newer than this Horkos that models.extra_models adds."""
+    plain: JsonDict = {key: schema.pop(key) for key in ("type", "minLength", "maxLength")}
+    plain |= {"pattern": r"^\S+$", "patternErrorMessage": "No spaces."}
+    known: list[JsonValue] = [*known_model_names(CAPABILITIES)]
+    schema["anyOf"] = [{"enum": known}, plain]
+
+
+ModelName = Annotated[
+    str,
+    StringConstraints(min_length=1, max_length=100),
+    AfterValidator(_check_model_name),
+    Field(json_schema_extra=_suggest_known_models),
+]
+"""A model's name, as the configured engine takes it: an alias such as opus, or a full id. 1 to
+100 characters, with no spaces. Which names are valid depends on the engine."""
+
+EFFORT_SHAPE = re.compile(r"[a-z]+")
+
+
+def _check_effort_word(value: str) -> str:
+    if EFFORT_SHAPE.fullmatch(value) is None:
+        raise PydanticCustomError(
+            "effort_word",
+            "{value} isn't an effort level: write it as one lowercase word, such as high.",
+            {"value": value},
+        )
+    return value
+
+
+EffortLevel = Annotated[
+    str,
+    StringConstraints(min_length=1, max_length=16),
+    AfterValidator(_check_effort_word),
+    Field(
+        json_schema_extra={
+            "pattern": f"^{EFFORT_SHAPE.pattern}$",
+            "patternErrorMessage": "One lowercase word, such as high.",
+        }
+    ),
+]
+"""An effort level, such as high: one lowercase word. Which levels are valid, if any, depends on
+the engine and the model."""

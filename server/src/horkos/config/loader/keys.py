@@ -14,11 +14,23 @@ from horkos.config.root import HorkosConfig
 class ListOf:
     """A list, such as agents, and the keys of each of its items."""
 
-    item: "Keys | ListOf | None"
+    item: "Node"
 
 
-type Keys = dict[str, Keys | ListOf | None]
-"""A mapping's keys. Each holds a nested mapping's Keys, a ListOf, or None for one value."""
+@dataclass(frozen=True)
+class MapOf:
+    """A mapping whose keys the user names, such as models.presets, and the keys of each of its
+    values. In a key path, the name is a part like any key: models.presets.careful.model."""
+
+    item: "Node"
+
+
+type Keys = dict[str, Node]
+"""A mapping's keys. Each holds a nested mapping's Keys, a ListOf, a MapOf, or None for one
+value."""
+
+type Node = Keys | ListOf | MapOf | None
+"""What one key holds."""
 
 VERSION_KEY = KeyPath(("version",))
 """The key that holds the version of the file's format."""
@@ -44,13 +56,16 @@ def required_sections() -> list[str]:
     ]
 
 
-def lookup(keys: Keys, path: KeyPath) -> Keys | ListOf | None:
-    """What `path` holds: Keys, a ListOf or None. Raises KeyError for a path with no key."""
-    node: Keys | ListOf | None = keys
+def lookup(keys: Keys, path: KeyPath) -> Node:
+    """What `path` holds: Keys, a ListOf, a MapOf or None. Raises KeyError for a path with no
+    key."""
+    node: Node = keys
     for part in path.parts:
         if isinstance(node, dict) and isinstance(part, str) and part in node:
             node = node[part]
-        elif isinstance(node, ListOf) and isinstance(part, int):
+        elif (isinstance(node, ListOf) and isinstance(part, int)) or (
+            isinstance(node, MapOf) and isinstance(part, str)
+        ):
             node = node.item
         else:
             raise KeyError(str(path))
@@ -59,7 +74,7 @@ def lookup(keys: Keys, path: KeyPath) -> Keys | ListOf | None:
 
 def single_values(keys: Keys, below: KeyPath | None = None) -> list[KeyPath]:
     """The path of every key that holds one value and can be set from outside the file,
-    leaving lists and FILE_ONLY keys out."""
+    leaving lists, named mappings and FILE_ONLY keys out."""
     below = below or KeyPath()
     paths: list[KeyPath] = []
     for name, node in keys.items():
@@ -75,7 +90,7 @@ def keys_of(model: type[BaseModel]) -> Keys:
     return {name: _node(field.annotation) for name, field in model.model_fields.items()}
 
 
-def _node(annotation: object) -> Keys | ListOf | None:
+def _node(annotation: object) -> Node:
     origin = get_origin(annotation)
     arguments = get_args(annotation)
     if origin is Annotated:
@@ -84,6 +99,8 @@ def _node(annotation: object) -> Keys | ListOf | None:
         return keys_of(annotation)
     if origin in (tuple, list):
         return ListOf(_node(arguments[0]))
+    if origin is dict:
+        return MapOf(_node(arguments[1]))
     if origin in (Union, types.UnionType):
         models = [
             each for each in arguments if isinstance(each, type) and issubclass(each, BaseModel)

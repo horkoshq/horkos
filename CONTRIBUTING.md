@@ -298,7 +298,7 @@ class ReviewSection(ConfigModel):
 
 - Keys are snake_case with no aliases and no double underscores, so each key path maps to one environment variable name. Never add a field for a token, key or password: credentials come from the secrets store.
 - Each key path becomes an environment variable as `HORKOS_<SECTION>__<KEY>`: `server.port` is `HORKOS_SERVER__PORT`, and it overrides the file.
-- Lists, such as `agents`, can't be overridden from the environment: users edit them in `horkos.yaml`.
+- Lists, such as `agents`, can't be overridden from the environment: users edit them in `horkos.yaml`. Neither can a mapping keyed by names the user chooses, such as `models.presets`: type it `dict[Identifier, Model]` with the `json_schema_extra` that `models.presets` has, so the schema checks every name, and the loader reads it as a `MapOf`, with the name as a part of each key path (`models.presets.careful.model`).
 - Give every field a default unless the user must choose it. Use strict types for numbers and bools (`StrictInt`, `StrictBool`, or `Strict()` in `Annotated`), so YAML's `yes` or a quoted number is an error, not a silent change.
 - Keep a field type in the section's file. Move it to `config/types.py` when a second section needs it.
 

@@ -22,6 +22,9 @@ from tests.config.schema.cases import CASES, Case
 def block_yaml(data: object, mapping: int = 2, sequence: int = 4, offset: int = 2) -> str:
     yaml: Any = YAML(typ="rt")
     yaml.indent(mapping=mapping, sequence=sequence, offset=offset)
+    # Never fold a long value onto a second line: the document layer writes a folded plain
+    # value back on one line, which the config writer (P0.7-6) is to keep as written.
+    yaml.width = 4096
     stream = io.StringIO()
     yaml.dump(data, stream)
     return stream.getvalue()

@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from horkos.config import KeyPath, LoadedConfig, Source, facts_pattern, value_text
+from horkos.config import NAME_PART, KeyPath, LoadedConfig, Source, facts_pattern, value_text
 from horkos.config.commands.validate import source_data
 from horkos.output import JsonValue
 
@@ -23,8 +23,9 @@ def value_rows(loaded: LoadedConfig, key: str | None = None) -> list[Row]:
 
 
 def _under(path: str, key: str) -> bool:
-    """Whether `path` is `key` or below it; agents[].role takes the role of every agent."""
-    if "[]" in key:
+    """Whether `path` is `key` or below it; agents[].role takes the role of every agent, and
+    models.presets.<name>.model the model of every preset."""
+    if "[]" in key or NAME_PART in key:
         path = facts_pattern(path)
     return path == key or path.startswith((f"{key}.", f"{key}["))
 
