@@ -270,3 +270,26 @@
 .md-nav .md-status {
   display: none;
 }
+
+/* Diagrams, drawn by docs/assets/javascripts/diagrams.js from ```mermaid blocks, whose colours come
+   from the tokens. Without scripts, the diagram's source shows as preformatted text. With them,
+   it stays hidden until drawn, and shows again if drawing fails. */
+.md-typeset .horkos-diagram {
+  margin: var(--space-16) 0;
+  overflow-x: auto;
+  white-space: pre;
+  font-family: var(--font-mono);
+}
+.js .md-typeset .horkos-diagram:not([data-state]) {
+  visibility: hidden;
+}
+.md-typeset .horkos-diagram[data-state="drawn"] {
+  white-space: normal;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-typeset .horkos-diagram svg * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

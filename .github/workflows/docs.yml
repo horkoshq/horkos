@@ -1,20 +1,24 @@
 name: Docs
 
 # Checks the ADRs in docs/adr/, then builds the docs site with Zensical in strict mode and checks
-# every internal link and anchor, offline, on every pull request and push to main. On a push to main, it then publishes the site
-# to GitHub Pages. Once a week, and on demand, it checks the external links too: that job fails on
-# a broken link without blocking any pull request. See "Documentation" in CONTRIBUTING.md.
+# every internal link and anchor, offline, and that nothing on it loads from another host, on every
+# pull request and push to main. On a push to main, it then publishes the site to GitHub Pages.
+# Once a week, and on demand, it checks the external links too: that job fails on a broken link
+# without blocking any pull request. See "Documentation" in CONTRIBUTING.md.
 #
 # "Docs" is the check to require. Each step runs the same `just` recipe contributors run.
 #
 # Every tool version is read from the repository, never written here:
 # - just: .just-version, checked against .just-checksums by scripts/install-just.py.
 # - uv: required-version in server/pyproject.toml, the lowest version it allows.
-# - Zensical: the `docs` dependency group, locked in server/uv.lock.
+# - Zensical and Playwright: the `docs` dependency group, locked in server/uv.lock. Playwright
+#   installs the Chromium build its own version names.
+# - Node.js and pnpm: web/.node-version and web/package.json, through Corepack.
+# - Mermaid, which the site serves: web/package.json, locked in web/pnpm-lock.yaml.
 # - lychee: the version the pinned lychee-action release installs.
 #
 # The build runs project code from the pull request, so it goes through
-# scripts/ci/without-workflow-commands.sh. Its slowest measured run is under a minute.
+# scripts/ci/without-workflow-commands.sh. Its slowest measured run is under two minutes.
 
 on:
   pull_request:
@@ -59,8 +63,15 @@ jobs:
           enable-cache: true
           cache-dependency-glob: server/uv.lock
 
+      # The site serves Mermaid from web/node_modules, which `just web-setup` installs.
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup-pnpm
+
       - name: Set up just
         uses: ./.github/actions/setup-just
+
+      - name: Install the web dependencies
+        run: scripts/ci/without-workflow-commands.sh just web-setup
 
       # Each ADR is numbered, well formed, in the index table and in the nav, and a superseded one
       # names its successor, which links back. Standard-library Python: see scripts/adr_check.py.
@@ -68,11 +79,52 @@ jobs:
         run: scripts/ci/without-workflow-commands.sh just check-adrs
 
       # Strict: any warning fails the build, including a link or anchor in a page that leads
-      # nowhere. Then every link, image and anchor in the built HTML is checked, offline.
-      - name: Build the site and check its internal links
+      # nowhere, and so does a Mermaid diagram without accTitle and accDescr. Then every link,
+      # image and anchor in the built HTML is checked, offline, and every script, stylesheet,
+      # font, image and frame it loads must come from the site itself.
+      - name: Build the site and check its links and what it loads
         env:
           NO_COLOR: "1"
         run: scripts/ci/without-workflow-commands.sh just docs-build
+
+      # Chromium for the privacy check: Playwright's headless shell, cached by Playwright's
+      # version, which uv.lock pins. The cache holds the browser, not system packages.
+      - name: Read Playwright's version
+        id: playwright
+        run: >-
+          echo "version=$(uv --directory server run --locked --group docs
+          python -c 'import importlib.metadata as m; print(m.version("playwright"))')"
+          >>"${GITHUB_OUTPUT}"
+
+      - name: Cache Chromium
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      # Not `playwright install --with-deps`, which Playwright documents for CI
+      # (https://playwright.dev/python/docs/browsers): that installs 27 packages, mostly fonts
+      # and Mesa, and took 26 of the job's 75 s. The headless shell links only these three
+      # that the runner lacks; `readelf -d chrome-headless-shell` lists what it links. If a newer
+      # Playwright needs another, the check fails with "error while loading shared libraries":
+      # add that library's package here. apt's lists are refreshed only if the install fails.
+      - name: Install the libraries Chromium needs
+        run: |
+          packages=(libasound2t64 libdbus-1-3 libgbm1)
+          sudo apt-get install --yes --no-install-recommends "${packages[@]}" ||
+            { sudo apt-get update && sudo apt-get install --yes --no-install-recommends "${packages[@]}"; }
+
+      # Downloads the headless shell, or finds the cached one and does nothing.
+      - name: Install Chromium
+        run: >-
+          scripts/ci/without-workflow-commands.sh
+          uv --directory server run --locked --group docs
+          playwright install --only-shell chromium
+
+      # Opens every page in headless Chromium and fails on any request to another host, such as
+      # a script fetching from a CDN. A canary page proves on every run that it catches one.
+      - name: Check that no page requests another host
+        run: scripts/ci/without-workflow-commands.sh just docs-privacy-check
 
       - name: Upload the site for GitHub Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -123,8 +175,14 @@ jobs:
           enable-cache: true
           cache-dependency-glob: server/uv.lock
 
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup-pnpm
+
       - name: Set up just
         uses: ./.github/actions/setup-just
+
+      - name: Install the web dependencies
+        run: scripts/ci/without-workflow-commands.sh just web-setup
 
       - name: Build the site
         env:

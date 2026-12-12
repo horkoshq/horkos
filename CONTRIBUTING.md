@@ -159,8 +159,8 @@ The `horkos` command reads `states.json` and the two CLI banners at run time, so
 
 The docs site, [horkoshq.github.io/horkos](https://horkoshq.github.io/horkos/), is built with [Zensical](https://zensical.org/) from `mkdocs.yml` and the pages in `docs/`. Zensical comes from the `docs` dependency group in `server/pyproject.toml`, so its only pin is `server/uv.lock`.
 
-- `just docs` serves the site on http://localhost:8000/horkos/ and rebuilds it on every change.
-- `just docs-build` builds it into `site/` in strict mode, so any warning fails, then checks every internal link, image and anchor in the built HTML, offline. It takes about a second, so `just check` runs it.
+- `just docs` serves the site on http://localhost:8000/horkos/ and rebuilds it on every change. Adding a template to `docs/overrides/` or changing `mkdocs.yml` makes Zensical restart its server, which then can't bind its port; `just docs` starts it again for you.
+- `just docs-build` builds it into `site/` in strict mode, so any warning fails, then checks every internal link, image and anchor in the built HTML, offline, and that nothing in it loads from another site. It takes about a second, so `just check` runs it.
 
 Write every page in the voice of `design/guidelines/04-voice-and-content.md`: plain, exact and brief, with no hype and no exclamation marks. Describe what is built in the present tense; anything planned says so and names its phase.
 
@@ -168,9 +168,9 @@ Write every page in the voice of `design/guidelines/04-voice-and-content.md`: pl
 
 **Includes.** The design guidelines and the root files (this file, `SECURITY.md`, `ROADMAP.md` and the others) are published without copying them. A page in `docs/design/` or `docs/community/` holds front matter and one line, `--8<-- "CONTRIBUTING.md"`, which includes the file whole; its `source` front matter points its edit button at that file. Keep writing links in those files as repository paths, which work on GitHub. `scripts/docs_site_markdown.py` rewrites them for the site: a file that a page publishes, as `pages` in `mkdocs.yml` lists, leads to that page, and any other file leads to GitHub.
 
-**The Docs check.** The **Docs** job in `.github/workflows/docs.yml` runs `just docs-build` on every pull request, and on `main` it publishes the site to GitHub Pages. A weekly run checks the external links with lychee and fails on a broken one without blocking any pull request.
+**Diagrams.** Draw a diagram as a ```` ```mermaid ```` block, so it reads as a diagram on GitHub too; `docs/reference/engines.md` has one. Give each an `accTitle:` line and an `accDescr:` line (or an `accDescr { ... }` block): screen readers announce the diagram by them, and `just docs-build` fails, naming the file and line, on a diagram without both. Never set colours, fonts or styles in a diagram (`style`, `classDef`, `%%{init}%%` or front matter): `docs/assets/javascripts/diagrams.js` draws every diagram from the design tokens, in all four themes, and again when the reader switches theme. Preview with `just docs`, after `just web-setup`: Mermaid is served from the site, copied from `web/node_modules` as `docs/assets/vendor/README.md` explains.
 
-Adding a template to `docs/overrides/` or changing `mkdocs.yml` makes Zensical restart its server, which then can't bind its port; `just docs` starts it again for you.
+**The Docs check.** Nothing on the site loads from other sites, as `PRIVACY.md` promises, and two checks keep it so. `just docs-build` fails on any script, stylesheet, font, image, icon or frame the built HTML or CSS takes from another host; plain links are fine. `just docs-privacy-check` opens every page of the built site in headless Chromium and fails on any request to another host, naming the page and the URL; install its Chromium once with `uv --directory server run --locked --group docs playwright install --only-shell chromium`. To use something from another site, serve a copy from `docs/assets/`. The **Docs** job in `.github/workflows/docs.yml` runs both on every pull request, and on `main` it publishes the site to GitHub Pages. A weekly run checks the external links with lychee and fails on a broken one without blocking any pull request.
 
 ## Adding a command
 
