@@ -296,10 +296,12 @@ class ReviewSection(ConfigModel):
 ```
 
 - Keys are snake_case with no aliases and no double underscores, so each key path maps to one environment variable name. Never add a field for a token, key or password: credentials come from the secrets store.
+- Each key path becomes an environment variable as `HORKOS_<SECTION>__<KEY>`: `server.port` is `HORKOS_SERVER__PORT`, and it overrides the file.
+- Lists, such as `agents`, can't be overridden from the environment: users edit them in `horkos.yaml`.
 - Give every field a default unless the user must choose it. Use strict types for numbers and bools (`StrictInt`, `StrictBool`, or `Strict()` in `Annotated`), so YAML's `yes` or a quoted number is an error, not a silent change.
 - Keep a field type in the section's file. Move it to `config/types.py` when a second section needs it.
 
-**Wire it in.** Add a field to `HorkosConfig`, named exactly as the YAML key, with a docstring, and re-export the model in `config/__init__.py` and its `__all__`. Other code imports only from `horkos.config`. A rule that spans sections goes in `root.py`, in `HorkosConfig`'s validator. Raise `PydanticCustomError` with a stable error type and a message that names the values at fault and says what to do.
+**Wire it in.** Add a field to `HorkosConfig`, named exactly as the YAML key, with a docstring, and re-export the model in `config/__init__.py` and its `__all__`. Other code imports only from `horkos.config`. A rule that spans sections goes in `root.py`, in `HorkosConfig`'s validator. Raise `PydanticCustomError` with a stable error type and a message that names the values at fault and says what to do, and put the key path at fault in its ctx as `key_path`, such as `agents[2].id`, so the loader can point at its line.
 
 **Test it** in `server/tests/config/test_<key>.py`: valid values, each rule broken once, and the exact text of each message you wrote. Add the section to `full()` in `tests/config/examples.py`, and to `minimal()` if it has required fields. `test_conventions.py` then checks the new models for you: the base class, a docstring on every class and field, snake_case keys, strict numbers and bools, and no I/O.
 

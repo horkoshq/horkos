@@ -24,33 +24,41 @@ RESERVED_IDS = {
 
 
 def _check_reserved(ids: list[str]) -> None:
-    for agent_id in ids:
+    for index, agent_id in enumerate(ids):
         if agent_id in RESERVED_IDS:
             raise PydanticCustomError(
                 "reserved_agent_id",
                 "Agent id {id} is reserved: {reason}. Choose another id.",
-                {"id": agent_id, "reason": RESERVED_IDS[agent_id]},
+                {
+                    "id": agent_id,
+                    "reason": RESERVED_IDS[agent_id],
+                    "key_path": f"agents[{index}].id",
+                },
             )
 
 
 def _check_unique(ids: list[str]) -> None:
     for agent_id, count in Counter(ids).items():
         if count > 1:
+            second = [index for index, each in enumerate(ids) if each == agent_id][1]
             raise PydanticCustomError(
                 "duplicate_agent_id",
                 "Agent id {id} is used by {count} agents. Give each agent its own id.",
-                {"id": agent_id, "count": count},
+                {"id": agent_id, "count": count, "key_path": f"agents[{second}].id"},
             )
 
 
 def _check_one_coordinator(agents: tuple[Agent, ...]) -> None:
-    coordinators = [agent.id for agent in agents if agent.coordinator]
+    coordinators = [(index, agent.id) for index, agent in enumerate(agents) if agent.coordinator]
     if len(coordinators) > 1:
         raise PydanticCustomError(
             "several_coordinators",
             "Only one agent can be the coordinator, but coordinator is true for {ids}. "
             "Keep it on one agent.",
-            {"ids": ", ".join(coordinators)},
+            {
+                "ids": ", ".join(agent_id for _, agent_id in coordinators),
+                "key_path": f"agents[{coordinators[1][0]}].coordinator",
+            },
         )
 
 
@@ -60,7 +68,7 @@ def _check_handle(handle: str, ids: list[str]) -> None:
             "handle_is_agent_id",
             "The operator's handle {handle} is also an agent id. "
             "Give the operator or the agent another one.",
-            {"handle": handle},
+            {"handle": handle, "key_path": "operator.handle"},
         )
 
 
@@ -87,7 +95,11 @@ class HorkosConfig(ConfigModel):
 
     @model_validator(mode="after")
     def _check_rules_across_sections(self) -> Self:
-        """Check the rules that span sections, and stop at the first one broken."""
+        """Check the rules that span sections, and stop at the first one broken.
+
+        Each error's ctx holds key_path, the key at fault, such as agents[2].id, so the loader
+        can point at its line. A new rule here must add it too.
+        """
         ids = [agent.id for agent in self.agents]
         _check_reserved(ids)
         _check_unique(ids)

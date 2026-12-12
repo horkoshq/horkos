@@ -1,0 +1,79 @@
+from typing import Annotated
+
+import pytest
+from pydantic import BaseModel, Field
+
+from horkos.config import KeyPath
+from horkos.config.loader.keys import (
+    ListOf,
+    config_keys,
+    keys_of,
+    lookup,
+    required_sections,
+    single_values,
+)
+
+
+def test_the_keys_are_read_from_the_models() -> None:
+    assert config_keys() == {
+        "project": {"name": None},
+        "operator": {"name": None, "handle": None},
+        "paths": {"checkout": None, "state": None},
+        "server": {"host": None, "port": None},
+        "agents": ListOf({"id": None, "name": None, "role": None, "coordinator": None}),
+        "engine": {"kind": None, "auth": None, "runtime": None},
+    }
+
+
+def test_the_required_sections_are_the_models_required_fields() -> None:
+    assert required_sections() == ["project", "operator", "paths", "agents"]
+
+
+def test_lookup_follows_keys_and_list_items() -> None:
+    keys = config_keys()
+    assert lookup(keys, KeyPath()) == keys
+    assert lookup(keys, KeyPath.parse("server.port")) is None
+    assert lookup(keys, KeyPath.parse("agents")) == keys["agents"]
+    assert lookup(keys, KeyPath.parse("agents[3]")) == {
+        "id": None,
+        "name": None,
+        "role": None,
+        "coordinator": None,
+    }
+
+
+@pytest.mark.parametrize("path", ["server.prot", "agents.id", "server[0]", "server.port.x"])
+def test_lookup_refuses_a_path_with_no_key(path: str) -> None:
+    with pytest.raises(KeyError):
+        lookup(config_keys(), KeyPath.parse(path))
+
+
+def test_single_values_leave_lists_out() -> None:
+    assert [str(path) for path in single_values(config_keys())] == [
+        "project.name",
+        "operator.name",
+        "operator.handle",
+        "paths.checkout",
+        "paths.state",
+        "server.host",
+        "server.port",
+        "engine.kind",
+        "engine.auth",
+        "engine.runtime",
+    ]
+
+
+class Rule(BaseModel):
+    paths: tuple[str, ...]
+
+
+class Review(BaseModel):
+    rules: tuple[Annotated[Rule, Field(description="A rule.")], ...]
+    owner: Rule | None
+
+
+def test_keys_are_found_through_annotated_and_optional_types() -> None:
+    assert keys_of(Review) == {
+        "rules": ListOf({"paths": ListOf(None)}),
+        "owner": {"paths": ListOf(None)},
+    }

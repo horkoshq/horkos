@@ -21,6 +21,8 @@ SECRET_WORDS = ("token", "key", "secret", "password", "credential")
 IO_MODULES = {"os", "pathlib", "io", "socket", "subprocess", "time", "datetime", "shutil"}
 SERVER = Path(__file__).resolve().parents[2]
 PACKAGE = SERVER / "src" / "horkos" / "config"
+LOADER = PACKAGE / "loader"
+LOADER_TESTS = SERVER / "tests" / "config" / "loader"
 
 
 def models_in(annotation: Any) -> set[type[BaseModel]]:
@@ -129,8 +131,12 @@ def imports(path: Path) -> set[str]:
     return names
 
 
-@pytest.mark.parametrize("path", sorted(PACKAGE.rglob("*.py")), ids=lambda path: path.name)
+MODEL_FILES = sorted(path for path in PACKAGE.rglob("*.py") if LOADER not in path.parents)
+
+
+@pytest.mark.parametrize("path", MODEL_FILES, ids=lambda path: path.name)
 def test_the_models_do_no_io(path: Path) -> None:
+    # The loader reads files and the environment; the models never do.
     used = {name.split(".")[0] for name in imports(path)}
     assert not used & IO_MODULES, f"{path.name} imports {used & IO_MODULES}"
 
@@ -146,6 +152,11 @@ def test_other_code_imports_only_from_horkos_config() -> None:
         f"{path.relative_to(SERVER)}: {name}"
         for path in outside
         for name in imports(path)
-        if name.startswith("horkos.config.")
+        if name.startswith("horkos.config.") and not _tests_the_loader(path, name)
     }
     assert not offenders
+
+
+def _tests_the_loader(path: Path, name: str) -> bool:
+    """The loader's own tests test its modules one by one, so they import them."""
+    return LOADER_TESTS in path.parents and name.startswith("horkos.config.loader.")

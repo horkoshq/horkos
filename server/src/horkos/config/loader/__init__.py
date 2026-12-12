@@ -1,0 +1,22 @@
+"""The config loader: turns horkos.yaml on disk into a checked HorkosConfig.
+
+It finds the file, reads it as YAML 1.2 plain data, layers the environment's and the flags'
+overrides over it, validates the result, and remembers where every value came from. Every
+problem is reported with its file, line and column, and a fix. Import from horkos.config.
+"""
+
+from horkos.config.loader.errors import ConfigLoadError, ConfigProblem
+from horkos.config.loader.load import LoadedConfig, load_config
+from horkos.config.loader.resolve import resolve_local_path, resolve_relative_file
+from horkos.config.loader.sources import KeyPath, Source
+
+__all__ = [
+    "ConfigLoadError",
+    "ConfigProblem",
+    "KeyPath",
+    "LoadedConfig",
+    "Source",
+    "load_config",
+    "resolve_local_path",
+    "resolve_relative_file",
+]

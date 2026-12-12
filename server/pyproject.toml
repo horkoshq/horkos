@@ -23,6 +23,7 @@ classifiers = [
 ]
 dependencies = [
     "pydantic>=2.14.4",
+    "ruamel-yaml>=0.19.1",
     "typer>=0.29.3",
 ]
 
