@@ -100,6 +100,10 @@ jobs:
       - name: Test with coverage
         run: scripts/ci/without-workflow-commands.sh just server-test
 
+      # The standard-library scripts in scripts/, such as repo_settings.py, on every platform.
+      - name: Test the scripts
+        run: scripts/ci/without-workflow-commands.sh just scripts-test
+
       - name: Write the coverage report
         if: matrix.coverage
         run: |

@@ -1,0 +1,42 @@
+[
+  {
+    "head": {
+      "ref": "ci/p0.5-6-pr-title-check",
+      "sha": "6906e58868a35a94035213048b3b16af733ba805"
+    },
+    "merged_at": "2026-12-12T02:17:06Z",
+    "number": 19,
+    "state": "closed",
+    "updated_at": "2026-12-12T02:17:08Z"
+  },
+  {
+    "head": {
+      "ref": "feat/p0.4-5-private-term-scan",
+      "sha": "b49e01f0ef458eaf92f040447370d4e46ea80db5"
+    },
+    "merged_at": "2026-12-12T00:55:17Z",
+    "number": 18,
+    "state": "closed",
+    "updated_at": "2026-12-12T00:55:19Z"
+  },
+  {
+    "head": {
+      "ref": "feat/p0.4-4-cli-output-kit",
+      "sha": "cf012e66476e9b7c735b333461ee4e7b122c1aa7"
+    },
+    "merged_at": "2026-12-12T00:25:22Z",
+    "number": 17,
+    "state": "closed",
+    "updated_at": "2026-12-12T00:25:25Z"
+  },
+  {
+    "head": {
+      "ref": "feat/p0.2-4-brand-and-design-export",
+      "sha": "453b156cb5a7a920fc74090e713ff8227404d697"
+    },
+    "merged_at": "2026-12-11T23:52:09Z",
+    "number": 16,
+    "state": "closed",
+    "updated_at": "2026-12-11T23:52:12Z"
+  }
+]
