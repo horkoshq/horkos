@@ -18,18 +18,23 @@ runs:
     # Node.js 25 and later no longer include Corepack. This installs it the way CONTRIBUTING.md
     # tells contributors to. Corepack then checks pnpm against the hash in web/package.json.
     # The store goes in the runner's temporary directory, on the same disk as the checkout, so pnpm
-    # can hard-link packages from it into web/node_modules.
+    # can hard-link packages from it into web/node_modules. COREPACK_HOME puts Corepack's download
+    # of pnpm there too, the same path on every system: its default differs on Windows.
+    # The Windows image installs yarn globally, and its yarn.cmd would block Corepack's own shim,
+    # so a global yarn or pnpm is removed first, as Corepack's README says.
     - name: Install Corepack
       shell: bash
       run: |
+        npm uninstall --global yarn pnpm
         npm install --global corepack@latest
         echo "pnpm_config_store_dir=${RUNNER_TEMP}/pnpm-store" >>"${GITHUB_ENV}"
+        echo "COREPACK_HOME=${RUNNER_TEMP}/corepack" >>"${GITHUB_ENV}"
 
     - name: Cache pnpm and its package store
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
-          ~/.cache/node/corepack
+          ${{ runner.temp }}/corepack
           ${{ runner.temp }}/pnpm-store
         key: pnpm-store-${{ runner.os }}-${{ hashFiles('web/package.json', 'web/pnpm-lock.yaml') }}
         restore-keys: pnpm-store-${{ runner.os }}-

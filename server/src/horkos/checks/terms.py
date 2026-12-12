@@ -9,8 +9,8 @@ A plain entry matches as a whole word, ignoring case. An entry starting `re:` is
 expression, also matched ignoring case. Where the list is set is read from `.horkos/terms.toml`.
 """
 
-import os
 import re
+import sys
 import tomllib
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
@@ -71,10 +71,26 @@ class ListSource:
     setting: str
 
 
+def expand_home(value: str, home: Path | None = None, platform: str = sys.platform) -> Path:
+    """`value` as a path, with a leading `~` turned into the user's home folder.
+
+    One rule for --list, the environment variable and git config alike: `~` on its own, or
+    followed by `/` (or `\\` on Windows), is the home folder the system reports, from
+    `Path.home()`: USERPROFILE on Windows, HOME elsewhere. Git's own `--type=path` expands `~`
+    from HOME, which Git Bash sets to another folder than USERPROFILE, so git config is read
+    raw and expanded here too. `~user` and a `~` anywhere else are left as they are.
+    """
+    separators = ("/", "\\") if platform == "win32" else ("/",)
+    if value == "~" or value.startswith(tuple(f"~{sep}" for sep in separators)):
+        return (home or Path.home()) / value[2:]
+    return Path(value)
+
+
 def _git_config(cwd: Path, key: str) -> str | None:
-    # --type=path expands a leading ~. git config exits 1 when the key is not set.
+    # Read raw: `~` is expanded by expand_home, like the other settings. git config exits 1
+    # when the key is not set.
     try:
-        output = run_git(cwd, "config", "--type=path", "--get", key)
+        output = run_git(cwd, "config", "--get", key)
     except CheckError:
         return None
     return output.decode(errors="surrogateescape").strip() or None
@@ -85,14 +101,14 @@ def find_list(
 ) -> ListSource | None:
     """Return the list the first setting points at: `--list`, the variable, then git config."""
     if given:
-        return ListSource(Path(os.path.expanduser(given)), "--list")
+        return ListSource(expand_home(given), "--list")
     variable = environ.get(config.environment_variable, "")
     if variable:
-        path = Path(os.path.expanduser(variable))
+        path = expand_home(variable)
         return ListSource(path, f"the {config.environment_variable} environment variable")
     configured = _git_config(cwd, config.git_config_key)
     if configured:
-        return ListSource(Path(configured), f"git config {config.git_config_key}")
+        return ListSource(expand_home(configured), f"git config {config.git_config_key}")
     return None
 
 

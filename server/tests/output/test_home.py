@@ -192,9 +192,13 @@ def test_no_art_on_help_or_other_commands() -> None:
     assert "Every verdict" not in runner.invoke(app, ["check", "--help"]).stdout
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="pseudo-terminals are POSIX only")
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="pseudo-terminals are POSIX only; test_windows_console.py checks a Windows console",
+)
 @pytest.mark.parametrize(("width", "art"), [(100, "@@@@@"), (70, "|--(")])
 def test_a_real_terminal_shows_the_banner(width: int, art: str) -> None:
+    assert sys.platform != "win32"  # For the type checker: pty, fcntl and termios are POSIX only.
     import fcntl
     import pty
     import struct

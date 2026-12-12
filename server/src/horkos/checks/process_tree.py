@@ -88,10 +88,18 @@ def stop_tree(
             )
         process.kill()
     else:
-        # os.killpg and SIGKILL exist only on POSIX, so this branch never runs on Windows.
-        with contextlib.suppress(ProcessLookupError):
-            os.killpg(process.pid, signal.SIGKILL)
+        _kill_group(process.pid)
     process.wait()
+
+
+def _kill_group(pid: int) -> None:
+    """SIGKILL every process in the group `pid` leads. A group that already ended is fine."""
+    # os.killpg and SIGKILL exist only on POSIX. The check also tells the type checker so, when
+    # it runs on Windows.
+    if sys.platform == "win32":  # pragma: no cover - stop_tree uses taskkill on Windows
+        raise OSError("process groups exist only on Linux and macOS")
+    with contextlib.suppress(ProcessLookupError):
+        os.killpg(pid, signal.SIGKILL)
 
 
 def run_with_timeout(

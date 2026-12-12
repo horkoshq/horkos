@@ -5,6 +5,8 @@ The rules come from design/guidelines/05-terminal-and-cli.md, "No-colour and pla
 - Colour is on only when the stream is a terminal. `NO_COLOR` (any value, even empty) and
   `TERM=dumb` turn it off. `--color=always` or `--color=never` overrides all of that.
 - Symbols fall back to ASCII when the stream's encoding is not UTF-8, or with `--ascii`.
+- Text the stream's encoding can't hold is written as a backslash escape, such as `\\u2713`, so a
+  file name piped through a Windows code page stays whole and can still be found.
 - The width comes from the terminal, then `COLUMNS`, then 80.
 
 On Windows, a console shows colour only once virtual terminal processing is on for it. The kit
@@ -131,9 +133,9 @@ def use_color(
     mode: ColorMode,
     stream: object,
     environ: Mapping[str, str],
-    windows: Callable[[object], bool] = windows_ansi,
+    windows: Callable[[object], bool] | None = None,
 ) -> bool:
-    """Decide whether output to `stream` gets colour."""
+    """Decide whether output to `stream` gets colour. `windows` defaults to `windows_ansi`."""
     if mode is ColorMode.NEVER:
         return False
     tty = is_tty(stream)
@@ -142,7 +144,7 @@ def use_color(
     if mode is ColorMode.AUTO and not tty:
         return False
     # Escapes into a pipe or a file are kept with --color=always: something else will show them.
-    return not tty or windows(stream)
+    return not tty or (windows or windows_ansi)(stream)
 
 
 def use_ascii(flag: bool, stream: object) -> bool:
@@ -179,12 +181,18 @@ def clean(text: str) -> str:
 
 
 def write(stream: TextIO, text: str) -> None:
-    """Write `text` to `stream` in one call, replacing any character its encoding can't hold."""
+    """Write `text` to `stream` in one call, escaping any character its encoding can't hold.
+
+    On Windows, output into a pipe or a file is encoded with the ANSI code page, such as cp1252,
+    while the console itself takes any character. The program reading the pipe decodes with that
+    code page too, so the output stays in it: symbols already fall back to ASCII (`use_ascii`),
+    and any other character outside the code page becomes `\\u2713`, never a lossy `?`.
+    """
     encoding = getattr(stream, "encoding", None)
     if isinstance(encoding, str) and encoding and not is_utf8(stream):
         try:
-            text = text.encode(encoding, "replace").decode(encoding)
+            text = text.encode(encoding, "backslashreplace").decode(encoding)
         except LookupError:
-            text = text.encode("ascii", "replace").decode("ascii")
+            text = text.encode("ascii", "backslashreplace").decode("ascii")
     stream.write(text)
     stream.flush()

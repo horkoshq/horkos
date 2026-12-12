@@ -1,9 +1,10 @@
 name: CI
 
-# Lints, type-checks, tests and builds the server, web and desktop projects on Linux and macOS, and
-# runs every pre-commit hook on every file. Each step runs the same `just` recipe contributors run,
-# so passing locally and passing here mean the same thing. See "Continuous integration" in
-# CONTRIBUTING.md.
+# Lints, type-checks, tests and builds the server, web and desktop projects on Linux, macOS and
+# Windows, runs every pre-commit hook on every file, and proves the tooling end to end on each
+# system. Each step runs the same `just` recipe contributors run, so passing locally and passing
+# here mean the same thing. On Windows, just runs each recipe line with Windows PowerShell 5.1, as
+# the justfile's `[windows] set shell` says. See "Continuous integration" in CONTRIBUTING.md.
 #
 # `CI passed` is the one check to require: it fails unless every other job succeeded, so adding a
 # matrix leg never changes the name of the required check.
@@ -19,7 +20,12 @@ name: CI
 # - Tauri's Linux packages: desktop/linux-packages.txt, as in the dev container.
 #
 # Steps that run project code go through scripts/ci/without-workflow-commands.sh: their output
-# comes from the pull request, so the runner must not read it as workflow commands.
+# comes from the pull request, so the runner must not read it as workflow commands. Steps run with
+# bash, Git Bash on Windows; the recipes a step starts run in the shell the justfile names.
+#
+# Each job's timeout holds its slowest measured run on every system at least four times over,
+# Windows included: Server 2.5 minutes, Web 1, Desktop 3.5 with a cold Cargo cache, Hooks 2.5
+# and Tooling 3 with cold hook environments.
 
 on:
   pull_request:
@@ -45,15 +51,17 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-    # Both Python versions run on Linux. macOS runs only the newer one: a difference between Python
-    # versions shows up on either system, and macOS runners are scarce, so each leg there is a wait.
+    # Both Python versions run on Linux. macOS and Windows run only the newer one: a difference
+    # between Python versions shows up on any system, and their runners are slower or scarcer.
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
         python: ["3.12", "3.13"]
         exclude:
           - os: macos-latest
+            python: "3.12"
+          - os: windows-latest
             python: "3.12"
         # One leg uploads the coverage report: it shows which lines the tests cover, not where.
         include:
@@ -133,7 +141,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -167,10 +175,12 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    # On Windows, Rust builds with the MSVC toolchain and the Visual Studio Build Tools the runner
+    # image has, and needs no packages: WebView2 is part of Windows.
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -193,11 +203,17 @@ jobs:
         run: scripts/ci/without-workflow-commands.sh just desktop-test
 
   hooks:
-    name: Hooks
-    runs-on: ubuntu-latest
+    name: Hooks (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     permissions:
       contents: read
+    # Windows runs every hook through pre-commit's own Windows support, with the hook scripts in
+    # Python. macOS adds nothing the other two don't cover, and the Tooling job commits there.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -235,7 +251,7 @@ jobs:
       - name: Install the web dependencies
         run: scripts/ci/without-workflow-commands.sh just web-setup
 
-      - name: Test the commit message checker
+      - name: Test the git hook scripts
         run: scripts/ci/without-workflow-commands.sh just hooks-test
 
       # Catches what a contributor skipped locally, for example with SKIP=<hook-id>. A hook that
@@ -243,10 +259,76 @@ jobs:
       - name: Run every pre-commit hook on every file
         run: scripts/ci/without-workflow-commands.sh just hooks-run
 
+  # Proves end to end, on each system, what the unit tests can only simulate: just installed from
+  # its release archive and checked against .just-checksums (a zip on Windows x64 and arm64), real
+  # commits and pushes through the git hooks, the generated-file check on a clean checkout, and a
+  # timeout stopping a real process tree (taskkill on Windows). See scripts/ci/prove_tooling.py.
+  tooling:
+    name: Tooling (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest, windows-11-arm]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The temporary clone installs the server's packages, from this cache.
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: server/pyproject.toml
+          resolution-strategy: lowest
+          enable-cache: true
+          cache-dependency-glob: server/uv.lock
+
+      # check-generated reruns pnpm, uv and cargo, the commands in .horkos/generated.txt.
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup-pnpm
+
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+
+      - name: Set up just
+        uses: ./.github/actions/setup-just
+
+      - name: Cache the pre-commit hook environments
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.pre-commit-config.yaml', 'justfile') }}
+          restore-keys: pre-commit-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Check that just is the pinned version
+        run: >-
+          scripts/ci/without-workflow-commands.sh
+          uv run --no-project python scripts/ci/prove_tooling.py just
+
+      - name: Commit and push through the git hooks
+        run: >-
+          scripts/ci/without-workflow-commands.sh
+          uv run --no-project python scripts/ci/prove_tooling.py hooks
+
+      - name: Rerun the generated-file commands on a clean checkout
+        run: >-
+          scripts/ci/without-workflow-commands.sh
+          uv run --no-project python scripts/ci/prove_tooling.py generated
+
+      - name: Stop a process tree that runs past its timeout
+        run: >-
+          scripts/ci/without-workflow-commands.sh
+          uv run --no-project python scripts/ci/prove_tooling.py timeout
+
   ci-passed:
     name: CI passed
     if: always()
-    needs: [server, web, desktop, hooks]
+    needs: [server, web, desktop, hooks, tooling]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
