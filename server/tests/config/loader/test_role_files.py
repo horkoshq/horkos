@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from tests.config.loader.files import MINIMAL, load, problems
+from horkos.config import ConfigLoadError, load_config
+from tests.config.loader.files import MINIMAL, load, problems, write
 
 ROLE_LINE = "horkos.yaml:11:11: agents[0].role"
 
@@ -121,3 +122,31 @@ def test_a_role_file_is_found_with_windows_separators(tmp_path: Path) -> None:
     (tmp_path / "Roles" / "Team" / "Lead.md").write_text("Lead.\n", encoding="utf-8")
     # Windows paths ignore case, and the forward slashes become backslashes.
     assert load(tmp_path, with_role("roles/team/lead.md")).config.agents[0].role
+
+
+def test_a_pending_role_file_counts_as_there(tmp_path: Path) -> None:
+    write(tmp_path, with_role("roles/builder.md"))
+    pending = tmp_path / "roles" / "builder.md"
+    loaded = load_config(environ={}, cwd=tmp_path, files=[pending])
+    assert loaded.config.agents[0].role == "roles/builder.md"
+    assert not pending.exists()
+
+
+def test_a_pending_role_file_is_checked_like_any_other(tmp_path: Path) -> None:
+    write(tmp_path, with_role("roles/team/lead.md"))
+    (tmp_path / "roles" / "team" / "lead.md").mkdir(parents=True)
+    with pytest.raises(ConfigLoadError) as caught:
+        load_config(environ={}, cwd=tmp_path, files=[tmp_path / "roles" / "team" / "lead.md"])
+    assert [problem.code for problem in caught.value.problems] == ["role_file_not_file"]
+
+
+def test_a_pending_role_file_behind_a_link_out_of_the_folder_is_refused(tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    project = tmp_path / "project"
+    project.mkdir()
+    write(project, with_role("shared/lead.md"))
+    link(outside, project / "shared")
+    with pytest.raises(ConfigLoadError) as caught:
+        load_config(environ={}, cwd=project, files=[project / "shared" / "lead.md"])
+    assert [problem.code for problem in caught.value.problems] == ["role_file_outside"]

@@ -4,22 +4,20 @@ Every word about a key comes from config_facts(), which reads the schema, so exp
 the reference page and an editor's hover say.
 """
 
-import difflib
 from typing import Annotated
 
 import typer
 
 from horkos.config import (
-    CONFIG_NAME,
     NAME_PART,
     SECTIONS_BY_NAME,
     KeyFacts,
     LoadedConfig,
     config_facts,
     facts_pattern,
-    find_facts,
     value_text,
 )
+from horkos.config.commands.key_names import facts_for
 from horkos.config.commands.options import ConfigOption
 from horkos.config.commands.validate import load, shown, source_data
 from horkos.config.commands.values import row_lines, rows_data, value_rows
@@ -48,7 +46,7 @@ def explain_command(
     defaults: DefaultsOption = False,
 ) -> None:
     facts = config_facts()
-    found = _facts_for(out, key, facts) if key is not None else None
+    found = facts_for(out, key, facts) if key is not None else None
     loaded = None if defaults else load(out, config)
     if key is None or found is None:
         _list(out, loaded, facts)
@@ -80,26 +78,6 @@ def explain_command(
     if not single and rows:
         out.heading(f"Values under {key}")
         out.facts(row_lines(rows))
-
-
-def _facts_for(out: Console, key: str, facts: tuple[KeyFacts, ...]) -> KeyFacts:
-    """The facts for `key`, or for the list or the sections by name `key` is an item of; a usage
-    error for no key."""
-    pattern = facts_pattern(key)
-    found = (
-        find_facts(pattern, facts)
-        or find_facts(pattern.removesuffix("[]"), facts)
-        or find_facts(pattern.removesuffix(f".{NAME_PART}"), facts)
-    )
-    if found is not None:
-        return found
-    close = difflib.get_close_matches(pattern, [each.path for each in facts], n=1, cutoff=0.5)
-    hint = f"did you mean {close[0]}? " if close else ""
-    out.fail(
-        f"{CONFIG_NAME} has no key {key}.",
-        f"{hint}Run horkos config explain --defaults to list every key.",
-        ExitCode.USAGE,
-    )
 
 
 def _fact_lines(

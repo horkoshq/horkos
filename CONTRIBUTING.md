@@ -322,6 +322,18 @@ class ReviewSection(ConfigModel):
 
 The room's ledger has versions of its own, with their own migrations (P0.8-2): this section is only about `horkos.yaml`.
 
+## Changing config from code
+
+Code that changes `horkos.yaml` or a role file, such as a settings page or a command that adds an agent, goes through the config writer in `server/src/horkos/config/writer/`. It keeps the user's comments and layout, checks the whole result before writing, shows what changes, writes every file or none, and never writes over an edit made since the file was read.
+
+1. **Build the edits**, in order: `SetValue`, `DeleteKey`, `RenameKey` and `MoveKey` by `KeyPath`, and `WriteRoleFile` for a role file. Each is frozen, checked when made, and has `to_json()` and `edit_from_json()`. `version` can't be edited: only `horkos config migrate` changes it.
+2. **Plan the change** with `plan_change(config_file, edits)`. It makes the edits in memory and checks the result as `load_config` does, without the environment. Nothing is written.
+3. **Show the plan**: `plan.diff`, or each file's `diff`, and `plan.problems`, which are the loader's `ConfigProblem`s, unchanged. Stop when `plan.ok` is false.
+4. **Apply it** with `apply_plan(plan)`, after the person confirmed. It refuses a file changed since the plan read it, writes role files first, then `horkos.yaml`, and puts every file back if a write fails. It raises `WriteError` with a message and a fix.
+5. **Record the `Applied` it returns** where your feature keeps history: its edits, and each file written with its diff. The writer never touches the ledger.
+
+Never write YAML or a role file any other way: no `open(..., "w")`, no `write_text`, no `replace_file`. `tests/config/test_one_way_to_write.py` fails when a module other than the writer and `migrate` calls `replace_file`, or when any other module writes a file. Secrets never go through the writer.
+
 ## Branches
 
 Name your branch `type/short-description`, where `type` is one of the commit types below. Use lowercase words joined by hyphens. For example:

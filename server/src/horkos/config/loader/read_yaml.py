@@ -70,6 +70,23 @@ def read_yaml(file: Path, *, shown_as: PurePath, text: str | None = None) -> Yam
     return YamlDocument(built.root, built.origins)
 
 
+def read_value(text: str) -> Plain:
+    """One value written as YAML, such as 8800, true or "8800", read by the same rules as
+    horkos.yaml: YAML 1.2's core schema and no tags. Raises ValueError, saying why, for text
+    that isn't one YAML value."""
+    shown = PurePath("value")
+    try:
+        built = build(parse_events(text), text, shown)
+    except MarkedYAMLError as error:
+        problem = syntax_problem(error, shown)
+        raise ValueError(f"{problem.message} {problem.fix or ''}".strip()) from None
+    except ReaderError as error:
+        raise ValueError(character_problem(error, text, shown).message) from None
+    if built.problems:
+        raise ValueError(built.problems[0].message)
+    return built.root
+
+
 def _text(file: Path, shown_as: PurePath) -> str:
     try:
         with file.open("rb") as stream:

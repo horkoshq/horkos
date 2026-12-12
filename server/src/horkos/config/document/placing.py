@@ -18,6 +18,7 @@ from horkos.config.document.gaps import (
     is_list,
     is_mapping,
 )
+from horkos.config.loader.core_schema import resolve_plain
 
 
 def insert(
@@ -41,6 +42,17 @@ def insert(
         mapping.ca.items[key] = comments
     gap_before(mapping, index, above).write(own, lead)
     tail = gap_after(mapping, index)
+    tail.write(tail.read()[0], rest)
+
+
+def append(items: Node, value: Any, above: Above) -> None:
+    """Add `value` at the end of the list `items`. The lines that were below its last item, down
+    to what follows the list, go below the new one."""
+    index = len(items)
+    own, rest = gap_before(items, index, above).read()
+    items.append(value)
+    gap_before(items, index, above).write(own, "")
+    tail = gap_after(items, index)
     tail.write(tail.read()[0], rest)
 
 
@@ -98,8 +110,10 @@ def _width(value: Any) -> int:
         return -1
     if isinstance(value, bool):
         return len(str(value))
-    quoted = 2 if isinstance(value, SingleQuotedScalarString | DoubleQuotedScalarString) else 0
-    return len(str(value)) + quoted
+    written_quoted = isinstance(value, SingleQuotedScalarString | DoubleQuotedScalarString)
+    # Plain text that would read as another type, such as 8800, is written in quotes.
+    needs_quotes = isinstance(value, str) and not isinstance(resolve_plain(value), str)
+    return len(str(value)) + (2 if written_quoted or needs_quotes else 0)
 
 
 def editable(value: Any) -> Any:

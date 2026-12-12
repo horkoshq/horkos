@@ -15,6 +15,8 @@ GUIDE = Path(__file__).resolve().parents[4] / "docs" / "get-started" / "configur
 TEXT = GUIDE.read_text(encoding="utf-8")
 SAMPLES = re.findall(r"```text\n\$ (.*?)\n(.*?)```", TEXT, re.DOTALL)
 runner = CliRunner()
+SERVER = "server:\n  # Another app uses 8787.\n  port: 8790  # Free on Dana's machine.\n"
+"""The section the set and unset samples' file ends with, as the guide says."""
 
 
 def minimal_example() -> str:
@@ -30,7 +32,7 @@ def write(folder: Path, text: str) -> None:
 
 
 def test_the_guide_is_short() -> None:
-    assert len(TEXT.splitlines()) < 200
+    assert len(TEXT.splitlines()) < 230
 
 
 def test_the_minimal_example_starts_with_the_editor_comment_and_loads(tmp_path: Path) -> None:
@@ -49,6 +51,8 @@ def test_each_sample_is_what_the_command_prints(
     if "80000" in command:  # The sample with three problems: two in the file, one variable.
         text = text.replace("handle: dana", "handle: Dana")
         text = text.replace("roles/reviewer.md", "roles\\reviewer.md")
+    if " set " in command or " unset " in command:  # The samples that change the file.
+        text += SERVER
     write(tmp_path, text)
     words = shlex.split(command)
     variables = [word for word in words if word.startswith("HORKOS_")]

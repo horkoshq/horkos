@@ -80,6 +80,12 @@ def test_set_keeps_the_quotes_text_was_written_with(tmp_path: Path) -> None:
     assert document.text() == "version: 1\nname: 'Acme Labs'\n"
 
 
+def test_text_that_reads_as_a_number_keeps_the_comment_after_it_as_far(tmp_path: Path) -> None:
+    document = load(tmp_path, "version: 1\nport: 8787  # The default.\n")
+    set_value(document, path("port"), "8800")
+    assert document.text() == "version: 1\nport: '8800'  # The default.\n"
+
+
 def test_set_adds_a_missing_key_at_the_end_of_its_mapping(tmp_path: Path) -> None:
     document = load(tmp_path)
     set_value(document, path("engine.model"), "opus")
@@ -89,6 +95,26 @@ def test_set_adds_a_missing_key_at_the_end_of_its_mapping(tmp_path: Path) -> Non
         "  runtime: docker  # Or host.\n",
         "  runtime: docker  # Or host.\n  model: opus\n",
     )
+
+
+def test_set_one_past_the_end_of_a_list_adds_an_item(tmp_path: Path) -> None:
+    document = load(tmp_path)
+    set_value(document, path("agents[2]"), {"id": "tester", "role": "roles/tester.md"})
+    # The comment below the list stays below it, after the new item.
+    assert document.text() == changed(
+        document,
+        "    role: roles/builder.md\n",
+        "    role: roles/builder.md\n  - id: tester\n    role: roles/tester.md\n",
+    )
+
+
+def test_an_added_item_goes_above_a_blank_line_and_the_next_sections_lead(
+    tmp_path: Path,
+) -> None:
+    text = "version: 1\nmounts:\n  - /code  # Read-write.\n\n# Next.\nb: 2\n"
+    document = load(tmp_path, text)
+    set_value(document, path("mounts[1]"), "/cache")
+    assert document.text() == changed(document, "# Read-write.\n", "# Read-write.\n  - /cache\n")
 
 
 def test_set_replaces_a_section_and_keeps_the_lines_after_it(tmp_path: Path) -> None:
@@ -222,7 +248,7 @@ CLEAR_ERRORS: list[tuple[Edit, str]] = [
     (lambda d: get_value(d, path("version.x")), "horkos.yaml has no version.x."),
     (lambda d: get_value(d, KeyPath()), "An edit needs a key path, such as server.port."),
     (lambda d: set_value(d, path("server.port"), 1), "horkos.yaml has no server.port."),
-    (lambda d: set_value(d, path("agents[2]"), {}), "horkos.yaml has no agents[2]."),
+    (lambda d: set_value(d, path("agents[3]"), {}), "horkos.yaml has no agents[3]."),
     (lambda d: delete_key(d, path("engine.model")), "horkos.yaml has no engine.model."),
     (
         lambda d: rename_key(d, path("engine.auth"), "kind"),
@@ -343,3 +369,37 @@ def test_list_items_keep_their_own_comments(tmp_path: Path) -> None:
     delete_key(document, path("hosts[0]"))
     set_value(document, path("hosts[1]"), True)
     assert document.text() == "version: 1\nhosts:\n  - b  # Second.\n  - true  # Third.\n"
+
+
+@pytest.mark.parametrize(
+    ("text", "key", "after"),
+    [
+        (
+            "version: 1\nproject:  # P.\n  # Its name.\n  name: Acme  # Shown.\n\nb: 2\n",
+            "project.name",
+            "version: 1\nproject: {}  # P.\n\nb: 2\n",
+        ),
+        (
+            "version: 1\nproject:\n  name: Acme\n\nb: 2\n",
+            "project.name",
+            "version: 1\nproject: {}\n\nb: 2\n",
+        ),
+        (
+            "version: 1\nm:  # M.\n  - /code  # C.\n# Next.\nb: 2\n",
+            "m[0]",
+            "version: 1\nm: []  # M.\n# Next.\nb: 2\n",
+        ),
+        (
+            "version: 1\nproject:\n  # Its name.\n  name: Acme\nb: 2\n",
+            "project.name",
+            "version: 1\nproject: {}\nb: 2\n",
+        ),
+    ],
+    ids=["a section with comments", "a section without", "a list", "a section with a lead"],
+)
+def test_delete_the_last_item_leaves_an_empty_value_on_the_keys_line(
+    tmp_path: Path, text: str, key: str, after: str
+) -> None:
+    document = load(tmp_path, text)
+    delete_key(document, path(key))
+    assert document.text() == after

@@ -135,6 +135,43 @@ Environment   HORKOS_SERVER__PORT
 
 Without a key, it lists every key with its value and source. With `--defaults`, it explains keys from the schema alone, with no `horkos.yaml`.
 
+## Change a setting from the command line
+
+`horkos config set` changes one setting in `horkos.yaml`, and `horkos config unset` removes one, so its default applies. Both keep your comments, blank lines and layout. Each shows the change, checks the whole file as it would be, and asks `Apply this change to horkos.yaml? [y/N]` before writing; `--yes` answers for a script. Here the file ends with a `server` section:
+
+```text
+$ horkos config set server.port 8800 --yes
+--- horkos.yaml (now)
++++ horkos.yaml (after)
+@@ -12,4 +12,4 @@
+     role: roles/reviewer.md
+ server:
+   # Another app uses 8787.
+-  port: 8790  # Free on Dana's machine.
++  port: 8800  # Free on Dana's machine.
+
+Set server.port to 8800 in horkos.yaml.
+```
+
+The value is read as YAML reads it: `8800` is a number, and `'"8800"'` is text. A missing section, such as `models.roles.reviewer` for `models.roles.reviewer.preset`, is added. Edit the file for a list or a whole section. `unset` takes the key's own comments with it, and a section it leaves empty:
+
+```text
+$ horkos config unset server.port --yes
+--- horkos.yaml (now)
++++ horkos.yaml (after)
+@@ -10,6 +10,3 @@
+ agents:
+   - id: reviewer
+     role: roles/reviewer.md
+-server:
+-  # Another app uses 8787.
+-  port: 8790  # Free on Dana's machine.
+
+Unset server.port in horkos.yaml.
+```
+
+Nothing is written when the result fails its checks, which leave out the environment's overrides, or when `horkos.yaml` changed while you were asked. `--json` reports the change for a machine.
+
 ## Models and effort
 
 Each agent runs on a model, at an effort level where the engine has them. Engines start using these settings in a later release; today, `horkos config` checks and shows them.

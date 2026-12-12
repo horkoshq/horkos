@@ -2,8 +2,9 @@
 
 Load the file with ConfigDocument.load, change it with get_value, set_value, rename_key,
 move_key and delete_key, each by KeyPath, show the change with preview, then write it with
-replace_file, which is atomic and leaves a backup. YAML is only ever changed through
-ruamel.yaml's round-trip objects, never by searching the text. Import from horkos.config.
+replace_file, which is atomic and can leave a backup. YAML is only ever changed through
+ruamel.yaml's round-trip objects, never by searching the text. Code outside horkos.config
+changes config through the config writer, which uses these. Import from horkos.config.
 """
 
 from horkos.config.document.diff import preview

@@ -134,13 +134,14 @@ def imports(path: Path) -> set[str]:
 
 
 # The loader reads files, the schema package writes text, the commands print, the document layer
-# writes horkos.yaml and the migrations read its version: none are models.
+# and the config writer write horkos.yaml, and the migrations read its version: none are models.
 NOT_MODELS = (
     LOADER,
     PACKAGE / "schema",
     PACKAGE / "commands",
     PACKAGE / "document",
     PACKAGE / "migrations",
+    PACKAGE / "writer",
 )
 MODEL_FILES = sorted(
     path for path in PACKAGE.rglob("*.py") if not any(f in path.parents for f in NOT_MODELS)
@@ -173,10 +174,10 @@ def test_other_code_imports_only_from_horkos_config() -> None:
 
 
 def _tests_its_own_package(path: Path, name: str) -> bool:
-    """The loader's, the document layer's, the migrations' and model_choice's own tests test
-    their modules one by one, so they import them."""
+    """The loader's, the document layer's, the migrations', model_choice's and the writer's own
+    tests test their modules one by one, so they import them."""
     return any(
         SERVER / "tests" / "config" / package in path.parents
         and name.startswith(f"horkos.config.{package}.")
-        for package in ("loader", "document", "migrations", "model_choice")
+        for package in ("loader", "document", "migrations", "model_choice", "writer")
     )

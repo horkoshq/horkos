@@ -14,8 +14,12 @@ from ruamel.yaml.scalarstring import ScalarString
 from horkos.config.document.columns import move_comments, set_column
 from horkos.config.document.document import ConfigDocument
 from horkos.config.document.gaps import (
+    Gap,
+    Node,
+    StartGap,
     gap_after,
     gap_before,
+    is_list,
     is_mapping,
     shift,
     split_lead,
@@ -29,7 +33,7 @@ from horkos.config.document.places import (
     key_place,
     keys_column,
 )
-from horkos.config.document.placing import editable, insert, replace
+from horkos.config.document.placing import append, editable, insert, replace
 from horkos.config.loader.sources import KeyPath
 
 
@@ -41,10 +45,14 @@ def get_value(document: ConfigDocument, path: KeyPath) -> Any:
 
 def set_value(document: ConfigDocument, path: KeyPath, value: Any) -> None:
     """Set `path` to `value`, keeping the key's comments. A key that's missing is added at the
-    end of its mapping, which must exist. Text keeps the quotes it was written with."""
+    end of its mapping, which must exist, and an index one past the end of a list adds an item
+    there. Text keeps the quotes it was written with."""
     place = find(document, path, missing_key=True)
     if is_mapping(place.container) and place.key not in place.container:
         insert(place.container, len(place.container), place.key, editable(value), place.above)
+        return
+    if is_list(place.container) and place.key == len(place.container):
+        append(place.container, editable(value), place.above)
         return
     old = place.container[place.key]
     if isinstance(old, ScalarString) and isinstance(value, str):
@@ -131,4 +139,23 @@ def _detach(place: Place) -> _Detached:
         comments = None
         del container[index]
     gap_before(container, index, place.above).write(own, kept + after)
+    if not container and place.above is not None:
+        _close(container, place.above)
     return _Detached(value, lead, comments)
+
+
+def _close(container: Node, above: tuple[Node, Any]) -> None:
+    """An emptied mapping or list is written as {} or [] on its key's line, so the lines its
+    start held go after it there, after the comment at the end of that line, if it has one."""
+    container.fa.set_flow_style()
+    own, rest = StartGap(container, above).read()
+    if own:  # The key shares this comment: it ends the line, as far from {} as from the colon.
+        line = container.ca.comment[0]
+        set_column(line, line.start_mark.column + len(" {}"))
+        return
+    container.ca.comment = None
+    parent, key = above
+    entry = parent.ca.items.get(key)
+    if entry is not None and is_mapping(parent):
+        entry[3] = None
+    Gap(parent, key).write("\n", rest)
