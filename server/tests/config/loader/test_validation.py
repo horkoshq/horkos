@@ -44,6 +44,22 @@ def test_a_missing_section_points_at_line_1(tmp_path: Path) -> None:
     )
 
 
+def test_a_bad_name_points_at_the_name(tmp_path: Path) -> None:
+    text = MINIMAL + "models:\n  presets:\n    Careful: {model: opus, effort: high}\n"
+    assert one(tmp_path, text) == (
+        "horkos.yaml:14:5: models.presets.Careful: Careful isn't a valid id. Use lowercase "
+        "letters, digits and single hyphens, starting with a letter, such as dana or reviewer-2."
+    )
+
+
+def test_an_unknown_key_in_a_named_section(tmp_path: Path) -> None:
+    text = MINIMAL + "models:\n  presets:\n    careful: {model: opus, efort: high}\n"
+    assert one(tmp_path, text) == (
+        "horkos.yaml:14:28: models.presets.careful.efort: models.presets.careful has no key "
+        "efort. Did you mean effort? Rename it, or remove it."
+    )
+
+
 def test_a_missing_key_points_at_its_parent(tmp_path: Path) -> None:
     assert one(tmp_path, config(operator="operator:\n  name: Dana\n")) == (
         "horkos.yaml:4:1: operator.handle: This key is required, but it's missing. "
@@ -80,7 +96,7 @@ def test_a_missing_key_in_a_list_item_points_at_the_item(tmp_path: Path) -> None
         (
             config(review="review: {}\n"),
             "horkos.yaml:12:1: review: horkos.yaml has no section review. Remove it. The "
-            "sections are project, operator, paths, server, agents and engine.",
+            "sections are project, operator, paths, server, agents, engine and models.",
         ),
         (
             config(agents=AGENTS + "    Role: x\n"),

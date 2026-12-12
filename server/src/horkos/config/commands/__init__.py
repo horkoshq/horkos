@@ -1,4 +1,4 @@
-"""The `horkos config` commands: schema, validate, explain and migrate.
+"""The `horkos config` commands: schema, validate, explain, models and migrate.
 
 The commands live here so the library in horkos.config stays free of Typer: they only call its
 public API. cli.py adds config_app to the root app.
@@ -6,13 +6,15 @@ public API. cli.py adds config_app to the root app.
 
 from horkos.config.commands.explain import explain_command
 from horkos.config.commands.migrate import migrate_command
+from horkos.config.commands.models import models_command
 from horkos.config.commands.schema import schema_command
 from horkos.config.commands.validate import validate_command
 from horkos.output import GET_STARTED, command, new_app
 
 config_app = new_app(
     "config",
-    "Check horkos.yaml, explain its keys, print its JSON Schema, and update its format.",
+    "Check horkos.yaml, explain its keys, show each agent's model and effort, print its JSON "
+    "Schema, and update its format.",
     no_args_is_help=True,
 )
 
@@ -33,6 +35,14 @@ command(
     description="Explain a key and where its value was set",
     usage="horkos config explain [key]",
 )(explain_command)
+command(
+    config_app,
+    "models",
+    help="Show the model and effort level each agent runs at, and where each came from: the "
+    "default, the agent's role or the agent, and the preset that brought it.",
+    group=GET_STARTED,
+    description="Show each agent's model and effort, and where they came from",
+)(models_command)
 command(
     config_app,
     "schema",

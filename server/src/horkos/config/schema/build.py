@@ -32,10 +32,18 @@ CANT_EXPRESS = {
     "dana. The schema checks the text as written.",
     "whole-number-with-point": "A port written with a decimal point, such as 8787.0, isn't a "
     "whole number to the loader. JSON Schema counts it as one.",
+    "engine-accepts-choice": "A model or effort the configured engine accepts: each model is one "
+    "it knows or one under models.extra_models, each effort is one its model has, a preset of "
+    "yours has an effort when the engine has effort levels, and an extra model is one it "
+    "doesn't already know.",
+    "preset-exists": "Each preset named is a built-in one or one under models.presets.",
+    "role-in-use": "Each name under models.roles is the name of a role file an agent follows, "
+    "and no two different role files share it.",
 }
 """The rules the loader checks that JSON Schema can't say, by a short name, each with a line
-that says it. The first three compare values with each other or read the disk; the last two are
-about how a value is written, which JSON Schema doesn't see."""
+that says it. Most compare values with each other, read the disk, or need the capability table
+of the configured engine; text-trimmed and whole-number-with-point are about how a value is
+written, which JSON Schema doesn't see."""
 
 
 class _Generator(GenerateJsonSchema):

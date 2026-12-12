@@ -76,5 +76,8 @@ def test_the_rules_it_cant_express_are_each_one_line() -> None:
         "role-files-exist",
         "text-trimmed",
         "whole-number-with-point",
+        "engine-accepts-choice",
+        "preset-exists",
+        "role-in-use",
     }
     assert all(line.endswith(".") and "\n" not in line for line in CANT_EXPRESS.values())

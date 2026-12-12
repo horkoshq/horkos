@@ -62,6 +62,34 @@ def agent(agent_id: str, **extra: Any) -> dict[str, Any]:
 
 TEXT_64 = "A" * 64
 ID_32 = "a" * 32
+FAKE = {"kind": "fake"}
+NEW = "claude-new-1"
+"""A model this Horkos doesn't know, for models.extra_models."""
+
+
+def models(data: Data | None = None, **parts: Any) -> Data:
+    """`data`, or the minimal config, with each of `parts` set under models."""
+    data = minimal() if data is None else data
+    for name, value in parts.items():
+        data = setting(f"models.{name}", value, data)
+    return data
+
+
+def default(**choice: Any) -> Data:
+    return models(default=choice)
+
+
+def presets(**named: Any) -> Data:
+    return models(presets=named, default={"preset": next(iter(named), "balanced")})
+
+
+def roles(**named: Any) -> Data:
+    return models(roles=named)
+
+
+def extra(*items: dict[str, Any], **choice: Any) -> Data:
+    return models(extra_models=list(items), default=choice or {"preset": "balanced"})
+
 
 CASES: list[Case] = [
     # The whole file.
@@ -140,7 +168,7 @@ CASES: list[Case] = [
     bad("empty agents", "agents", agents()),
     bad("agents is a mapping", "agents", setting("agents", agent("reviewer"))),
     ok("two agents", "agents agents[].id", agents(agent("reviewer"), agent("builder"))),
-    bad("unknown agent key", "agents", agents(agent("reviewer", model="x"))),
+    bad("unknown agent key", "agents", agents(agent("reviewer", modle="x"))),
     bad("no agent id", "agents[].id", agents({"role": ROLE})),
     bad("agent id room", "agents[].id", agents(agent("room"))),
     bad("agent id operator", "agents[].id", agents(agent("operator"))),
@@ -235,5 +263,203 @@ CASES: list[Case] = [
         "runtime on managed-agents",
         "engine.runtime",
         setting("engine", {"kind": "managed-agents", "runtime": "host"}),
+    ),
+    # models
+    ok("models left empty", "models models.default", setting("models", {})),
+    bad("models is a list", "models", setting("models", [])),
+    bad("unknown models key", "models", setting("models.defaults", {})),
+    # models.default
+    ok("default model only", "models.default models.default.model", default(model="opus")),
+    bad("default with no model", "models.default models.default.effort", default(effort="high")),
+    bad("default preset null", "models.default", default(preset=None)),
+    ok("default preset fast", "models.default.preset", default(preset="fast")),
+    bad("default preset in capitals", "models.default.preset", default(preset="Fast")),
+    bad(
+        "default preset unknown",
+        "models.default.preset",
+        default(preset="quick"),
+        cant_express="preset-exists",
+    ),
+    ok("effort beside a preset", "models.default.effort", default(preset="deep", effort="max")),
+    bad("effort in capitals", "models.default.effort", default(preset="deep", effort="High")),
+    bad(
+        "effort the model lacks",
+        "models.default.effort",
+        default(model="claude-opus-4-6", effort="xhigh"),
+        cant_express="engine-accepts-choice",
+    ),
+    bad(
+        "effort no model has",
+        "models.default.effort",
+        default(preset="deep", effort="extreme"),
+        cant_express="engine-accepts-choice",
+    ),
+    bad("model with a space", "models.default.model", default(model="claude opus")),
+    bad("empty model", "models.default.model", default(model="")),
+    ok(
+        "model of 100 characters on fake",
+        "models.default.model",
+        setting("engine", FAKE, default(model="m" * 100)),
+    ),
+    bad(
+        "model of 101 characters on fake",
+        "models.default.model",
+        setting("engine", FAKE, default(model="m" * 101)),
+    ),
+    bad(
+        "unknown model",
+        "models.default.model",
+        default(model="gpt-x"),
+        cant_express="engine-accepts-choice",
+    ),
+    ok(
+        "any model and effort on fake",
+        "models.default.model models.default.effort",
+        setting("engine", FAKE, default(model="anything", effort="extreme")),
+    ),
+    # models.presets
+    ok(
+        "a preset of yours",
+        "models.presets models.presets.<name>.model models.presets.<name>.effort",
+        presets(careful={"model": "opus", "effort": "xhigh"}),
+    ),
+    ok(
+        "a preset replacing fast",
+        "models.presets",
+        presets(fast={"model": "sonnet", "effort": "low"}),
+    ),
+    bad("presets is a list", "models.presets", models(presets=[])),
+    bad(
+        "preset name in capitals",
+        "models.presets",
+        presets(Careful={"model": "opus", "effort": "low"}),
+    ),
+    bad(
+        "unknown preset key",
+        "models.presets",
+        presets(careful={"model": "opus", "effort": "low", "speed": "fast"}),
+    ),
+    bad("preset with no model", "models.presets.<name>.model", presets(careful={"effort": "low"})),
+    bad(
+        "preset model with a space",
+        "models.presets.<name>.model",
+        presets(careful={"model": "an opus", "effort": "low"}),
+    ),
+    bad(
+        "preset model unknown",
+        "models.presets.<name>.model",
+        presets(careful={"model": "gpt-x", "effort": "low"}),
+        cant_express="engine-accepts-choice",
+    ),
+    bad(
+        "preset with no effort",
+        "models.presets.<name>.effort",
+        presets(careful={"model": "opus"}),
+        cant_express="engine-accepts-choice",
+    ),
+    ok(
+        "preset with no effort on fake",
+        "models.presets.<name>.effort",
+        setting("engine", FAKE, presets(careful={"model": "anything"})),
+    ),
+    bad(
+        "preset effort in capitals",
+        "models.presets.<name>.effort",
+        presets(careful={"model": "opus", "effort": "LOW"}),
+    ),
+    # models.roles
+    ok(
+        "a role's preset",
+        "models.roles models.roles.<name>.preset",
+        roles(reviewer={"preset": "deep"}),
+    ),
+    ok(
+        "a role's model and effort",
+        "models.roles.<name>.model models.roles.<name>.effort",
+        roles(reviewer={"model": "opus", "effort": "low"}),
+    ),
+    bad("role name with an underscore", "models.roles", roles(api_reviewer={"preset": "deep"})),
+    bad("roles is text", "models.roles", models(roles="reviewer")),
+    bad(
+        "role no agent follows",
+        "models.roles",
+        roles(builder={"preset": "deep"}),
+        cant_express="role-in-use",
+    ),
+    bad(
+        "two role files with one name",
+        "models.roles agents[].role",
+        models(
+            agents(agent("reviewer"), agent("builder", role="team/reviewer.md")),
+            roles={"reviewer": {"preset": "deep"}},
+        ),
+        cant_express="role-in-use",
+        files=(ROLE, "team/reviewer.md"),
+    ),
+    bad("role preset in capitals", "models.roles.<name>.preset", roles(reviewer={"preset": "D"})),
+    bad(
+        "role preset unknown",
+        "models.roles.<name>.preset",
+        roles(reviewer={"preset": "turbo"}),
+        cant_express="preset-exists",
+    ),
+    bad("role model with a tab", "models.roles.<name>.model", roles(reviewer={"model": "a\tb"})),
+    bad("role effort with a digit", "models.roles.<name>.effort", roles(reviewer={"effort": "h2"})),
+    # models.extra_models
+    ok(
+        "a model from extra_models",
+        "models.extra_models models.extra_models[].name models.extra_models[].efforts",
+        extra({"name": NEW, "efforts": ["low", "high"]}, model=NEW, effort="high"),
+    ),
+    bad("extra_models is a mapping", "models.extra_models", models(extra_models={})),
+    ok(
+        "extra model with no efforts",
+        "models.extra_models[].efforts",
+        extra({"name": NEW, "efforts": []}),
+    ),
+    bad("extra model with no efforts key", "models.extra_models[].efforts", extra({"name": NEW})),
+    bad(
+        "extra model effort in capitals",
+        "models.extra_models[].efforts",
+        extra({"name": NEW, "efforts": ["Low"]}),
+    ),
+    bad(
+        "effort the extra model lacks",
+        "models.extra_models[].efforts",
+        extra({"name": NEW, "efforts": ["low"]}, model=NEW, effort="high"),
+        cant_express="engine-accepts-choice",
+    ),
+    bad("extra model with no name", "models.extra_models[].name", extra({"efforts": []})),
+    bad(
+        "extra model name with a space",
+        "models.extra_models[].name",
+        extra({"name": "new model", "efforts": []}),
+    ),
+    bad(
+        "extra model already known",
+        "models.extra_models[].name",
+        extra({"name": "opus", "efforts": ["low"]}),
+        cant_express="engine-accepts-choice",
+    ),
+    # an agent's model and effort
+    ok("agent preset", "agents[].preset", agents(agent("reviewer", preset="fast"))),
+    bad("agent preset in capitals", "agents[].preset", agents(agent("reviewer", preset="Fast"))),
+    bad(
+        "agent preset unknown",
+        "agents[].preset",
+        agents(agent("reviewer", preset="turbo")),
+        cant_express="preset-exists",
+    ),
+    ok("agent model", "agents[].model", agents(agent("reviewer", model="opus"))),
+    bad("agent model with a space", "agents[].model", agents(agent("reviewer", model="o pus"))),
+    ok("agent effort only", "agents[].effort", agents(agent("reviewer", effort="high"))),
+    bad(
+        "agent effort with a hyphen", "agents[].effort", agents(agent("reviewer", effort="x-high"))
+    ),
+    bad(
+        "agent effort its model lacks",
+        "agents[].effort",
+        agents(agent("reviewer", model="claude-sonnet-4-6", effort="xhigh")),
+        cant_express="engine-accepts-choice",
     ),
 ]

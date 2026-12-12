@@ -12,6 +12,8 @@
    Get started
      \e[36mhorkos config validate\e[0m        Check horkos.yaml and list every problem
      \e[36mhorkos config explain [key]\e[0m   Explain a key and where its value was set
+     \e[36mhorkos config models\e[0m          Show each agent's model and effort, and where
+                                   they came from
      \e[36mhorkos config schema\e[0m          Print the JSON Schema for editors
      \e[36mhorkos config migrate\e[0m         Update horkos.yaml to this version's format
    Checks

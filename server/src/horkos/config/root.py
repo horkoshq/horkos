@@ -8,8 +8,10 @@ from pydantic.config import JsonDict
 from pydantic_core import PydanticCustomError
 
 from horkos.config.base import ConfigModel
+from horkos.config.model_choice import check_choices
 from horkos.config.sections.agents import Agent, Agents
 from horkos.config.sections.engine import ClaudeCodeEngine, Engine
+from horkos.config.sections.models import ModelsSection
 from horkos.config.sections.operator import OperatorSection
 from horkos.config.sections.paths import PathsSection
 from horkos.config.sections.project import ProjectSection
@@ -132,6 +134,10 @@ class HorkosConfig(ConfigModel):
     engine: Engine = Field(default_factory=ClaudeCodeEngine)
     """What runs the agents' sessions. It defaults to claude-code."""
 
+    models: ModelsSection = Field(default_factory=ModelsSection)
+    """The model and effort level each agent runs at: a default, presets, and a choice for a
+    role. An agent can override them too."""
+
     @model_validator(mode="after")
     def _check_rules_across_sections(self) -> Self:
         """Check the rules that span sections, and stop at the first one broken.
@@ -144,4 +150,5 @@ class HorkosConfig(ConfigModel):
         _check_unique(ids)
         _check_one_coordinator(self.agents)
         _check_handle(self.operator.handle, ids)
+        check_choices(self)
         return self

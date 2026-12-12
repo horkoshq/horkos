@@ -58,7 +58,7 @@ FIELDS = [
 def test_the_walk_reaches_every_section() -> None:
     names = {model.__name__ for model in MODELS}
     assert {"HorkosConfig", "Agent", "FakeEngine", "ManagedAgentsEngine"} <= names
-    assert len(MODELS) == 9
+    assert len(MODELS) == 13
 
 
 @pytest.mark.parametrize("model", MODELS, ids=lambda model: model.__name__)
@@ -173,10 +173,10 @@ def test_other_code_imports_only_from_horkos_config() -> None:
 
 
 def _tests_its_own_package(path: Path, name: str) -> bool:
-    """The loader's, the document layer's and the migrations' own tests test their modules one
-    by one, so they import them."""
+    """The loader's, the document layer's, the migrations' and model_choice's own tests test
+    their modules one by one, so they import them."""
     return any(
         SERVER / "tests" / "config" / package in path.parents
         and name.startswith(f"horkos.config.{package}.")
-        for package in ("loader", "document", "migrations")
+        for package in ("loader", "document", "migrations", "model_choice")
     )

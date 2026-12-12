@@ -80,13 +80,18 @@ def _problem(detail: ErrorDetails, layered: Layered, keys: Keys) -> ConfigProble
             "This value isn't valid here. It isn't shown: the variable's name suggests a secret."
         )
         fix = None
-    return ConfigProblem(path, origin.value, message, fix, detail["type"])
+    # A name the user chose, such as a preset's, is at fault itself: point at it, not its value.
+    source = origin.key if detail["loc"][-1:] == ("[key]",) else origin.value
+    return ConfigProblem(path, source, message, fix, detail["type"])
 
 
 def _key_path(location: tuple[int | str, ...], data: Mapping[str, Any]) -> KeyPath:
-    """The key path Pydantic's location means, leaving out the tags it adds for a union."""
+    """The key path Pydantic's location means, leaving out the tags it adds for a union, and the
+    [key] it adds when a name in a mapping, rather than its value, is at fault."""
     parts: list[Part] = []
     node: object = data
+    if location[-1:] == ("[key]",):
+        location = location[:-1]
     for index, part in enumerate(location):
         inside = _step(node, part)
         if inside is _NOWHERE and index < len(location) - 1:

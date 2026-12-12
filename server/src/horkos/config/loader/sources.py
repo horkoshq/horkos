@@ -8,14 +8,15 @@ from typing import Literal, Self
 type Part = str | int
 """One step in a key path: a key in a mapping, or an index in a list."""
 
-_STEP = re.compile(r"([a-z_][a-z0-9_]*)((?:\[\d+\])*)")
+_STEP = re.compile(r"([a-z_][a-z0-9_-]*)((?:\[\d+\])*)")
 _INDEX = re.compile(r"\[(\d+)\]")
 _PLAIN_KEY = re.compile(r"[A-Za-z_][A-Za-z0-9_-]*")
 
 
 @dataclass(frozen=True)
 class KeyPath:
-    """The path to one key or list item in horkos.yaml, such as server.port or agents[1].role.
+    """The path to one key or list item in horkos.yaml, such as server.port, agents[1].role or
+    models.presets.careful.model, where careful is a name the user chose.
 
     The empty path is the top of the file.
     """

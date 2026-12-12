@@ -30,10 +30,28 @@ def test_every_key_in_order() -> None:
         "agents[].name",
         "agents[].role",
         "agents[].coordinator",
+        "agents[].preset",
+        "agents[].model",
+        "agents[].effort",
         "engine",
         "engine.kind",
         "engine.auth",
         "engine.runtime",
+        "models",
+        "models.default",
+        "models.default.preset",
+        "models.default.model",
+        "models.default.effort",
+        "models.presets",
+        "models.presets.<name>.model",
+        "models.presets.<name>.effort",
+        "models.roles",
+        "models.roles.<name>.preset",
+        "models.roles.<name>.model",
+        "models.roles.<name>.effort",
+        "models.extra_models",
+        "models.extra_models[].name",
+        "models.extra_models[].efforts",
     ]
 
 
@@ -92,13 +110,49 @@ def test_a_nullable_key_and_a_key_with_no_fixed_default() -> None:
     assert (name.required, name.has_default) == (False, False)
 
 
+def test_sections_by_name_have_their_names_rule_and_no_variable() -> None:
+    presets = facts("models.presets")
+    assert (presets.type, presets.holds_keys, presets.environment) == (
+        "sections by name",
+        True,
+        None,
+    )
+    assert presets.rules == (
+        "Names: Use lowercase letters, digits and single hyphens, starting with a letter.",
+    )
+    model = facts("models.presets.careful.model")
+    assert (model.path, model.required, model.environment) == (
+        "models.presets.<name>.model",
+        True,
+        None,
+    )
+
+
+def test_a_model_name_suggests_the_known_models_and_keeps_its_limits() -> None:
+    model = facts("models.default.model")
+    assert (model.type, model.limits, model.rules, model.allowed) == (
+        "text or null",
+        ("1 to 100 characters",),
+        ("No spaces.",),
+        (),
+    )
+    assert model.environment == "HORKOS_MODELS__DEFAULT__MODEL"
+
+
 def test_find_facts_knows_no_other_key() -> None:
     assert find_facts("server.prot") is None
 
 
 @pytest.mark.parametrize(
     ("path", "pattern"),
-    [("agents[1].role", "agents[].role"), ("server.port", "server.port"), ("agents", "agents")],
+    [
+        ("agents[1].role", "agents[].role"),
+        ("server.port", "server.port"),
+        ("agents", "agents"),
+        ("models.presets.careful", "models.presets.<name>"),
+        ("models.roles.api-2.effort", "models.roles.<name>.effort"),
+        ("models.extra_models[0].efforts[1]", "models.extra_models[].efforts[]"),
+    ],
 )
 def test_facts_pattern(path: str, pattern: str) -> None:
     assert facts_pattern(path) == pattern

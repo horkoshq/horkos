@@ -7,7 +7,7 @@ from pydantic import AfterValidator, Field, StrictBool, StringConstraints
 from pydantic_core import PydanticCustomError
 
 from horkos.config.base import ConfigModel
-from horkos.config.types import DisplayName, Identifier
+from horkos.config.types import DisplayName, EffortLevel, Identifier, ModelName, PresetName
 
 DRIVE_LETTER = re.compile(r"[A-Za-z]:")
 
@@ -91,7 +91,8 @@ def _id_as_name(data: dict[str, Any]) -> str:
 
 
 class Agent(ConfigModel):
-    """One agent in the room: its id, its name and the role file it follows."""
+    """One agent in the room: its id, its name, the role file it follows, and, when it differs
+    from its role's, its model and effort."""
 
     id: Identifier = Field(examples=["reviewer"])
     """The agent's id, such as reviewer. Keep it for the agent's whole life: another id means
@@ -106,6 +107,18 @@ class Agent(ConfigModel):
 
     coordinator: StrictBool = Field(default=False, examples=[True])
     """Whether this agent coordinates the others. At most one agent can."""
+
+    preset: PresetName | None = Field(default=None, examples=["fast"])
+    """A preset for this agent alone, such as fast. Its model and effort override the role's and
+    the default's."""
+
+    model: ModelName | None = Field(default=None, examples=["opus"])
+    """The model for this agent alone, such as opus. It overrides the role's, the default's and
+    this agent's preset's."""
+
+    effort: EffortLevel | None = Field(default=None, examples=["high"])
+    """The effort level for this agent alone, such as high. It overrides the role's, the
+    default's and this agent's preset's, and keeps the model they chose."""
 
 
 def _check_not_empty(agents: tuple[Agent, ...]) -> tuple[Agent, ...]:

@@ -135,6 +135,50 @@ Environment   HORKOS_SERVER__PORT
 
 Without a key, it lists every key with its value and source. With `--defaults`, it explains keys from the schema alone, with no `horkos.yaml`.
 
+## Models and effort
+
+Each agent runs on a model, at an effort level where the engine has them. Engines start using these settings in a later release; today, `horkos config` checks and shows them.
+
+Each part, the model and the effort, is chosen in layers. A later layer beats the ones before, and a layer that leaves a part out passes it on:
+
+1. `models.default`: the project's choice. Left out, it's the preset `balanced`.
+2. `models.roles`: a choice for every agent that follows a role, by the role file's name without `.md`. The role in `roles/reviewer.md` is `reviewer`.
+3. The agent's own `preset`, `model` and `effort`.
+
+```yaml
+models:
+  default: { preset: balanced }
+  presets:
+    careful: { model: opus, effort: xhigh }
+  roles:
+    reviewer: { preset: careful }
+agents:
+  - id: api
+    role: roles/api.md
+    effort: high
+```
+
+A preset brings a model and an effort. The built-in ones are `fast`, `balanced` and `deep`; add your own under `models.presets`, and one with a built-in name replaces it. A model or effort written beside a preset beats the preset's. Here, `api` keeps the default's model and runs at `high`.
+
+Some engines have no effort levels. For those, every `effort` is refused, and a preset needs only a model. The `fake` engine checks nothing, so switching to it never breaks a config.
+
+The [configuration reference](../reference/configuration.md#models-and-effort-levels) lists the models and effort levels each engine accepts. For a model newer than this Horkos, add it with the effort levels it accepts:
+
+```yaml
+models:
+  extra_models:
+    - { name: claude-new-1, efforts: [low, medium, high] }
+```
+
+`horkos config models` shows each agent's model and effort, and where each came from:
+
+```text
+$ horkos config models
+reviewer   sonnet  medium  model and effort from the default's preset balanced
+
+Default: preset balanced. Engine: claude-code.
+```
+
 ## Versions and upgrades
 
 `version` is the version of the file's format, not of Horkos. This Horkos reads version 1, the only version so far, and an optional key added with a default never needs a new one. When a release does change the format, it refuses an older file and checks nothing more until you run `horkos config migrate`. That command shows each step and the change, checks the result, then asks before writing it, and keeps the old file beside it as `horkos.yaml.v1.bak`. `--yes` skips the question, and `--check` exits with 1 when the file needs migrating, for CI. A file from a newer Horkos is refused too: update Horkos.

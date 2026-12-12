@@ -21,6 +21,7 @@ read [Configuration](../get-started/configuration.md). Editors check the file ag
 | [`server`](#server) | no | Where the room server listens. |
 | [`agents`](#agents) | yes | The agents in the room, each with the role file it follows. |
 | [`engine`](#engine) | no | What runs the agents' sessions. It defaults to claude-code. |
+| [`models`](#models) | no | The model and effort level each agent runs at: a default, presets, and a choice for a role. An agent can override them too. |
 
 ## version
 
@@ -220,6 +221,48 @@ agents:
   - coordinator: true
 ```
 
+### `agents[].preset`
+
+A preset for this agent alone, such as fast. Its model and effort override the role's and the default's.
+
+- **Type:** text or null, 1 to 32 characters
+- **Rules:** Use lowercase letters, digits and single hyphens, starting with a letter.
+- **Default:** `null`
+- **Environment:** not settable from the environment
+
+```yaml
+agents:
+  - preset: fast
+```
+
+### `agents[].model`
+
+The model for this agent alone, such as opus. It overrides the role's, the default's and this agent's preset's.
+
+- **Type:** text or null, 1 to 100 characters
+- **Rules:** No spaces.
+- **Default:** `null`
+- **Environment:** not settable from the environment
+
+```yaml
+agents:
+  - model: opus
+```
+
+### `agents[].effort`
+
+The effort level for this agent alone, such as high. It overrides the role's, the default's and this agent's preset's, and keeps the model they chose.
+
+- **Type:** text or null, 1 to 16 characters
+- **Rules:** One lowercase word, such as high.
+- **Default:** `null`
+- **Environment:** not settable from the environment
+
+```yaml
+agents:
+  - effort: high
+```
+
 ## engine
 
 What runs the agents' sessions. It defaults to claude-code.
@@ -270,6 +313,255 @@ engine:
   runtime: host
 ```
 
+## models
+
+The model and effort level each agent runs at: a default, presets, and a choice for a role. An agent can override them too.
+
+- **Type:** section
+- **Required:** no
+
+### `models.default`
+
+The project's choice, for every agent: a preset, a model, an effort, or a mix. It must choose a model, through its preset or its model. Left out, it's the preset balanced.
+
+- **Type:** section
+- **Required:** no
+
+### `models.default.preset`
+
+A preset's name: a built-in one, fast, balanced or deep, or one of yours. It brings a model and, where the engine has effort levels, an effort.
+
+- **Type:** text or null, 1 to 32 characters
+- **Rules:** Use lowercase letters, digits and single hyphens, starting with a letter.
+- **Default:** `null`
+- **Environment:** `HORKOS_MODELS__DEFAULT__PRESET`
+
+```yaml
+models:
+  default:
+    preset: fast
+```
+
+### `models.default.model`
+
+The model, as the engine names it, such as opus. It beats the preset's.
+
+- **Type:** text or null, 1 to 100 characters
+- **Rules:** No spaces.
+- **Default:** `null`
+- **Environment:** `HORKOS_MODELS__DEFAULT__MODEL`
+
+```yaml
+models:
+  default:
+    model: opus
+```
+
+### `models.default.effort`
+
+The effort level, such as high. It beats the preset's. Some engines have no effort levels, and then it can't be set.
+
+- **Type:** text or null, 1 to 16 characters
+- **Rules:** One lowercase word, such as high.
+- **Default:** `null`
+- **Environment:** `HORKOS_MODELS__DEFAULT__EFFORT`
+
+```yaml
+models:
+  default:
+    effort: high
+```
+
+### `models.presets`
+
+Your presets, by name, beside the built-in fast, balanced and deep. A preset of yours with a built-in preset's name replaces it.
+
+- **Type:** sections by name
+- **Rules:** Names: Use lowercase letters, digits and single hyphens, starting with a letter.
+- **Required:** no
+- **Environment:** not settable from the environment
+
+### `models.presets.<name>.model`
+
+The preset's model, as the engine names it.
+
+- **Type:** text, 1 to 100 characters
+- **Rules:** No spaces.
+- **Required:** yes
+- **Environment:** not settable from the environment
+
+```yaml
+models:
+  presets:
+    careful:
+      model: opus
+```
+
+### `models.presets.<name>.effort`
+
+The preset's effort level. Required when the engine has effort levels, and refused when it has none.
+
+- **Type:** text or null, 1 to 16 characters
+- **Rules:** One lowercase word, such as high.
+- **Default:** `null`
+- **Environment:** not settable from the environment
+
+```yaml
+models:
+  presets:
+    careful:
+      effort: xhigh
+```
+
+### `models.roles`
+
+A choice for every agent that follows a role, by the role file's name without .md: the role in roles/reviewer.md is reviewer.
+
+- **Type:** sections by name
+- **Rules:** Names: Use lowercase letters, digits and single hyphens, starting with a letter.
+- **Required:** no
+- **Environment:** not settable from the environment
+
+### `models.roles.<name>.preset`
+
+A preset's name: a built-in one, fast, balanced or deep, or one of yours. It brings a model and, where the engine has effort levels, an effort.
+
+- **Type:** text or null, 1 to 32 characters
+- **Rules:** Use lowercase letters, digits and single hyphens, starting with a letter.
+- **Default:** `null`
+- **Environment:** not settable from the environment
+
+```yaml
+models:
+  roles:
+    reviewer:
+      preset: fast
+```
+
+### `models.roles.<name>.model`
+
+The model, as the engine names it, such as opus. It beats the preset's.
+
+- **Type:** text or null, 1 to 100 characters
+- **Rules:** No spaces.
+- **Default:** `null`
+- **Environment:** not settable from the environment
+
+```yaml
+models:
+  roles:
+    reviewer:
+      model: opus
+```
+
+### `models.roles.<name>.effort`
+
+The effort level, such as high. It beats the preset's. Some engines have no effort levels, and then it can't be set.
+
+- **Type:** text or null, 1 to 16 characters
+- **Rules:** One lowercase word, such as high.
+- **Default:** `null`
+- **Environment:** not settable from the environment
+
+```yaml
+models:
+  roles:
+    reviewer:
+      effort: high
+```
+
+### `models.extra_models`
+
+Models newer than this Horkos, for the configured engine. A model it already knows can't be added again.
+
+- **Type:** list
+- **Default:** `[]`
+- **Environment:** not settable from the environment
+
+### `models.extra_models[].name`
+
+The model's name, exactly as the engine takes it.
+
+- **Type:** text, 1 to 100 characters
+- **Rules:** No spaces.
+- **Required:** yes
+- **Environment:** not settable from the environment
+
+```yaml
+models:
+  extra_models:
+    - name: claude-new-1
+```
+
+### `models.extra_models[].efforts`
+
+The effort levels it accepts. Leave the list empty for an engine with no effort levels.
+
+- **Type:** list
+- **Required:** yes
+- **Environment:** not settable from the environment
+
+## Models and effort levels
+
+What each engine accepts, from the capability table this Horkos ships. Engines start using these
+settings in a later release. For a model newer than this table, add it under
+[`models.extra_models`](#modelsextra_models).
+
+### Engine `claude-code`
+
+Effort levels: `low`, `medium`, `high`, `xhigh`, `max`.
+
+| Model | Also called | Effort levels |
+| --- | --- | --- |
+| `claude-fable-5-2` | `fable` | `low`, `medium`, `high`, `xhigh`, `max` |
+| `claude-opus-5-5` | `opus`, `opus[1m]`, `best` | `low`, `medium`, `high`, `xhigh`, `max` |
+| `claude-sonnet-5-5` | `sonnet`, `sonnet[1m]` | `low`, `medium`, `high`, `xhigh`, `max` |
+| `claude-haiku-5-5` | `haiku` | `low`, `medium`, `high`, `xhigh`, `max` |
+| `claude-fable-5-1` | - | `low`, `medium`, `high`, `xhigh`, `max` |
+| `claude-fable-5` | - | `low`, `medium`, `high`, `xhigh`, `max` |
+| `claude-sonnet-5` | - | `low`, `medium`, `high`, `xhigh`, `max` |
+| `claude-opus-4-6` | - | `low`, `medium`, `high`, `max` |
+| `claude-sonnet-4-6` | - | `low`, `medium`, `high`, `max` |
+
+| Preset | Model | Effort |
+| --- | --- | --- |
+| `fast` | `haiku` | `low` |
+| `balanced` | `sonnet` | `medium` |
+| `deep` | `opus` | `high` |
+
+Read from <https://code.claude.com/docs/en/model-config>, <https://code.claude.com/docs/en/cli-reference>, <https://code.claude.com/docs/en/settings-reference>, <https://platform.claude.com/docs/en/build-with-claude/effort>, <https://platform.claude.com/docs/en/models/overview>, on 2026-12-12.
+
+### Engine `managed-agents`
+
+Effort levels: `low`, `medium`, `high`, `xhigh`, `max`.
+
+| Model | Also called | Effort levels |
+| --- | --- | --- |
+| `claude-fable-5-2` | - | `low`, `medium`, `high`, `xhigh`, `max` |
+| `claude-opus-5-5` | - | `low`, `medium`, `high`, `xhigh`, `max` |
+| `claude-sonnet-5-5` | - | `low`, `medium`, `high`, `xhigh`, `max` |
+| `claude-haiku-5-5` | - | `low`, `medium`, `high`, `xhigh`, `max` |
+
+| Preset | Model | Effort |
+| --- | --- | --- |
+| `fast` | `claude-haiku-5-5` | `low` |
+| `balanced` | `claude-sonnet-5-5` | `medium` |
+| `deep` | `claude-opus-5-5` | `high` |
+
+Read from <https://platform.claude.com/docs/en/managed-agents/agent-setup>, <https://platform.claude.com/docs/en/managed-agents/sessions>, <https://platform.claude.com/docs/en/build-with-claude/effort>, <https://platform.claude.com/docs/en/models/overview>, on 2026-12-12.
+
+### Engine `fake`
+
+It runs no model, so it accepts any model and any effort, and checks nothing: switching a config to it never breaks the config. Its presets name placeholders.
+
+| Preset | Model | Effort |
+| --- | --- | --- |
+| `fast` | `fake-fast` | `low` |
+| `balanced` | `fake-balanced` | `medium` |
+| `deep` | `fake-deep` | `high` |
+
+Checked on 2026-12-12.
+
 ## Full example
 
 Every key set, with the editor comment on the first line.
@@ -293,16 +585,45 @@ agents:
     name: Lead
     role: roles/lead.md
     coordinator: true
+    preset: deep
+    model: opus
+    effort: max
   - id: builder
     name: Builder
     role: roles/builder.md
     coordinator: false
+    preset: fast
+    model: haiku
+    effort: medium
   - id: reviewer
     name: Reviewer
     role: roles/reviewer.md
     coordinator: false
+    preset: careful
+    model: claude-new-1
+    effort: medium
 engine:
   kind: claude-code
   auth: api-key
   runtime: docker
+models:
+  default:
+    preset: balanced
+    model: sonnet
+    effort: medium
+  presets:
+    careful:
+      model: opus
+      effort: xhigh
+  roles:
+    reviewer:
+      preset: careful
+      model: opus
+      effort: high
+  extra_models:
+    - name: claude-new-1
+      efforts:
+        - low
+        - medium
+        - high
 ```

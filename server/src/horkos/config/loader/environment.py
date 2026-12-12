@@ -4,7 +4,8 @@ A variable is an override only if its name starts with HORKOS_ and holds a doubl
 HORKOS_SERVER__PORT sets server.port. Each part matches a key's name in any case. Names with
 single underscores only, such as HORKOS_NO_BANNER, are the tool's own settings and are left
 alone. A value reads like one unquoted YAML 1.2 value, so 8800 is a number and true a bool;
-quote it, as HORKOS_PROJECT__NAME="'3.10'", to keep it text. Lists can't be set this way.
+quote it, as HORKOS_PROJECT__NAME="'3.10'", to keep it text. Lists, and mappings of names the
+user chose, such as models.presets, can't be set this way.
 """
 
 import difflib
@@ -16,7 +17,7 @@ from ruamel.yaml.events import NodeEvent, ScalarEvent
 
 from horkos.config.loader.core_schema import Scalar, resolve_plain
 from horkos.config.loader.errors import ConfigProblem
-from horkos.config.loader.keys import Keys, ListOf, single_values
+from horkos.config.loader.keys import Keys, ListOf, MapOf, Node, single_values
 from horkos.config.loader.sources import KeyPath, Source
 from horkos.config.loader.yaml_data import parse_events
 
@@ -80,7 +81,7 @@ def read_environment(
 
 def _target(name: str, keys: Keys) -> KeyPath | ConfigProblem:
     path = KeyPath()
-    node: Keys | ListOf | None = keys
+    node: Node = keys
     for part in name[len(PREFIX) :].split(SEPARATOR):
         if not isinstance(node, dict):
             break
@@ -101,6 +102,10 @@ def _target(name: str, keys: Keys) -> KeyPath | ConfigProblem:
         message = "This is a list, and lists can't be set from the environment."
         fix = f"Edit {path} in horkos.yaml instead."
         return _problem(name, path, message, fix, "environment_list")
+    if isinstance(node, MapOf):
+        message = "This holds settings by names you chose, which can't be set from the environment."
+        fix = f"Edit {path} in horkos.yaml instead."
+        return _problem(name, path, message, fix, "environment_named")
     return _unknown(name, keys)
 
 

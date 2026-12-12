@@ -15,9 +15,16 @@ _TYPES = {
 }
 
 
+SECTIONS_BY_NAME = "sections by name"
+"""The type of a mapping whose keys are names the user chose, such as models.presets."""
+
+
 def type_words(node: SchemaNode) -> str:
-    """The type in words: text, whole number, true or false, list or section."""
+    """The type in words: text, whole number, true or false, list, section or sections by
+    name."""
     name = node.first("type")
+    if name == "object" and isinstance(node.first("additionalProperties"), dict):
+        return SECTIONS_BY_NAME
     if name is not None:
         return _TYPES[name]
     options = [_TYPES[each["type"]] for each in node.first("anyOf", []) if "type" in each]
@@ -33,6 +40,7 @@ def limits_words(node: SchemaNode) -> list[str]:
     shortest, longest = node.first("minLength"), node.first("maxLength")
     for each in node.first("anyOf", []):
         shortest = each.get("minLength", shortest)
+        longest = each.get("maxLength", longest)
     if longest is not None:
         limits.append(f"{shortest or 0} to {longest} characters")
     elif shortest:
@@ -53,6 +61,13 @@ def rules_words(node: SchemaNode) -> list[str]:
         (key, rule), *_ = contains["properties"].items()
         rules.append(f"At most {most} can have {key}: {value_text(rule['const'])}.")
     rules.extend(node.every("patternErrorMessage"))
+    rules.extend(
+        each["patternErrorMessage"]
+        for each in node.first("anyOf", [])
+        if "patternErrorMessage" in each
+    )
+    for names in node.every("propertyNames"):
+        rules.append(f"Names: {names['patternErrorMessage']}")
     return rules
 
 

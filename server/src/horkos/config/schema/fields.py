@@ -8,14 +8,17 @@ always say the same thing.
 
 import re
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 from horkos.config.loader import FILE_ONLY, KeyPath, variable_for
+from horkos.config.loader.keys import ListOf, MapOf, Node, config_keys
 from horkos.config.schema.build import build_schema
 from horkos.config.schema.node import Schema, SchemaNode
-from horkos.config.schema.words import limits_words, rules_words, type_words
+from horkos.config.schema.words import SECTIONS_BY_NAME, limits_words, rules_words, type_words
 
 _INDEX = re.compile(r"\[\d+\]")
+NAME_PART = "<name>"
+"""Stands for a name the user chose, in a facts path: models.presets.<name>.model."""
 
 
 @dataclass(frozen=True)
@@ -23,10 +26,12 @@ class KeyFacts:
     """What the schema says about one key, such as server.port or agents[].role."""
 
     path: str
-    """The key path, with [] for an item of a list: agents[].role."""
+    """The key path, with [] for an item of a list and <name> for a name the user chose:
+    agents[].role, models.presets.<name>.model."""
     description: str
     type: str
-    """The type, in words: text, whole number, true or false, list or section."""
+    """The type, in words: text, whole number, true or false, list, section, or sections by
+    name."""
     required: bool
     has_default: bool
     default: Any
@@ -37,16 +42,17 @@ class KeyFacts:
     rules: tuple[str, ...]
     """Every other rule, as a sentence, such as Can't be operator, all, everyone or room."""
     environment: str | None
-    """The variable that overrides it, or None for a list, a key in one, a section, or a key
-    only the file can set, such as version."""
+    """The variable that overrides it, or None for a list, a key in one, a section, a key under
+    a name the user chose, or a key only the file can set, such as version."""
     example: Any
     only_when: str
     """The condition under which the key applies, such as kind is claude-code, or ""."""
 
     @property
     def holds_keys(self) -> bool:
-        """Whether this is a section or a list, which hold keys rather than one value."""
-        return self.type in ("section", "list")
+        """Whether this is a section, a list or sections by name, which hold keys rather than
+        one value."""
+        return self.type in ("section", "list", SECTIONS_BY_NAME)
 
     @property
     def is_top(self) -> bool:
@@ -55,8 +61,20 @@ class KeyFacts:
 
 
 def facts_pattern(path: KeyPath | str) -> str:
-    """The facts path for a key path: agents[1].role becomes agents[].role."""
-    return _INDEX.sub("[]", str(path))
+    """The facts path for a key path: agents[1].role becomes agents[].role, and
+    models.presets.careful.model becomes models.presets.<name>.model."""
+    steps: list[str] = []
+    node: Node = config_keys()
+    for step in _INDEX.sub("[]", str(path)).split(".") if str(path) else []:
+        key, bracket, indexes = step.partition("[")
+        if isinstance(node, MapOf):
+            node, key = node.item, NAME_PART
+        else:
+            node = node.get(key) if isinstance(node, dict) else None
+        for _ in range(step.count("[]")):
+            node = node.item if isinstance(node, ListOf) else None
+        steps.append(key + bracket + indexes)
+    return ".".join(steps)
 
 
 def config_facts(schema: Schema | None = None) -> tuple[KeyFacts, ...]:
@@ -101,6 +119,14 @@ def _walk(
         items = child.every("items")
         if items:
             _walk(node.child(items), f"{path}[].", key_parts, found, in_list=True, only_when="")
+        named = [
+            cast(Schema, each)
+            for each in child.every("additionalProperties")
+            if isinstance(each, dict)
+        ]
+        if named:
+            prefix_named = f"{path}.{NAME_PART}."
+            _walk(node.child(named), prefix_named, key_parts, found, in_list=True, only_when="")
 
 
 def _conditional(node: SchemaNode) -> list[tuple[str, Schema]]:
@@ -137,7 +163,7 @@ def _facts(
         limits=tuple(limits_words(node)),
         rules=tuple(rules_words(node)),
         environment=None
-        if kind in ("section", "list") or in_list or KeyPath(parts) in FILE_ONLY
+        if kind in ("section", "list", SECTIONS_BY_NAME) or in_list or KeyPath(parts) in FILE_ONLY
         else variable_for(KeyPath(parts)),
         example=examples[0] if examples else default,
         only_when=only_when,

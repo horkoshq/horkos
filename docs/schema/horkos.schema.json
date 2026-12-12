@@ -6,7 +6,7 @@
   "$defs": {
     "Agent": {
       "additionalProperties": false,
-      "description": "One agent in the room: its id, its name and the role file it follows.",
+      "description": "One agent in the room: its id, its name, the role file it follows, and, when it differs from its role's, its model and effort.",
       "properties": {
         "id": {
           "description": "The agent's id, such as reviewer. Keep it for the agent's whole life: another id means another agent.",
@@ -61,6 +61,83 @@
             true
           ],
           "type": "boolean"
+        },
+        "preset": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "minLength": 1,
+              "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+              "patternErrorMessage": "Use lowercase letters, digits and single hyphens, starting with a letter.",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A preset for this agent alone, such as fast. Its model and effort override the role's and the default's.",
+          "examples": [
+            "fast"
+          ]
+        },
+        "model": {
+          "anyOf": [
+            {
+              "enum": [
+                "fable",
+                "claude-fable-5-2",
+                "opus",
+                "opus[1m]",
+                "best",
+                "claude-opus-5-5",
+                "sonnet",
+                "sonnet[1m]",
+                "claude-sonnet-5-5",
+                "haiku",
+                "claude-haiku-5-5",
+                "claude-fable-5-1",
+                "claude-fable-5",
+                "claude-sonnet-5",
+                "claude-opus-4-6",
+                "claude-sonnet-4-6"
+              ]
+            },
+            {
+              "maxLength": 100,
+              "minLength": 1,
+              "pattern": "^\\S+$",
+              "patternErrorMessage": "No spaces.",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The model for this agent alone, such as opus. It overrides the role's, the default's and this agent's preset's.",
+          "examples": [
+            "opus"
+          ]
+        },
+        "effort": {
+          "anyOf": [
+            {
+              "maxLength": 16,
+              "minLength": 1,
+              "pattern": "^[a-z]+$",
+              "patternErrorMessage": "One lowercase word, such as high.",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The effort level for this agent alone, such as high. It overrides the role's, the default's and this agent's preset's, and keeps the model they chose.",
+          "examples": [
+            "high"
+          ]
         }
       },
       "required": [
@@ -68,6 +145,91 @@
         "role"
       ],
       "title": "Agent",
+      "type": "object"
+    },
+    "Choice": {
+      "additionalProperties": false,
+      "description": "A model and an effort level, each chosen through a preset, set on its own, or both. A part this sets passes over the one from the layer before; a part it leaves out is passed on.",
+      "properties": {
+        "preset": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "minLength": 1,
+              "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+              "patternErrorMessage": "Use lowercase letters, digits and single hyphens, starting with a letter.",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A preset's name: a built-in one, fast, balanced or deep, or one of yours. It brings a model and, where the engine has effort levels, an effort.",
+          "examples": [
+            "fast"
+          ]
+        },
+        "model": {
+          "anyOf": [
+            {
+              "enum": [
+                "fable",
+                "claude-fable-5-2",
+                "opus",
+                "opus[1m]",
+                "best",
+                "claude-opus-5-5",
+                "sonnet",
+                "sonnet[1m]",
+                "claude-sonnet-5-5",
+                "haiku",
+                "claude-haiku-5-5",
+                "claude-fable-5-1",
+                "claude-fable-5",
+                "claude-sonnet-5",
+                "claude-opus-4-6",
+                "claude-sonnet-4-6"
+              ]
+            },
+            {
+              "maxLength": 100,
+              "minLength": 1,
+              "pattern": "^\\S+$",
+              "patternErrorMessage": "No spaces.",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The model, as the engine names it, such as opus. It beats the preset's.",
+          "examples": [
+            "opus"
+          ]
+        },
+        "effort": {
+          "anyOf": [
+            {
+              "maxLength": 16,
+              "minLength": 1,
+              "pattern": "^[a-z]+$",
+              "patternErrorMessage": "One lowercase word, such as high.",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The effort level, such as high. It beats the preset's. Some engines have no effort levels, and then it can't be set.",
+          "examples": [
+            "high"
+          ]
+        }
+      },
+      "title": "Choice",
       "type": "object"
     },
     "ClaudeCodeEngine": {
@@ -102,6 +264,71 @@
       "title": "ClaudeCodeEngine",
       "type": "object"
     },
+    "ExtraModel": {
+      "additionalProperties": false,
+      "description": "A model newer than this Horkos, for the configured engine, and its effort levels.",
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "enum": [
+                "fable",
+                "claude-fable-5-2",
+                "opus",
+                "opus[1m]",
+                "best",
+                "claude-opus-5-5",
+                "sonnet",
+                "sonnet[1m]",
+                "claude-sonnet-5-5",
+                "haiku",
+                "claude-haiku-5-5",
+                "claude-fable-5-1",
+                "claude-fable-5",
+                "claude-sonnet-5",
+                "claude-opus-4-6",
+                "claude-sonnet-4-6"
+              ]
+            },
+            {
+              "maxLength": 100,
+              "minLength": 1,
+              "pattern": "^\\S+$",
+              "patternErrorMessage": "No spaces.",
+              "type": "string"
+            }
+          ],
+          "description": "The model's name, exactly as the engine takes it.",
+          "examples": [
+            "claude-new-1"
+          ]
+        },
+        "efforts": {
+          "description": "The effort levels it accepts. Leave the list empty for an engine with no effort levels.",
+          "examples": [
+            [
+              "low",
+              "medium",
+              "high"
+            ]
+          ],
+          "items": {
+            "maxLength": 16,
+            "minLength": 1,
+            "pattern": "^[a-z]+$",
+            "patternErrorMessage": "One lowercase word, such as high.",
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "efforts"
+      ],
+      "title": "ExtraModel",
+      "type": "object"
+    },
     "FakeEngine": {
       "additionalProperties": false,
       "description": "A scripted engine for tests and demos. It runs no model.",
@@ -128,6 +355,101 @@
         }
       },
       "title": "ManagedAgentsEngine",
+      "type": "object"
+    },
+    "ModelsSection": {
+      "additionalProperties": false,
+      "description": "The model and effort level each agent runs at. Each part is chosen in layers, each over the one before: the default, then the agent's role, then the agent. Engines start using these settings in a later release.",
+      "properties": {
+        "default": {
+          "$ref": "#/$defs/Choice",
+          "description": "The project's choice, for every agent: a preset, a model, an effort, or a mix. It must choose a model, through its preset or its model. Left out, it's the preset balanced.",
+          "anyOf": [
+            {
+              "properties": {
+                "preset": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "preset"
+              ]
+            },
+            {
+              "properties": {
+                "model": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "model"
+              ]
+            }
+          ]
+        },
+        "presets": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Preset"
+          },
+          "description": "Your presets, by name, beside the built-in fast, balanced and deep. A preset of yours with a built-in preset's name replaces it.",
+          "examples": [
+            {
+              "careful": {
+                "effort": "xhigh",
+                "model": "opus"
+              }
+            }
+          ],
+          "propertyNames": {
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "patternErrorMessage": "Use lowercase letters, digits and single hyphens, starting with a letter."
+          },
+          "type": "object"
+        },
+        "roles": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Choice"
+          },
+          "description": "A choice for every agent that follows a role, by the role file's name without .md: the role in roles/reviewer.md is reviewer.",
+          "examples": [
+            {
+              "reviewer": {
+                "preset": "careful"
+              }
+            }
+          ],
+          "propertyNames": {
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "patternErrorMessage": "Use lowercase letters, digits and single hyphens, starting with a letter."
+          },
+          "type": "object"
+        },
+        "extra_models": {
+          "default": [],
+          "description": "Models newer than this Horkos, for the configured engine. A model it already knows can't be added again.",
+          "examples": [
+            [
+              {
+                "efforts": [
+                  "low",
+                  "medium",
+                  "high"
+                ],
+                "name": "claude-new-1"
+              }
+            ]
+          ],
+          "items": {
+            "$ref": "#/$defs/ExtraModel"
+          },
+          "type": "array"
+        }
+      },
+      "title": "ModelsSection",
       "type": "object"
     },
     "OperatorSection": {
@@ -197,6 +519,71 @@
         "checkout"
       ],
       "title": "PathsSection",
+      "type": "object"
+    },
+    "Preset": {
+      "additionalProperties": false,
+      "description": "A preset of yours: a model and, where the engine has effort levels, an effort.",
+      "properties": {
+        "model": {
+          "anyOf": [
+            {
+              "enum": [
+                "fable",
+                "claude-fable-5-2",
+                "opus",
+                "opus[1m]",
+                "best",
+                "claude-opus-5-5",
+                "sonnet",
+                "sonnet[1m]",
+                "claude-sonnet-5-5",
+                "haiku",
+                "claude-haiku-5-5",
+                "claude-fable-5-1",
+                "claude-fable-5",
+                "claude-sonnet-5",
+                "claude-opus-4-6",
+                "claude-sonnet-4-6"
+              ]
+            },
+            {
+              "maxLength": 100,
+              "minLength": 1,
+              "pattern": "^\\S+$",
+              "patternErrorMessage": "No spaces.",
+              "type": "string"
+            }
+          ],
+          "description": "The preset's model, as the engine names it.",
+          "examples": [
+            "opus"
+          ]
+        },
+        "effort": {
+          "anyOf": [
+            {
+              "maxLength": 16,
+              "minLength": 1,
+              "pattern": "^[a-z]+$",
+              "patternErrorMessage": "One lowercase word, such as high.",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The preset's effort level. Required when the engine has effort levels, and refused when it has none.",
+          "examples": [
+            "xhigh"
+          ]
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "title": "Preset",
       "type": "object"
     },
     "ProjectSection": {
@@ -376,6 +763,10 @@
         }
       },
       "type": "object"
+    },
+    "models": {
+      "$ref": "#/$defs/ModelsSection",
+      "description": "The model and effort level each agent runs at: a default, presets, and a choice for a role. An agent can override them too."
     }
   },
   "required": [

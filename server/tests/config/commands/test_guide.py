@@ -30,7 +30,7 @@ def write(folder: Path, text: str) -> None:
 
 
 def test_the_guide_is_short() -> None:
-    assert len(TEXT.splitlines()) < 150
+    assert len(TEXT.splitlines()) < 200
 
 
 def test_the_minimal_example_starts_with_the_editor_comment_and_loads(tmp_path: Path) -> None:
