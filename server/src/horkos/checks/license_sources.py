@@ -48,6 +48,8 @@ _SHOWN_TEXT_LENGTH = 80
 class InventoryError(CheckError):
     """A source's command failed, or its output is not in the expected format."""
 
+    fix = "check that the source's command runs on its own from the repository root, then retry."
+
 
 @dataclass(frozen=True, slots=True)
 class Package:
@@ -188,7 +190,10 @@ def run_inventory(root: Path, command: Sequence[str], timeout: float) -> bytes:
     """Run `command` from `root` and return its standard output. Raises `InventoryError`."""
     program = shutil.which(command[0])
     if program is None:
-        raise InventoryError(f"{command[0]} is not installed or not on PATH")
+        raise InventoryError(
+            f"{command[0]} is not installed or not on PATH",
+            f"install {command[0]}, or run just setup, then run the check again.",
+        )
     shown = " ".join(command)
     try:
         # The command comes from the repository's own policy file: trusted config, like the

@@ -15,3 +15,9 @@
 server/uv.lock | uv --directory server lock
 web/pnpm-lock.yaml | pnpm --dir web install --lockfile-only --no-frozen-lockfile
 desktop/src-tauri/Cargo.lock | cd desktop && cargo update --workspace --manifest-path src-tauri/Cargo.toml
+
+# Copies of design files that the CLI reads at run time, so the wheel ships them. The script copies
+# them byte for byte; never edit them by hand.
+server/src/horkos/data/states.json | uv run --no-project python scripts/copy-design-data.py
+server/src/horkos/data/banner.txt | uv run --no-project python scripts/copy-design-data.py
+server/src/horkos/data/banner-compact.txt | uv run --no-project python scripts/copy-design-data.py

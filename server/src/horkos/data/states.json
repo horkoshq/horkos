@@ -1,0 +1,434 @@
+{
+ "styles": {
+  "solid": "Solid fill, on-tone text. A committed fact from the ledger that the operator must not miss: GO given, GO, stopped, urgent.",
+  "outline": "Surface background, 1px tone border, tone text. Reserved for states that wait on the operator's command: ready for GO and ready.",
+  "subtle": "Tinted background, tone text. Work in flight or a settled result that needs no action.",
+  "quiet": "No background or border, tertiary text, icon kept. Finished or abandoned items that stay for the record."
+ },
+ "groups": [
+  {
+   "id": "unit",
+   "name": "Unit states",
+   "states": [
+    {
+     "id": "open",
+     "label": "Open",
+     "tone": "neutral",
+     "style": "subtle",
+     "icon": "circle",
+     "rule": "Unit exists and has no review yet."
+    },
+    {
+     "id": "in-review",
+     "label": "In review",
+     "tone": "info",
+     "style": "subtle",
+     "icon": "eye",
+     "rule": "At least one required reviewer has not given a verdict at this SHA."
+    },
+    {
+     "id": "changes-needed",
+     "label": "Changes needed",
+     "tone": "attention",
+     "style": "subtle",
+     "icon": "pencil-line",
+     "rule": "A reviewer returned findings at this SHA. Show the finding count beside the pill."
+    },
+    {
+     "id": "stopped",
+     "label": "Stopped",
+     "tone": "danger",
+     "style": "solid",
+     "icon": "octagon-x",
+     "rule": "A reviewer or the operator stopped the unit. Always show the reason inline."
+    },
+    {
+     "id": "ready-for-go",
+     "label": "Ready for GO",
+     "tone": "ready",
+     "style": "outline",
+     "icon": "circle-dot",
+     "rule": "Every required reviewer passed at this exact SHA. Waiting on the operator. Never solid."
+    },
+    {
+     "id": "go-given",
+     "label": "GO given",
+     "tone": "go",
+     "style": "solid",
+     "icon": "circle-check",
+     "rule": "The operator gave GO on this exact SHA. Always show who and the 9-character SHA."
+    },
+    {
+     "id": "on-hold",
+     "label": "On hold",
+     "tone": "neutral",
+     "style": "subtle",
+     "icon": "circle-pause",
+     "rule": "The operator paused the unit. Show who held it and when."
+    },
+    {
+     "id": "closed",
+     "label": "Closed",
+     "tone": "neutral",
+     "style": "quiet",
+     "icon": "archive",
+     "rule": "Landed or abandoned. Kept for the record."
+    }
+   ]
+  },
+  {
+   "id": "turn",
+   "name": "Push turn states",
+   "states": [
+    {
+     "id": "placed",
+     "label": "Placed",
+     "tone": "neutral",
+     "style": "subtle",
+     "icon": "layers",
+     "rule": "The turn has a stack of units on one base and no review yet."
+    },
+    {
+     "id": "in-review",
+     "label": "In review",
+     "tone": "info",
+     "style": "subtle",
+     "icon": "eye",
+     "rule": "Reviews of the tip SHA are still open."
+    },
+    {
+     "id": "changes",
+     "label": "Changes",
+     "tone": "attention",
+     "style": "subtle",
+     "icon": "pencil-line",
+     "rule": "A unit in the stack needs changes."
+    },
+    {
+     "id": "stopped",
+     "label": "Stopped",
+     "tone": "danger",
+     "style": "solid",
+     "icon": "octagon-x",
+     "rule": "The turn is stopped. Show the reason and who stopped it."
+    },
+    {
+     "id": "ready",
+     "label": "Ready",
+     "tone": "ready",
+     "style": "outline",
+     "icon": "circle-dot",
+     "rule": "The tip SHA is fully reviewed. Waiting on the operator's GO."
+    },
+    {
+     "id": "go",
+     "label": "GO",
+     "tone": "go",
+     "style": "solid",
+     "icon": "circle-check",
+     "rule": "GO given on the tip SHA. The turn is frozen. Show who and the SHA."
+    },
+    {
+     "id": "hold",
+     "label": "Hold",
+     "tone": "neutral",
+     "style": "subtle",
+     "icon": "circle-pause",
+     "rule": "The operator paused the turn."
+    },
+    {
+     "id": "pushed",
+     "label": "Pushed",
+     "tone": "go",
+     "style": "subtle",
+     "icon": "arrow-up-to-line",
+     "rule": "The push landed. Show the remote ref and the SHA."
+    },
+    {
+     "id": "closed",
+     "label": "Closed",
+     "tone": "neutral",
+     "style": "quiet",
+     "icon": "archive",
+     "rule": "Closed from the remote after the push."
+    },
+    {
+     "id": "dropped",
+     "label": "Dropped",
+     "tone": "neutral",
+     "style": "quiet",
+     "icon": "circle-slash",
+     "rule": "Abandoned before a push. Show the reason."
+    }
+   ]
+  },
+  {
+   "id": "runbook",
+   "name": "Runbook states",
+   "states": [
+    {
+     "id": "draft",
+     "label": "Draft",
+     "tone": "neutral",
+     "style": "subtle",
+     "icon": "file-text",
+     "rule": "Steps are being written."
+    },
+    {
+     "id": "checking",
+     "label": "Checking",
+     "tone": "info",
+     "style": "subtle",
+     "icon": "list-checks",
+     "rule": "Pasted output is being checked against the expected output."
+    },
+    {
+     "id": "blocked",
+     "label": "Blocked",
+     "tone": "attention",
+     "style": "subtle",
+     "icon": "triangle-alert",
+     "rule": "A precondition is missing. Say which one."
+    },
+    {
+     "id": "ready",
+     "label": "Ready",
+     "tone": "ready",
+     "style": "outline",
+     "icon": "circle-dot",
+     "rule": "Checks passed. Waiting on the operator to start."
+    },
+    {
+     "id": "running",
+     "label": "Running",
+     "tone": "info",
+     "style": "subtle",
+     "icon": "circle-play",
+     "rule": "A step is running. Show which step."
+    },
+    {
+     "id": "stopped",
+     "label": "Stopped",
+     "tone": "danger",
+     "style": "solid",
+     "icon": "octagon-x",
+     "rule": "Output did not match at a step. The run stops there. Show the step and the mismatch."
+    },
+    {
+     "id": "done",
+     "label": "Done",
+     "tone": "go",
+     "style": "subtle",
+     "icon": "circle-check",
+     "rule": "Every step matched its expected output."
+    },
+    {
+     "id": "closed",
+     "label": "Closed",
+     "tone": "neutral",
+     "style": "quiet",
+     "icon": "archive",
+     "rule": "Kept for the record."
+    },
+    {
+     "id": "dropped",
+     "label": "Dropped",
+     "tone": "neutral",
+     "style": "quiet",
+     "icon": "circle-slash",
+     "rule": "Abandoned. Show the reason."
+    }
+   ]
+  },
+  {
+   "id": "ask",
+   "name": "Ask states",
+   "states": [
+    {
+     "id": "waiting",
+     "label": "Waiting",
+     "tone": "neutral",
+     "style": "subtle",
+     "icon": "clock",
+     "rule": "Delivered, no reply yet. Show the deadline."
+    },
+    {
+     "id": "working",
+     "label": "Working",
+     "tone": "info",
+     "style": "subtle",
+     "icon": "circle-ellipsis",
+     "rule": "The recipient accepted it and is working on it."
+    },
+    {
+     "id": "answered",
+     "label": "Answered",
+     "tone": "go",
+     "style": "subtle",
+     "icon": "message-circle-reply",
+     "rule": "Answered against its definition of done."
+    },
+    {
+     "id": "declined",
+     "label": "Declined",
+     "tone": "neutral",
+     "style": "subtle",
+     "icon": "circle-x",
+     "rule": "The recipient declined. Show the reason."
+    },
+    {
+     "id": "expired",
+     "label": "Expired",
+     "tone": "attention",
+     "style": "subtle",
+     "icon": "clock-alert",
+     "rule": "The deadline passed with no answer. Escalation applies."
+    },
+    {
+     "id": "reassigned",
+     "label": "Reassigned",
+     "tone": "neutral",
+     "style": "subtle",
+     "icon": "arrow-right-left",
+     "rule": "Moved to another recipient. Show from and to."
+    }
+   ]
+  },
+  {
+   "id": "severity",
+   "name": "Finding severities",
+   "states": [
+    {
+     "id": "urgent",
+     "label": "Urgent",
+     "tone": "danger",
+     "style": "solid",
+     "icon": "chevrons-up",
+     "rule": "Blocks GO. Must be fixed or waived by the operator."
+    },
+    {
+     "id": "high",
+     "label": "High",
+     "tone": "danger",
+     "style": "subtle",
+     "icon": "chevron-up",
+     "rule": "Must be fixed before GO unless waived."
+    },
+    {
+     "id": "medium",
+     "label": "Medium",
+     "tone": "attention",
+     "style": "subtle",
+     "icon": "equal",
+     "rule": "Should be fixed; may be deferred with the operator's approval."
+    },
+    {
+     "id": "low",
+     "label": "Low",
+     "tone": "neutral",
+     "style": "subtle",
+     "icon": "chevron-down",
+     "rule": "Optional. Never blocks."
+    }
+   ]
+  },
+  {
+   "id": "verdict",
+   "name": "Verdicts",
+   "states": [
+    {
+     "id": "pass",
+     "label": "Pass",
+     "tone": "go",
+     "style": "subtle",
+     "icon": "check",
+     "rule": "No findings at this SHA. Always shown with the SHA it applies to."
+    },
+    {
+     "id": "findings",
+     "label": "Findings",
+     "tone": "attention",
+     "style": "subtle",
+     "icon": "flag",
+     "rule": "One or more findings at this SHA. Show the count by severity."
+    }
+   ]
+  },
+  {
+   "id": "claim",
+   "name": "Claim labels",
+   "states": [
+    {
+     "id": "read",
+     "label": "Read",
+     "tone": "neutral",
+     "style": "subtle",
+     "icon": "book-open",
+     "rule": "The agent read the source. Solid border."
+    },
+    {
+     "id": "inferred",
+     "label": "Inferred",
+     "tone": "neutral",
+     "style": "subtle",
+     "icon": "lightbulb",
+     "rule": "Reasoned, not read. Dashed border."
+    },
+    {
+     "id": "unknown",
+     "label": "Unknown",
+     "tone": "neutral",
+     "style": "subtle",
+     "icon": "circle-help",
+     "rule": "Not established. Dotted border."
+    }
+   ]
+  },
+  {
+   "id": "actor",
+   "name": "Actors",
+   "states": [
+    {
+     "id": "operator",
+     "label": "Operator",
+     "tone": "accent",
+     "style": "subtle",
+     "icon": "user-round",
+     "rule": "The human who gives GO. Square monogram avatar, name in accent, tinted message band."
+    },
+    {
+     "id": "coordinator",
+     "label": "Coordinator",
+     "tone": "neutral",
+     "style": "subtle",
+     "icon": "compass",
+     "rule": "The agent that routes work. Generated avatar plus a compass badge."
+    },
+    {
+     "id": "agent",
+     "label": "Agent",
+     "tone": "neutral",
+     "style": "subtle",
+     "icon": "bot",
+     "rule": "Any other agent. Generated avatar and display name."
+    },
+    {
+     "id": "system",
+     "label": "System",
+     "tone": "neutral",
+     "style": "quiet",
+     "icon": "cog",
+     "rule": "The router and the ledger. Notice rows, no avatar bubble, secondary text."
+    },
+    {
+     "id": "builder",
+     "label": "Builder",
+     "tone": "neutral",
+     "style": "subtle",
+     "icon": "hammer",
+     "rule": "A build session on a unit. Generated avatar with a dashed frame and a hammer badge."
+    }
+   ]
+  }
+ ]
+}

@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import cast
 
 from horkos.checks import spdx
-from horkos.checks.files import CheckError
+from horkos.checks.files import ConfigError
 
 LICENSE_POLICY = Path(".horkos") / "licenses.toml"
 
@@ -32,8 +32,10 @@ FORMATS = (PYTHON_ENVIRONMENT, PNPM_LICENSES_JSON, CARGO_METADATA)
 NO_COMMAND = frozenset({PYTHON_ENVIRONMENT})
 
 
-class PolicyError(CheckError):
+class PolicyError(ConfigError):
     """The policy file is missing, is not valid TOML, or breaks its schema."""
+
+    fix = f"correct {LICENSE_POLICY.as_posix()}: the comments in it describe each key."
 
 
 @dataclass(frozen=True, slots=True)

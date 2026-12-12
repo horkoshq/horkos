@@ -89,7 +89,7 @@ deps-audit:
     uv --directory server export --locked --all-groups --no-emit-project --quiet \
         --format requirements-txt --output-file "$work/requirements.txt"
     # Both tools exit with 1 when they find an advisory. `horkos check audit` decides what fails,
-    # and fails with 2 if a tool stopped without writing its report.
+    # and fails with 1 if a tool stopped without writing its report.
     {{ uv_run }} pip-audit --disable-pip --requirement "$work/requirements.txt" \
         --progress-spinner off --format json --output "$work/pip-audit.json" || true
     pnpm --dir web audit --json --audit-level {{ web_audit_level }} >"$work/pnpm-audit.json" || true

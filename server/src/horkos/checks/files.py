@@ -8,11 +8,37 @@ import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 
+from horkos.output.exit_codes import ExitCode
+
 GIT_TIMEOUT_SECONDS = 60
 
 
 class CheckError(Exception):
-    """A problem that stops a check from running at all, such as not being in a git repository."""
+    """A problem that stops a check from running at all, such as not being in a git repository.
+
+    It carries the exit code the command ends with and the `fix:` line it prints. A plain
+    `CheckError` is the environment's: git missing, a tool that fails or times out. It exits 1.
+    """
+
+    exit_code: ExitCode = ExitCode.FAILED
+    fix: str = "correct the problem above, then run the check again."
+
+    def __init__(self, message: str, fix: str | None = None) -> None:
+        super().__init__(message)
+        if fix is not None:
+            self.fix = fix
+
+
+class ConfigError(CheckError):
+    """A config, policy or manifest file that is missing or malformed. It exits 3."""
+
+    exit_code = ExitCode.CONFIG
+
+
+class UsageError(CheckError):
+    """An argument the check can't use, such as a path outside the repository. It exits 2."""
+
+    exit_code = ExitCode.USAGE
 
 
 def _git(cwd: Path, args: Sequence[str]) -> subprocess.CompletedProcess[bytes]:
@@ -26,7 +52,9 @@ def _git(cwd: Path, args: Sequence[str]) -> subprocess.CompletedProcess[bytes]:
             timeout=GIT_TIMEOUT_SECONDS,
         )
     except FileNotFoundError as error:
-        raise CheckError("git is not installed or not on PATH") from error
+        raise CheckError(
+            "git is not installed or not on PATH", "install git, then run the check again."
+        ) from error
 
 
 def _failed(args: Sequence[str], completed: subprocess.CompletedProcess[bytes]) -> CheckError:
@@ -61,7 +89,10 @@ def repo_root(cwd: Path | None = None) -> Path:
     try:
         output = run_git(start, "rev-parse", "--show-toplevel")
     except CheckError as error:
-        raise CheckError(f"not inside a git repository: {start}") from error
+        raise CheckError(
+            f"not inside a git repository: {start}",
+            "run the check from inside a git checkout of the project.",
+        ) from error
     return Path(output.decode().strip())
 
 
@@ -85,7 +116,10 @@ def relative_path(root: Path, given: str) -> str:
     try:
         return absolute.relative_to(root).as_posix()
     except ValueError as error:
-        raise CheckError(f"path is outside the repository: {given}") from error
+        raise UsageError(
+            f"path is outside the repository: {given}",
+            "give paths inside the repository, relative to its root.",
+        ) from error
 
 
 def list_files(root: Path, paths: Sequence[str] = ()) -> list[str]:

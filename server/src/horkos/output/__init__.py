@@ -1,0 +1,57 @@
+"""The CLI output kit: how every `horkos` command prints.
+
+It follows design/guidelines/05-terminal-and-cli.md: state words from states.json, a symbol per
+tone with an ASCII fallback, the terminal's own 16 colours only when it is a terminal, `--json`,
+`error:` and `fix:` lines on standard error, and fixed exit codes. See "Adding a command" in
+CONTRIBUTING.md for how a command uses it.
+"""
+
+from horkos.output.commands import (
+    CHECKS,
+    EVERY_DAY,
+    GET_STARTED,
+    AsciiOption,
+    ColorOption,
+    JsonOption,
+    QuietOption,
+    command,
+    merge_settings,
+    new_app,
+    store_settings,
+)
+from horkos.output.confirm import confirm_typed
+from horkos.output.console import Console, Item, JsonValue, Settings, state_item, tone_item
+from horkos.output.context import ContextValue, register_context_line
+from horkos.output.exit_codes import ExitCode
+from horkos.output.states import State, state
+from horkos.output.terminal import ColorMode, clean
+from horkos.output.tones import ToneName
+
+__all__ = [
+    "CHECKS",
+    "EVERY_DAY",
+    "GET_STARTED",
+    "AsciiOption",
+    "ColorMode",
+    "ColorOption",
+    "Console",
+    "ContextValue",
+    "ExitCode",
+    "Item",
+    "JsonOption",
+    "JsonValue",
+    "QuietOption",
+    "Settings",
+    "State",
+    "ToneName",
+    "clean",
+    "command",
+    "confirm_typed",
+    "merge_settings",
+    "new_app",
+    "register_context_line",
+    "state",
+    "state_item",
+    "store_settings",
+    "tone_item",
+]

@@ -1,12 +1,21 @@
 """The `horkos check` commands.
 
-Exit codes: 0 when the check passes, 1 when it finds a problem, 2 when it cannot run (not in a git
-repository, or a malformed `.horkos/generated.txt`). The dependency checks are in
-`horkos.checks.security_cli`.
+Exit codes, from `horkos.output.ExitCode`, the same for every check:
+
+- 0: the check passed.
+- 1: the check found a problem, or the environment stopped it: not in a git repository, git or
+  another tool missing, a command that failed or timed out.
+- 2: a usage error: an unknown option, or a path outside the repository.
+- 3: a config, policy or manifest file is missing or malformed, such as `.horkos/generated.txt`.
+
+Errors print `error:` and `fix:` lines on standard error. `--format github` prints exactly what it
+printed before this kit, because CI reads it. The dependency checks are in
+`horkos.checks.security_cli`, and the hash check in `horkos.checks.hashes_cli`.
 """
 
 from collections.abc import Sequence
-from typing import Annotated, NoReturn
+from dataclasses import replace
+from typing import Annotated
 
 import typer
 
@@ -21,38 +30,62 @@ from horkos.checks.generated import (
     load_entries,
 )
 from horkos.checks.hashes_cli import HASHES_HELP, hashes_command
-from horkos.checks.lines import MAX_LINES, find_violations
-from horkos.checks.security_cli import AUDIT_HELP, LICENSES_HELP, audit_command, licenses_command
+from horkos.checks.lines import MAX_LINES, Violation, find_violations
+from horkos.checks.security_cli import (
+    AUDIT_HELP,
+    LICENSES_HELP,
+    audit_command,
+    licenses_command,
+    refuse_json_with_github,
+)
+from horkos.output import CHECKS, Console, Item, ToneName, command, new_app, tone_item
 
-check_app = typer.Typer(
-    name="check",
-    help=(
-        f"Check that every hand-written file is {MAX_LINES} lines or fewer, that every file "
-        f"exempt as generated is really written by its listed command, that dependencies "
-        f"have allowed licences and no fixable known vulnerability, and that exported files match "
-        f"their SHA-256 manifest."
-    ),
+check_app = new_app(
+    "check",
+    f"Check that every hand-written file is {MAX_LINES} lines or fewer, that every file "
+    f"exempt as generated is really written by its listed command, that dependencies "
+    f"have allowed licences and no fixable known vulnerability, and that exported files match "
+    f"their SHA-256 manifest.",
     no_args_is_help=True,
 )
 
-
-def _fail(message: str) -> NoReturn:
-    typer.echo(f"error: {message}", err=True)
-    raise typer.Exit(2)
+LINES_FIX = (
+    "split each file along a responsibility boundary. Only files listed in "
+    f"{GENERATED_LIST.as_posix()} with the command that writes them are exempt."
+)
+GENERATED_FIX = (
+    f"commit what each command writes, or correct its entry in {GENERATED_LIST.as_posix()}, "
+    "then run the check again."
+)
 
 
 def _files(count: int) -> str:
     return f"{count} file" if count == 1 else f"{count} files"
 
 
-@check_app.command(
+def _violation_item(violation: Violation) -> Item:
+    return tone_item(
+        ToneName.DANGER,
+        violation.path,
+        title=f"{violation.lines} lines (limit {MAX_LINES})",
+        path=violation.path,
+        lines=violation.lines,
+        limit=MAX_LINES,
+    )
+
+
+@command(
+    check_app,
     "lines",
     help=(
         f"Fail if any hand-written file is over {MAX_LINES} lines; only files listed in "
         f"{GENERATED_LIST.as_posix()} with the command that writes them are exempt."
     ),
+    group=CHECKS,
+    description="Find hand-written files over the line limit",
 )
 def lines_command(
+    out: Console,
     paths: Annotated[
         list[str] | None,
         typer.Argument(
@@ -70,92 +103,125 @@ def lines_command(
         ),
     ] = OutputFormat.TEXT,
 ) -> None:
+    refuse_json_with_github(out, output_format)
     try:
         root = repo_root()
         entries = load_entries(root)
         files = list_files(root, paths or ())
     except CheckError as error:
-        _fail(str(error))
+        out.fail(str(error), error.fix, error.exit_code)
     exempt = sum(1 for path in files if is_exempt(path, entries))
     violations = find_violations(root, files, lambda path: is_exempt(path, entries))
-    for violation in violations:
-        if output_format is OutputFormat.GITHUB:
-            typer.echo(violation_annotation(violation))
-        else:
-            typer.echo(f"{violation.path}: {violation.lines} lines (limit {MAX_LINES})")
     checked = f"{_files(len(files))} checked, {exempt} exempt as generated"
-    if violations:
-        typer.echo(f"{_files(len(violations))} over the {MAX_LINES}-line limit ({checked}).")
-        raise typer.Exit(1)
-    typer.echo(f"No file over the {MAX_LINES}-line limit ({checked}).")
-
-
-def _report(result: EntryResult) -> None:
-    entry = result.entry
-    label = "ok" if result.problem is None else "FAILED"
-    typer.echo(f"{label}: {entry.glob} | {entry.command}")
-    if result.problem is None:
+    failed = f"{_files(len(violations))} over the {MAX_LINES}-line limit ({checked})."
+    passed = f"No file over the {MAX_LINES}-line limit ({checked})."
+    if output_format is OutputFormat.GITHUB:
+        for violation in violations:
+            out.emit(violation_annotation(violation))
+        out.emit(failed if violations else passed)
+        if violations:
+            raise typer.Exit(1)
         return
-    typer.echo(f"  line {entry.line} of {GENERATED_LIST.as_posix()}: {result.problem}")
-    for path in result.changed:
-        typer.echo(f"  changed: {path}")
-    for path in result.new:
-        typer.echo(f"  new file: {path}")
+    out.items([_violation_item(violation) for violation in violations])
+    out.finish(ok=not violations, summary=failed if violations else passed, fix=LINES_FIX)
+
+
+def _entry_item(result: EntryResult) -> Item:
+    entry = result.entry
+    data = {"glob": entry.glob, "command": entry.command, "line": entry.line}
+    if result.problem is None:
+        return tone_item(ToneName.GO, entry.glob, title=entry.command, **data)
+    details = [f"line {entry.line} of {GENERATED_LIST.as_posix()}: {result.problem}"]
+    details += [f"changed: {path}" for path in result.changed]
+    details += [f"new file: {path}" for path in result.new]
     if result.output:
-        typer.echo("  command output (last lines):")
-        for line in result.output.splitlines():
-            typer.echo(f"    {line}")
+        details.append("command output (last lines):")
+        details += [f"  {line}" for line in result.output.splitlines()]
+    item = tone_item(
+        ToneName.DANGER,
+        entry.glob,
+        title=entry.command,
+        problem=result.problem,
+        changed=list(result.changed),
+        new=list(result.new),
+        output=result.output,
+        **data,
+    )
+    return replace(item, details=tuple(details))
 
 
-def _restore_hint(results: Sequence[EntryResult]) -> None:
+def _generated_fixes(results: Sequence[EntryResult]) -> list[str]:
     changed = sorted({path for result in results for path in result.changed})
     new = sorted({path for result in results for path in result.new})
-    if not changed and not new:
-        return
-    typer.echo("The working tree was changed. Nothing was reverted. To restore it:")
+    fixes: list[str] = []
     if changed:
-        typer.echo(f"  git restore -- {' '.join(changed)}")
+        fixes.append(
+            f"nothing was reverted. Restore the changed files: git restore -- {' '.join(changed)}"
+        )
     if new:
-        typer.echo(f"  then delete the new files: {' '.join(new)}")
+        fixes.append(f"nothing was reverted. Delete the new files: {' '.join(new)}")
+    return [*fixes, GENERATED_FIX]
 
 
-@check_app.command(
+@command(
+    check_app,
     "generated",
     help=(
         f"Rerun each command in {GENERATED_LIST.as_posix()}, which may change the working tree, "
         f"and fail if its files differ from what is committed, so no hand-written file can hide "
         f"on that list."
     ),
+    group=CHECKS,
+    description="Rerun the commands that write generated files",
 )
 def generated_command(
+    out: Console,
     timeout: Annotated[
         float,
         typer.Option(help="Seconds each command may run before it is stopped.", min=1),
     ] = DEFAULT_TIMEOUT_SECONDS,
 ) -> None:
-    typer.echo(
-        f"warning: this reruns every command in {GENERATED_LIST.as_posix()} and may change "
-        f"the working tree.",
+    out.item(
+        tone_item(
+            ToneName.ATTENTION,
+            title=f"This reruns every command in {GENERATED_LIST.as_posix()} and may change the "
+            "working tree.",
+        ),
         err=True,
     )
     try:
         root = repo_root()
         entries = load_entries(root)
-        if not entries:
-            typer.echo(f"No entries in {GENERATED_LIST.as_posix()}.")
-            return
-        results = check_entries(root, entries, timeout)
+        results = check_entries(root, entries, timeout) if entries else []
     except CheckError as error:
-        _fail(str(error))
-    for result in results:
-        _report(result)
+        out.fail(str(error), error.fix, error.exit_code)
+    if not entries:
+        out.finish(ok=True, summary=f"No entries in {GENERATED_LIST.as_posix()}.")
+        return
+    out.items([_entry_item(result) for result in results])
     failed = sum(1 for result in results if result.problem is not None)
-    typer.echo(f"{len(results) - failed} of {len(results)} entries ok, {failed} failed.")
-    _restore_hint(results)
-    if failed:
-        raise typer.Exit(1)
+    summary = f"{len(results) - failed} of {len(results)} entries ok, {failed} failed."
+    out.finish(ok=not failed, summary=summary, fix=_generated_fixes(results))
 
 
-check_app.command("licenses", help=LICENSES_HELP)(licenses_command)
-check_app.command("audit", help=AUDIT_HELP)(audit_command)
-check_app.command("hashes", help=HASHES_HELP)(hashes_command)
+command(
+    check_app,
+    "licenses",
+    help=LICENSES_HELP,
+    group=CHECKS,
+    description=("Check dependency licences against the policy"),
+)(licenses_command)
+command(
+    check_app,
+    "audit",
+    help=AUDIT_HELP,
+    group=CHECKS,
+    description=("Find dependencies with a fixable vulnerability"),
+)(audit_command)
+command(
+    check_app,
+    "hashes",
+    help=HASHES_HELP,
+    group=CHECKS,
+    description=("Prove exported files match their SHA-256 manifest"),
+)(hashes_command)
