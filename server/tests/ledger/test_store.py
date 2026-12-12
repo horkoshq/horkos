@@ -37,9 +37,14 @@ def test_a_newer_schema_is_refused(store: LedgerStore, ledger_file: Path) -> Non
     connection = sqlite3.connect(ledger_file, autocommit=True)
     connection.execute("PRAGMA user_version = 2")
     connection.close()
-    with pytest.raises(LedgerError, match="schema version 2, written by a newer") as caught:
+    with pytest.raises(LedgerError, match="version 2, from a newer Horkos") as caught:
         LedgerStore.open(ledger_file)
-    assert caught.value.fix == "update Horkos, then try again."
+    assert caught.value.fix == "update Horkos, or restore the backup it made."
+    backup = ledger_file.with_name("ledger.db.v1.bak")
+    backup.write_bytes(b"")
+    with pytest.raises(LedgerError) as caught:
+        LedgerStore.open(ledger_file, migrate="auto")
+    assert caught.value.fix == f"update Horkos, or restore the backup it made: {backup}."
 
 
 def test_append_numbers_and_times_events(store: LedgerStore, clock: FakeClock) -> None:
@@ -205,3 +210,11 @@ def test_a_clock_that_fails_leaves_no_transaction_open(ledger_file: Path) -> Non
             store.append(event(1))
         with pytest.raises(OSError, match="no clock"):
             store.append(event(1))  # Not "a transaction is open already".
+
+
+def test_a_reader_refuses_a_newer_schema(store: LedgerStore, ledger_file: Path) -> None:
+    connection = sqlite3.connect(ledger_file, autocommit=True)
+    connection.execute("PRAGMA user_version = 2")
+    connection.close()
+    with pytest.raises(LedgerError, match="version 2, from a newer Horkos"):
+        LedgerReader.open(ledger_file)

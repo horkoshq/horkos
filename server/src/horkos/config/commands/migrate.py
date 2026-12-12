@@ -26,8 +26,8 @@ from horkos.config import (
 )
 from horkos.config.commands.options import ConfigOption
 from horkos.config.commands.validate import show_problems, shown
-from horkos.config.commands.writing import YesOption, ask, list_problems, stop
-from horkos.output import Console, Item, JsonValue, ToneName, tone_item
+from horkos.config.commands.writing import list_problems
+from horkos.output import Console, Item, JsonValue, ToneName, YesOption, ask, stop, tone_item
 
 REPORT_URL = "https://github.com/horkoshq/horkos/issues/new/choose"
 

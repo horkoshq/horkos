@@ -121,7 +121,12 @@ class NewEvent:
 
 @dataclass(frozen=True, slots=True)
 class StoredEvent:
-    """An event as the ledger holds it: its number in the ledger and when it was recorded."""
+    """An event as the ledger holds it: its number in the ledger and when it was recorded.
+
+    Replay gives each event upcast to its type's latest version: `version` and `payload` are
+    then the latest, and `recorded_version` is the version stored on disk. As read, the two
+    versions are equal.
+    """
 
     seq: int
     time: int
@@ -132,19 +137,29 @@ class StoredEvent:
     actor: str
     payload: Mapping[str, JsonData]
     key: str | None = None
+    recorded_version: int = 0
+    """The version stored on disk. Left out, it's `version`."""
 
-    def to_data(self) -> dict[str, JsonData]:
-        """The event as plain data, with its time in ISO 8601: what export and --json print."""
-        return {
+    def __post_init__(self) -> None:
+        if not self.recorded_version:
+            object.__setattr__(self, "recorded_version", self.version)
+
+    def to_data(self, *, recorded_version: bool = False) -> dict[str, JsonData]:
+        """The event as plain data, with its time in ISO 8601: what export and --json print.
+        With `recorded_version`, the version stored on disk follows `version`."""
+        data: dict[str, JsonData] = {
             "seq": self.seq,
             "time": iso_time(self.time),
             "stream": self.stream,
             "type": self.type,
             "version": self.version,
-            "actor": self.actor,
-            "key": self.key,
-            "payload": self.payload,
         }
+        if recorded_version:
+            data["recorded_version"] = self.recorded_version
+        data["actor"] = self.actor
+        data["key"] = self.key
+        data["payload"] = self.payload
+        return data
 
 
 type Row = tuple[int, int, str, str, int, str, str, str | None]

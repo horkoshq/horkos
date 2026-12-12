@@ -1,5 +1,5 @@
 """A benchmark of the ledger at 100,000 events: appends in batches and one at a time, paging,
-replay and export. It prints numbers and asserts nothing about time.
+replay, export and the integrity checks. It prints numbers and asserts nothing about time.
 
 It takes about 10 minutes, almost all of it in the 100,000 single appends: each commits on its
 own, and synchronous = FULL syncs the WAL on every commit. Skipped unless HORKOS_BENCHMARK is
@@ -20,7 +20,16 @@ from pathlib import Path
 
 import pytest
 
-from horkos.ledger import EventFilter, LedgerStore, NewEvent, export_jsonl, fold, iter_events
+from horkos.ledger import (
+    EventFilter,
+    LedgerStore,
+    NewEvent,
+    export_jsonl,
+    fold,
+    full_check,
+    iter_events,
+    quick_check,
+)
 
 pytestmark = [
     pytest.mark.slow,
@@ -109,6 +118,12 @@ def test_benchmark(tmp_path: Path) -> None:
         timed("export every event as JSON Lines", lambda: export_jsonl(store.reader, out))
         print(f"{'export size':<42} {len(out.getvalue()) / 2**20:8.1f} MiB")
     print(f"{'database size, after close':<42} {batched.stat().st_size / 2**20:8.1f} MiB")
+    connection = sqlite3.connect(batched)
+    try:
+        timed("quick_check, as at every open to write", lambda: quick_check(connection, batched))
+    finally:
+        connection.close()
+    assert timed("full_check, as horkos ledger check runs it", lambda: full_check(batched)) == []
     single = tmp_path / "single.db"
     with LedgerStore.create(single) as store:
         timed(f"append {COUNT:,} one at a time", lambda: [store.append(event) for event in events])

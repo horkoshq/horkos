@@ -9,6 +9,8 @@ from typing import Annotated
 import typer
 
 from horkos.ledger import export_jsonl
+from horkos.ledger import upcasters as shipped
+from horkos.ledger.commands.current import CurrentOption
 from horkos.ledger.commands.filters import (
     ActorOption,
     SinceOption,
@@ -38,18 +40,20 @@ def export_command(
     actor: ActorOption = None,
     since: SinceOption = None,
     until: UntilOption = None,
+    current: CurrentOption = False,
     ledger: LedgerOption = None,
     config: ConfigOption = None,
 ) -> None:
     where = build_filter(out, stream, type_, actor, since, until)
+    upcasters = shipped.SHIPPED if current else None
     with open_ledger(out, ledger, config) as reader:
         if output is None:
             out.stdout.flush()
-            export_jsonl(reader, out.stdout.buffer, where)
+            export_jsonl(reader, out.stdout.buffer, where, upcasters)
             out.stdout.buffer.flush()
             return
         with output.open("wb") as file:
-            count = export_jsonl(reader, file, where)
+            count = export_jsonl(reader, file, where, upcasters)
     counted = f"{count} event{'' if count == 1 else 's'}"
     out.finish(
         ok=True,

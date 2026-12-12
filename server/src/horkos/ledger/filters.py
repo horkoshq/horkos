@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass
 
 from horkos.ledger.errors import LedgerError
-from horkos.ledger.events import TYPE_PATTERN, check_name
+from horkos.ledger.events import TYPE_PATTERN, StoredEvent, check_name
 
 TYPE_PREFIX = re.compile(r"(?:[a-z][a-z0-9_]*\.)+")
 LAST_SEQ = 2**63 - 1
@@ -58,6 +58,21 @@ class EventFilter:
                 f"The type {self.type!r} isn't a type or a prefix of one.",
                 "give a type such as ask.created, or a prefix ending in a dot, such as ask.",
             )
+
+    def matches(self, event: StoredEvent) -> bool:
+        """Whether `event` is one this filter picks: what keys_sql asks SQLite, in Python, for
+        events read one at a time from a damaged ledger."""
+        type_ = self.type
+        prefix = type_ is not None and type_.endswith(".")
+        return (
+            self.stream in (None, event.stream)
+            and self.actor in (None, event.actor)
+            and (type_ is None or event.type == type_ or (prefix and event.type.startswith(type_)))
+            and (self.since is None or event.time >= self.since)
+            and (self.until is None or event.time < self.until)
+            and (self.after_seq is None or event.seq > self.after_seq)
+            and (self.before_seq is None or event.seq < self.before_seq)
+        )
 
 
 def keys_sql(

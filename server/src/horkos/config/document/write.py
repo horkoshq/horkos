@@ -13,6 +13,8 @@ import secrets
 import stat
 from pathlib import Path
 
+from horkos.backup_names import backup_path
+
 PRIVATE = 0o600
 """The temporary file's permissions while the text is written: never wider than the file's own,
 which it's given once the text is in."""
@@ -25,15 +27,6 @@ class WriteError(Exception):
         super().__init__(message)
         self.message = message
         self.fix = fix
-
-
-def backup_path(path: Path, version: int) -> Path:
-    """The first free backup name: horkos.yaml.v1.bak, then horkos.yaml.v1-2.bak and on."""
-    candidate, number = path.with_name(f"{path.name}.v{version}.bak"), 1
-    while candidate.exists():
-        number += 1
-        candidate = path.with_name(f"{path.name}.v{version}-{number}.bak")
-    return candidate
 
 
 def replace_file(

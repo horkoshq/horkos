@@ -10,15 +10,19 @@ A reader may be shared between threads: Python's sqlite3 connections are seriali
 """
 
 import sqlite3
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from functools import wraps
 from pathlib import Path
-from typing import Self
+from typing import Concatenate, Self
 
 from horkos.ledger.connect import open_reader
 from horkos.ledger.errors import LedgerError
 from horkos.ledger.events import Row, StoredEvent, from_row
 from horkos.ledger.filters import LAST_SEQ, EventFilter, keys_sql
+from horkos.ledger.integrity import read_error
 from horkos.ledger.layout import check_schema, user_version
+from horkos.ledger.salvage import one_by_one
 from horkos.ledger.stats import Stats, read_stats
 
 MAX_PAGE = 1000
@@ -41,6 +45,22 @@ EVENTS_AFTER = (  # the rowid
     "SELECT seq, time, stream, type, version, actor, payload, key FROM events "
     "WHERE seq > ? ORDER BY seq"
 )
+
+
+def reading[**P, R](
+    method: Callable[Concatenate["LedgerReader", P], R],
+) -> Callable[Concatenate["LedgerReader", P], R]:
+    """Raise LedgerError, with its fix, for an error from SQLite: DamagedError when it finds
+    the file damaged."""
+
+    @wraps(method)
+    def read(self: "LedgerReader", *args: P.args, **kwargs: P.kwargs) -> R:
+        try:
+            return method(self, *args, **kwargs)
+        except sqlite3.DatabaseError as error:
+            raise read_error(self.path, error) from error
+
+    return read
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,11 +101,13 @@ class LedgerReader:
     def __exit__(self, *_: object) -> None:
         self.close()
 
+    @reading
     def get(self, seq: int) -> StoredEvent | None:
         """The event numbered `seq`, or None."""
         row: Row | None = self._connection.execute(GET_EVENT, (seq,)).fetchone()
         return from_row(row) if row is not None else None
 
+    @reading
     def last_seq(self) -> int:
         """The seq of the last event, or 0 when the ledger is empty."""
         row: tuple[int | None] = self._connection.execute(LAST_EVENT_SEQ).fetchone()
@@ -107,6 +129,7 @@ class LedgerReader:
             before = min(before, stop) if stop is not None else before
         return after, before
 
+    @reading
     def page(
         self, where: EventFilter | None = None, limit: int = 50, newest_first: bool = True
     ) -> Page:
@@ -124,11 +147,18 @@ class LedgerReader:
         events = tuple(from_row(row) for row in rows[:limit])
         return Page(events, events[-1].seq if len(rows) > limit else None)
 
+    @reading
     def stats(self) -> Stats:
         """How many events, when, of which types, and the file's size and versions."""
         return read_stats(self._connection, self.path, user_version(self._connection))
 
+    @reading
     def scan(self, after_seq: int = 0) -> sqlite3.Cursor:
         """A cursor over every event after `after_seq`, in seq order, for fetchmany. It reads
         one snapshot of the ledger until it is closed or runs out."""
         return self._connection.execute(EVENTS_AFTER, (after_seq,))
+
+    def salvage(self, after_seq: int, last_seq: int) -> Iterator[StoredEvent | int]:
+        """Each event after `after_seq` up to `last_seq`, read one at a time from a damaged
+        ledger, or its seq when it can't be read. See horkos.ledger.salvage."""
+        return one_by_one(self._connection, after_seq, last_seq)

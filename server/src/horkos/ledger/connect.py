@@ -16,6 +16,7 @@ Sources, checked 12 Dec 2026:
 """
 
 import sqlite3
+from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
 
@@ -33,8 +34,8 @@ JOURNAL_SIZE_LIMIT = 64 * 1024 * 1024
 # FULL syncs the WAL after every commit. With NORMAL, a commit in WAL mode "might roll back
 # following a power loss or system crash": an audit ledger can't lose a recorded event that way.
 WRITER_PRAGMAS = (
+    "PRAGMA journal_mode = WAL",
     "PRAGMA synchronous = FULL",
-    f"PRAGMA busy_timeout = {BUSY_TIMEOUT_MS}",
     f"PRAGMA journal_size_limit = {JOURNAL_SIZE_LIMIT}",
     "PRAGMA foreign_keys = OFF",
 )
@@ -85,14 +86,24 @@ def _run(connection: sqlite3.Connection, pragmas: tuple[str, ...], path: Path) -
     except sqlite3.DatabaseError as error:
         connection.close()
         raise LedgerError(
-            f"{path} isn't a ledger: {error}.", "check the path: a ledger is an SQLite file."
+            f"Can't open the ledger at {path}: {error}.",
+            "check that no other program holds it open, and that the disk is sound.",
         ) from error
 
 
-def open_writer(path: Path, *, create: bool) -> sqlite3.Connection:
-    """The writer connection, in WAL mode, synced on every commit."""
+def open_writer(
+    path: Path, *, create: bool, check: Callable[[sqlite3.Connection, Path], None]
+) -> sqlite3.Connection:
+    """The writer connection, in WAL mode, synced on every commit. `check` runs before any
+    pragma that could write to the file, such as the switch to WAL mode."""
     connection = _connect(path, "rwc" if create else "rw")
-    _run(connection, ("PRAGMA journal_mode = WAL", *WRITER_PRAGMAS), path)
+    _run(connection, (f"PRAGMA busy_timeout = {BUSY_TIMEOUT_MS}",), path)
+    try:
+        check(connection, path)
+    except BaseException:
+        connection.close()
+        raise
+    _run(connection, WRITER_PRAGMAS, path)
     return connection
 
 

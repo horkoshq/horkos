@@ -90,6 +90,13 @@
      horkos ledger path
        Print the ledger
        file's path
+     horkos ledger check
+       Check the ledger
+       for damage
+     horkos ledger migrate
+       Update an older
+       ledger, after a
+       backup
 
    Run horkos <command>
    --help for details.

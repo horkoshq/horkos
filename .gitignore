@@ -56,3 +56,6 @@ Thumbs.db
 !Cargo.lock
 !.horkos/
 !.horkos/**
+
+# Hypothesis keeps the examples it found in server/.hypothesis/ under the local profile.
+.hypothesis/

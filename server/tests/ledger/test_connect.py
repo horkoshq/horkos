@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from horkos.ledger import LedgerError, LedgerStore
+from horkos.ledger import LedgerError, LedgerStore, quick_check
 from horkos.ledger.connect import (
     BUSY_TIMEOUT_MS,
     JOURNAL_SIZE_LIMIT,
@@ -40,7 +40,7 @@ def test_a_uri_escapes_spaces_accents_and_marks(tmp_path: Path) -> None:
 
 
 def test_the_writer_settings(ledger_file: Path) -> None:
-    writer = open_writer(ledger_file, create=True)
+    writer = open_writer(ledger_file, create=True, check=quick_check)
     try:
         read = {
             name: writer.execute(f"PRAGMA {name}").fetchone()[0]
@@ -77,7 +77,7 @@ def test_a_reader_needs_the_file(tmp_path: Path) -> None:
 
 def test_the_writer_never_creates_a_file_it_only_opens(tmp_path: Path) -> None:
     with pytest.raises(LedgerError, match="Can't open the ledger"):
-        open_writer(tmp_path / "missing" / "ledger.db", create=False)
+        open_writer(tmp_path / "missing" / "ledger.db", create=False, check=quick_check)
     assert not (tmp_path / "missing").exists()
 
 
@@ -85,6 +85,16 @@ def test_a_file_that_isnt_sqlite(tmp_path: Path) -> None:
     file = tmp_path / "notes.txt"
     file.write_bytes(b"Acme meeting notes. " * 100)
     with pytest.raises(LedgerError, match="isn't a ledger"):
-        open_writer(file, create=False)
+        open_writer(file, create=False, check=quick_check)
     with pytest.raises(LedgerError, match="isn't a ledger"):
         LedgerStore.open(file)
+
+
+def test_a_writer_pragma_that_fails(ledger_file: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("horkos.ledger.connect.WRITER_PRAGMAS", ("PRAGMA journal_mode = (",))
+    with pytest.raises(LedgerError) as caught:
+        open_writer(ledger_file, create=True, check=quick_check)
+    assert caught.value.what.startswith(f"Can't open the ledger at {ledger_file}: ")
+    assert caught.value.fix == (
+        "check that no other program holds it open, and that the disk is sound."
+    )

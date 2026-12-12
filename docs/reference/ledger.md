@@ -19,15 +19,17 @@ The ledger is the file `ledger.db` in the state folder that `paths.state` in `ho
 
 ## Read it
 
-Every `horkos ledger` command only reads. It opens the file read-only, so it works while the room server writes, and can't change anything. Each takes `--json`.
+Every `horkos ledger` command but `migrate` only reads. It opens the file read-only, so it works while the room server writes, and can't change anything. Each takes `--json`.
 
 | Command | What it does |
 | --- | --- |
 | `horkos ledger list` | The newest events first, 50 at a time. Filter with `--stream`, `--type` (a type, or a prefix ending in a dot, such as `review.`), `--actor`, `--since` and `--until`. `--before` takes the cursor for the next page. `--follow` shows new events as they come, until Ctrl-C. |
-| `horkos ledger show <seq>` | One event in full, with its payload. |
+| `horkos ledger show <seq>` | One event in full, with its payload. `--current` shows it upcast, as [Upgrades](#upgrades) says. |
 | `horkos ledger stats` | How many events, from when to when, the file's size, and the top types. |
-| `horkos ledger export` | Every event as JSON Lines, to standard output or `--output FILE`, with the list's filters. |
+| `horkos ledger export` | Every event as JSON Lines, to standard output or `--output FILE`, with the list's filters. `--current` upcasts each. |
 | `horkos ledger path` | The ledger file's path. |
+| `horkos ledger check` | Every check of the file, as [Checking the ledger](#checking-the-ledger) says. |
+| `horkos ledger migrate` | Update an older ledger, after a backup, as [Upgrades](#upgrades) says. The one command here that writes. |
 
 `--since` and `--until` take a date or a time, such as `2026-12-10` or `2026-12-10T09:30`, in your local time, or with an offset such as `Z`. `list` shows local times; `export` and `--json` show UTC.
 
@@ -127,6 +129,48 @@ Never change or delete events, in any tool. The ledger is the audit trail of the
 ## Export it
 
 `horkos ledger export` writes one event per line, in seq order: its seq, time in UTC, stream, type, version, actor, key and payload, with no spaces and the payload's keys sorted. The same ledger gives the same bytes every time, on every system. Use it to `grep` or `diff` the history, read it with tools that don't speak SQLite, or archive it as plain text.
+
+## Upgrades
+
+A newer Horkos may change two things in the ledger: the file's schema, such as a new table or index, and what an event's payload holds, such as `ask.created` version 1 becoming version 2. Neither ever changes a recorded event.
+
+**The schema** is migrated with `horkos ledger migrate`, and, once the room server writes the ledger, whenever it starts. Either way, Horkos first backs the ledger up beside it as `ledger.db.v<N>.bak`, where `N` is the version it was, checks the backup, then runs each step in a transaction of its own. A step that fails is rolled back, so the ledger stays at the last version that worked, and the backup is there. A second backup of the same version is `ledger.db.v1-2.bak`, then `-3`: no backup is ever overwritten.
+
+`horkos ledger migrate` shows each step, asks, backs up and migrates. Stop the room server first: nothing stops a second writer yet, so the server must not be running.
+
+| Flag | What it does |
+| --- | --- |
+| `--ledger PATH` | The ledger to migrate, instead of `ledger.db` in the state folder. |
+| `--check` | Only say whether it needs migrating: exit 1 if it does, 0 if not. Writes nothing. |
+| `--yes` | Migrate without asking. Needed without a terminal. |
+| `--json` | Print `from`, `to`, `steps`, `backup` and `applied` as JSON. Needs `--yes` to migrate. |
+
+The commands that only read never migrate: on an older ledger they stop and say to run `horkos ledger migrate`. A ledger from a newer Horkos is always refused, with exit code 3: update Horkos, or restore the backup that newer Horkos made.
+
+**Payloads** are converted as events are read. An event recorded at an older version of its type is read as the latest version, one step at a time, wherever the room's state is rebuilt. The event stored on disk stays exactly as it was recorded. `list`, `show` and `export` print events as recorded, the audit trail; `show --current` and `export --current` print them as Horkos reads them now, with `recorded_version` beside `version`.
+
+## Checking the ledger
+
+Every time Horkos opens the ledger to write, it runs SQLite's quick check first, and refuses a damaged file before anything writes to it. On 100,000 events the quick check takes about 50 milliseconds on a laptop.
+
+`horkos ledger check` runs every check, read-only, so it's safe on a damaged file and while the server runs: SQLite's full integrity check, then the schema's version, each table, trigger, index and view as the schema defines it, and the rules events keep. Seqs have no gaps, times never go back, every payload is a JSON object, every key is used once, and every sequence is at 1 or more. Each problem is printed with where it is, and the exit code is 1.
+
+```text
+$ horkos ledger check --ledger damaged.db
+✗ integrity_check   SQLite's integrity check stopped: database disk image is malformed.
+✗ seq 906 to 955    These events can't be read.
+error: The ledger failed 2 checks: damaged.db.
+fix: stop the room server and restore a backup of it,
+fix: or save what's readable with horkos ledger export --output FILE.
+```
+
+If the ledger is damaged:
+
+1. Stop the room server.
+2. Save what's readable: `horkos ledger export --output saved.jsonl`. On a damaged file it reads one event at a time past the damage, writes every event it can, and names the seqs it couldn't.
+3. Restore the newest backup beside it, such as `ledger.db.v1.bak`: rename the damaged `ledger.db`, then copy the backup to `ledger.db`. Events recorded after the backup are in `saved.jsonl`, not in the restored file.
+
+A backup of the whole state folder, `horkos backup`, comes in a later release.
 
 ## The readable views
 
