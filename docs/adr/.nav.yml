@@ -1,0 +1,6 @@
+# The architecture decisions section: the index, then every ADR in number order. The glob matches
+# NNNN-slug.md only, so the template stays off the nav; the index links it. New ADRs need no entry
+# here. scripts/adr_check.py checks their file names. See docs/adr/index.md.
+nav:
+  - index.md
+  - "[0-9][0-9][0-9][0-9]-*.md"

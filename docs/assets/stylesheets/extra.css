@@ -264,3 +264,9 @@
 .md-typeset .hk-not-found .md-button {
   margin: 0 var(--space-8) var(--space-8) 0;
 }
+
+/* ADRs keep their status in front matter, which the theme would also show as a page status icon
+   in the nav, with no meaning of its own. The line under each ADR's heading states the status. */
+.md-nav .md-status {
+  display: none;
+}

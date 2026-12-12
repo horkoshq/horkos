@@ -9,7 +9,7 @@ Horkos is in early development and has one maintainer. Much of it does not exist
 - **Report bugs.** Open an issue with the [bug report form](https://github.com/horkoshq/horkos/issues/new?template=bug_report.yml). Give the steps to reproduce, what you expected and what happened.
 - **Improve the docs.** Fix anything that is wrong, unclear or missing, or report it with the [documentation form](https://github.com/horkoshq/horkos/issues/new?template=docs.yml).
 - **Write code.** Pick an open issue, or propose a change as described below.
-- **Give design feedback.** Comment on proposals, ADRs and open questions in [GitHub Discussions](https://github.com/horkoshq/horkos/discussions).
+- **Give design feedback.** Comment on proposals and open questions in [GitHub Discussions](https://github.com/horkoshq/horkos/discussions), and on proposed ADRs in their pull requests.
 
 If you think you have found a security issue, do not open an issue. Follow [SECURITY.md](SECURITY.md).
 
@@ -17,7 +17,7 @@ If you think you have found a security issue, do not open an issue. Follow [SECU
 
 You can open a pull request directly for a small fix: a typo, a broken link or an obvious one-line bug.
 
-For anything bigger, open an issue or start a Discussion first. To propose a feature, use the [feature request form](https://github.com/horkoshq/horkos/issues/new?template=feature_request.yml). Describe the problem before the solution. A change is agreed when a maintainer confirms the problem and the approach in that issue or Discussion. Changes to the architecture also need an ADR in `docs/adr/`, as described in [GOVERNANCE.md](GOVERNANCE.md).
+For anything bigger, open an issue or start a Discussion first. To propose a feature, use the [feature request form](https://github.com/horkoshq/horkos/issues/new?template=feature_request.yml). Describe the problem before the solution. A change is agreed when a maintainer confirms the problem and the approach in that issue or Discussion. Changes to the architecture also need an ADR, as described in [GOVERNANCE.md](GOVERNANCE.md): copy [the template](docs/adr/template.md) and follow the steps in the [ADR index](docs/adr/index.md).
 
 A pull request for a large change that was not agreed first may be closed, however good the code is. Asking first saves your time.
 
@@ -234,7 +234,7 @@ The docs site, [horkoshq.github.io/horkos](https://horkoshq.github.io/horkos/), 
 
 Write every page in the voice of `design/guidelines/04-voice-and-content.md`: plain, exact and brief, with no hype and no exclamation marks. Describe what is built in the present tense; anything planned says so and names its phase.
 
-**Where pages live.** Hand-written pages are in `docs/`, one folder per tab: `get-started/`, `concepts/`, `design/` and `community/`. Add a page to `nav` in `mkdocs.yml`, give it a `title` and a `description` in its front matter, and link other pages by their path in `docs/`. `docs/overrides/` holds the theme's template overrides and `docs/assets/stylesheets/extra.css` the theme's CSS, which uses design tokens only. `docs/assets/brand/` holds byte-exact copies of design files, written by `scripts/copy-docs-assets.py` and listed in `.horkos/generated.txt`: never edit them.
+**Where pages live.** Hand-written pages are in `docs/`, one folder per tab: `get-started/`, `concepts/`, `design/` and `community/`. `adr/` holds the architecture decision records, shown under Community. The nav is in `docs/.nav.yml`, not in `mkdocs.yml`: Zensical reads it with its built-in support for the awesome-nav plugin, and a folder entry such as `adr` takes its pages from that folder's own `.nav.yml`, which lists every ADR with one glob. Add a page to the nav, give it a `title` and a `description` in its front matter, and link other pages by their path in `docs/`. `docs/overrides/` holds the theme's template overrides and `docs/assets/stylesheets/extra.css` the theme's CSS, which uses design tokens only. `docs/assets/brand/` holds byte-exact copies of design files, written by `scripts/copy-docs-assets.py` and listed in `.horkos/generated.txt`: never edit them.
 
 **Includes.** The design guidelines and the root files (this file, `SECURITY.md`, `ROADMAP.md` and the others) are published without copying them. A page in `docs/design/` or `docs/community/` holds front matter and one line, `--8<-- "CONTRIBUTING.md"`, which includes the file whole; its `source` front matter points its edit button at that file. Keep writing links in those files as repository paths, which work on GitHub. `scripts/docs_site_markdown.py` rewrites them for the site: a file that a page publishes, as `pages` in `mkdocs.yml` lists, leads to that page, and any other file leads to GitHub.
 
@@ -313,7 +313,7 @@ These are the types we use:
 | `chore` | Maintenance that fits no other type |
 | `revert` | Reverting an earlier commit |
 
-The scope is optional. It names the part of the project the change touches, and must be one of: `server`, `web`, `desktop`, `docs`, `design`, `cli`, `ci`, `deps` or `release`.
+The scope is optional. It names the part of the project the change touches, and must be one of: `server`, `web`, `desktop`, `docs`, `adr`, `design`, `cli`, `ci`, `deps` or `release`.
 
 Mark a breaking change with `!` after the type or scope, or with a `BREAKING CHANGE:` footer that explains what breaks and how to migrate:
 

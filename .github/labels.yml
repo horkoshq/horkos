@@ -57,7 +57,7 @@
   description: "The governance kit that coding agent sessions run under"
 - name: "area/docs"
   color: "a8cdf4"
-  description: "Project documentation and ADRs"
+  description: "Project documentation and the docs site"
 - name: "area/ci"
   color: "c5def5"
   description: "CI workflows, repository automation and release tooling"
@@ -83,6 +83,9 @@
   description: "Already reported in another issue or pull request"
 
 # Other.
+- name: "adr"
+  color: "6f42c1"
+  description: "Proposes, supersedes or deprecates an architecture decision record in docs/adr/"
 - name: "breaking-change"
   color: "5319e7"
   description: "Breaks existing behaviour, APIs, configuration or storage formats"

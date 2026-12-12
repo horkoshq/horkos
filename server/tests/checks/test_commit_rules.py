@@ -63,7 +63,7 @@ def test_the_repository_file_has_the_rules_contributing_describes() -> None:
         *("feat", "fix", "docs", "refactor", "perf", "test", "build", "ci", "chore", "revert")
     ]
     assert rules.scopes == (
-        *("server", "web", "desktop", "docs", "design", "cli", "ci", "deps", "release"),
+        *("server", "web", "desktop", "docs", "adr", "design", "cli", "ci", "deps", "release"),
     )
     assert rules.require_scope is False
     assert rules.max_length == 72

@@ -18,7 +18,7 @@ from horkos.checks.commit_title import (
 REPO_ROOT = Path(__file__).resolve().parents[3]
 RULES = load_rules(REPO_ROOT)
 TYPES = "feat, fix, docs, refactor, perf, test, build, ci, chore, revert"
-SCOPES = "server, web, desktop, docs, design, cli, ci, deps, release"
+SCOPES = "server, web, desktop, docs, adr, design, cli, ci, deps, release"
 PR, COMMIT = TitleKind.PR, TitleKind.COMMIT
 
 
