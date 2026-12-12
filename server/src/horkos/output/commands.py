@@ -31,6 +31,9 @@ CHECKS = "Checks"
 GROUP_ORDER = (GET_STARTED, EVERY_DAY, CHECKS)
 # Commands that look at what happened in the room, such as the ledger's. Shown after the others.
 HISTORY = "History"
+# Commands for trying Horkos with no account, and for writing and testing scripts, such as
+# horkos fake run. Shown after the others.
+TRY_AND_TEST = "Try and test"
 
 ColorOption = Annotated[
     ColorMode | None,

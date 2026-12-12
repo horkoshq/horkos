@@ -36,38 +36,60 @@ class YamlDocument:
     origins: Mapping[KeyPath, Origin]
 
 
-def read_yaml(file: Path, *, shown_as: PurePath, text: str | None = None) -> YamlDocument:
-    """Read `file` into plain data. Problems name it as `shown_as`. `text`, when given, is read
-    in place of the file's content, by the same rules.
+@dataclass(frozen=True)
+class YamlValue:
+    """A file's top value as plain data, whatever kind it is, and where each key path in it is
+    written."""
+
+    root: Plain
+    origins: Mapping[KeyPath, Origin]
+
+
+def read_yaml_value(
+    file: Path, *, shown_as: PurePath, subject: str, text: str | None = None
+) -> YamlValue:
+    """Read `file` into plain data, by horkos.yaml's rules, whatever its top value is. Problems
+    name it as `shown_as` and call it `subject`, such as fake.yaml. `text`, when given, is read
+    in place of the file's content.
 
     Raises ConfigLoadError with every tag and duplicate key found, or with the one problem
     that stopped reading: a syntax error, a cap, or a file that can't be read or isn't text.
     """
-    text = _text(file, shown_as) if text is None else _decoded(text.encode("utf-8"), shown_as)
+    if text is None:
+        text = _text(file, shown_as, subject)
+    else:
+        text = _decoded(text.encode("utf-8"), shown_as, subject)
     version = _VERSION_LINE.search(text)
     if version is not None and version[1] != "1.2":
         line = text.count("\n", 0, version.start()) + 1
-        message = f"This line asks for YAML {version[1]}, but horkos.yaml is read as YAML 1.2."
+        message = f"This line asks for YAML {version[1]}, but {subject} is read as YAML 1.2."
         _stop(shown_as, line, 1, "yaml_version", message, "Remove the %YAML line.")
     try:
-        built = build(parse_events(text), text, shown_as)
+        built = build(parse_events(text), text, shown_as, subject)
     except MarkedYAMLError as error:
         raise ConfigLoadError([syntax_problem(error, shown_as)]) from None
     except ReaderError as error:
         raise ConfigLoadError([character_problem(error, text, shown_as)]) from None
     if built.problems:
         raise ConfigLoadError(built.problems)
-    if built.root is None:
+    return YamlValue(built.root, built.origins)
+
+
+def read_yaml(file: Path, *, shown_as: PurePath, text: str | None = None) -> YamlDocument:
+    """Read horkos.yaml into plain data, as read_yaml_value() does, and check its top value is
+    a mapping of sections. Problems name it as `shown_as`."""
+    value = read_yaml_value(file, shown_as=shown_as, subject="horkos.yaml", text=text)
+    if value.root is None:
         sections = join_words(required_sections())
         fix = f"Add version: {CURRENT_VERSION} and the sections it needs: {sections}."
         _stop(shown_as, 1, 1, "empty_file", "horkos.yaml is empty.", fix)
-    if not isinstance(built.root, dict):
-        kind = "a list" if isinstance(built.root, list) else "a single value"
-        root = built.origins[KeyPath()].value
+    if not isinstance(value.root, dict):
+        kind = "a list" if isinstance(value.root, list) else "a single value"
+        root = value.origins[KeyPath()].value
         message = f"The top of horkos.yaml must be a mapping of sections, but it's {kind}."
         fix = "Start each section at the left edge, as name: value, such as project:."
         _stop(shown_as, root.line, root.column, "not_a_mapping", message, fix)
-    return YamlDocument(built.root, built.origins)
+    return YamlDocument(value.root, value.origins)
 
 
 def read_value(text: str) -> Plain:
@@ -87,7 +109,7 @@ def read_value(text: str) -> Plain:
     return built.root
 
 
-def _text(file: Path, shown_as: PurePath) -> str:
+def _text(file: Path, shown_as: PurePath, subject: str) -> str:
     try:
         with file.open("rb") as stream:
             raw = stream.read(MAX_FILE_BYTES + 1)
@@ -97,14 +119,16 @@ def _text(file: Path, shown_as: PurePath) -> str:
         raise ConfigLoadError(
             [ConfigProblem(None, None, problem, fix, "file_unreadable")]
         ) from None
-    return _decoded(raw, shown_as)
+    return _decoded(raw, shown_as, subject)
 
 
-def _decoded(raw: bytes, shown_as: PurePath) -> str:
+def _decoded(raw: bytes, shown_as: PurePath, subject: str) -> str:
     """The file's bytes as text, with LF line endings and no byte order mark."""
     if len(raw) > MAX_FILE_BYTES:
-        message = f"{shown_as} is larger than 1 MiB, the most horkos.yaml can be."
+        message = f"{shown_as} is larger than 1 MiB, the most {subject} can be."
         fix = "Keep only settings in it, and put long text, such as role prompts, in role files."
+        if subject != "horkos.yaml":
+            fix = "Split it, or make it shorter."
         raise ConfigLoadError([ConfigProblem(None, None, message, fix, "file_too_large")])
     raw = raw.removeprefix(_BYTE_ORDER_MARK)
     try:

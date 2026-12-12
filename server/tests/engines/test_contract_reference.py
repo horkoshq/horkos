@@ -10,7 +10,7 @@ from collections.abc import AsyncGenerator
 
 import pytest
 
-from horkos.engines import EngineEvent, EngineInfo
+from horkos.engines import EngineEvent, EngineInfo, TurnStream
 from horkos.engines.contract import (
     DEFAULT_TIMEOUT,
     EngineContract,
@@ -18,7 +18,7 @@ from horkos.engines.contract import (
     Scenario,
     ScenarioSetup,
 )
-from tests.engines.reference_engine import ReferenceEngine, ReferenceSession, Stream
+from tests.engines.reference_engine import ReferenceEngine, ReferenceSession
 from tests.engines.reference_harness import ReferenceHarness
 
 
@@ -43,13 +43,13 @@ class TestPlainEngine(EngineContract):
 class StopOnCloseSession(ReferenceSession):
     """Stops the whole session when a turn's stream is closed early, which the rules allow."""
 
-    def stream(self, events: AsyncGenerator[EngineEvent], stop_early: asyncio.Event) -> Stream:
+    def stream(self, events: AsyncGenerator[EngineEvent], stop_early: asyncio.Event) -> TurnStream:
         def free() -> None:
             if self._running is stop_early:
                 self._closed = True
             self.free(stop_early)
 
-        return Stream(events, free)
+        return TurnStream(events, free)
 
 
 class StopOnCloseEngine(ReferenceEngine):

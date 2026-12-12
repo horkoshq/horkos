@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from horkos.config.loader.environment import read_environment
 from horkos.config.loader.errors import ConfigLoadError
+from horkos.config.loader.fake_script import fake_script_problems
 from horkos.config.loader.find import find_config
 from horkos.config.loader.keys import VERSION_KEY, config_keys
 from horkos.config.loader.layers import Flags, layer, sources_of
@@ -18,6 +19,7 @@ from horkos.config.loader.role_files import role_file_problems
 from horkos.config.loader.sources import KeyPath, Source
 from horkos.config.loader.validation import validation_problems
 from horkos.config.root import HorkosConfig
+from horkos.engines.fake import FakeScript
 
 
 @dataclass(frozen=True)
@@ -31,6 +33,9 @@ class LoadedConfig:
     """The folder that holds horkos.yaml. Role files are read from it."""
     sources: Mapping[KeyPath, Source]
     """The source of every key path in `config`."""
+    fake_script: FakeScript | None = None
+    """The script engine.script names, read and checked, when the engine is fake and names one.
+    The room passes it to the fake engine it starts."""
 
     def source_of(self, key: str | KeyPath) -> Source:
         """Where the value at `key`, such as "server.port" or "agents[1].role", was set.
@@ -60,7 +65,8 @@ def load_config(
     `text`, when given, is checked in place of what the file holds, as if written there: a
     migration's result is checked this way before anything is written. `files` names role
     files about to be written with it: the role-file check takes each as a file that's there,
-    so a new agent and its new role file pass together.
+    so a new agent and its new role file pass together. A fake engine's script, when
+    engine.script names one, is read and checked too, and each problem in it is placed in it.
 
     The file's version is checked first: an older or newer one stops loading, with the fix.
     Raises ConfigLoadError holding every problem found, in file order. A problem that makes
@@ -91,10 +97,12 @@ def load_config(
     invalid = {problem.key for problem in problems if problem.key is not None}
     pending = {Path(each).resolve() for each in files}
     problems.extend(role_file_problems(layered, file.parent, invalid, pending))
+    script_problems, script = fake_script_problems(layered, file.parent, invalid, folder_now)
+    problems.extend(script_problems)
     if problems or config is None:
         raise ConfigLoadError(problems)
     sources = MappingProxyType(sources_of(config, layered.origins))
-    return LoadedConfig(config, file, file.parent, sources)
+    return LoadedConfig(config, file, file.parent, sources, script)
 
 
 def _shown(file: Path, cwd: Path) -> PurePath:

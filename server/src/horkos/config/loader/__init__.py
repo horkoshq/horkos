@@ -7,6 +7,7 @@ problem is reported with its file, line and column, and a fix. Import from horko
 
 from horkos.config.loader.environment import variable_for
 from horkos.config.loader.errors import ConfigLoadError, ConfigProblem
+from horkos.config.loader.fake_script import read_fake_script
 from horkos.config.loader.find import CONFIG_NAME, CONFIG_VARIABLE, find_config
 from horkos.config.loader.keys import FILE_ONLY, VERSION_KEY
 from horkos.config.loader.load import LoadedConfig, load_config
@@ -26,6 +27,7 @@ __all__ = [
     "Source",
     "find_config",
     "load_config",
+    "read_fake_script",
     "read_value",
     "resolve_local_path",
     "resolve_relative_file",

@@ -28,6 +28,8 @@ CANT_EXPRESS = {
     "handle-not-agent-id": "The operator's handle isn't also an agent's id.",
     "role-files-exist": "Each role file exists, is a file, and is inside the folder that holds "
     "horkos.yaml, even through a link.",
+    "fake-script-valid": "The fake engine's script exists, is a file inside the folder that "
+    "holds horkos.yaml, even through a link, and is a valid script.",
     "text-trimmed": "Spaces around text are removed before it's checked, so ' dana ' is the id "
     "dana. The schema checks the text as written.",
     "whole-number-with-point": "A port written with a decimal point, such as 8787.0, isn't a "

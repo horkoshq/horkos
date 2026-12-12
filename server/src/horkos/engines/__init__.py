@@ -6,7 +6,8 @@ effort, tools and working folder. Each `session.turn(input, tools)` streams Engi
 it comes, whole messages, tool calls, notices, and exactly one final event, TurnEnded or
 TurnFailed. When the model calls a tool, the engine awaits the room's ToolHandler and gives the
 result back. Failures arrive as TurnFailed with a provider-neutral EngineError, never as an
-exception, so the room never cares which engine runs underneath. See
+exception, so the room never cares which engine runs underneath. A TurnStream is the easy way
+to return a turn's stream that frees its session however it ends. See
 docs/adr/0006-engine-interface.md and docs/reference/engines.md.
 
 This package is the standard library only. The contract suite that tests an engine against these
@@ -42,6 +43,7 @@ from horkos.engines.events import (
 )
 from horkos.engines.protocol import Engine, EngineInfo, Session, TurnEvents
 from horkos.engines.spec import AppliedSettings, SessionSpec, ToolSpec, TurnInput
+from horkos.engines.stream import TurnStream
 from horkos.engines.tools import ToolCall, ToolHandler, ToolResult, call_tool
 from horkos.engines.turn_check import Finding, TurnRule, check_turn
 from horkos.engines.usage import Usage
@@ -82,6 +84,7 @@ __all__ = [
     "TurnFailed",
     "TurnInput",
     "TurnRule",
+    "TurnStream",
     "Usage",
     "call_tool",
     "check_turn",

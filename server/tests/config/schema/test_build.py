@@ -74,6 +74,7 @@ def test_the_rules_it_cant_express_are_each_one_line() -> None:
         "unique-agent-ids",
         "handle-not-agent-id",
         "role-files-exist",
+        "fake-script-valid",
         "text-trimmed",
         "whole-number-with-point",
         "engine-accepts-choice",

@@ -33,7 +33,7 @@ def _a(name: str) -> str:
 def check_text(what: str, value: object, *, blank: bool = False) -> None:
     """`value` is a string, and holds more than whitespace unless `blank` allows that."""
     if not isinstance(value, str):
-        raise TypeError(f"{what} must be a string, got a {type(value).__name__}.")
+        raise TypeError(f"{what} must be a string, got {_a(type(value).__name__)}.")
     if not blank and not value.strip():
         raise ValueError(f"{what} must not be empty.")
 

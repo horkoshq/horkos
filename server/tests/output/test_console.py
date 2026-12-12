@@ -255,3 +255,17 @@ def test_diff_is_plain_without_colour_and_absent_with_json(stream: StreamFactory
     out, stdout, _ = console(stream, Settings(json=True))
     out.diff(DIFF)
     assert stdout.getvalue() == ""
+
+
+def test_stream_writes_text_as_it_comes_keeping_line_breaks(stream: StreamFactory) -> None:
+    out, stdout, _ = console(stream)
+    out.stream("Looking")
+    out.stream(" at it\nnow\x1b[2J")
+    assert stdout.getvalue() == "Looking at it\nnow[2J"  # Control characters go, breaks stay.
+
+
+@pytest.mark.parametrize("settings", [Settings(json=True), Settings(quiet=True)])
+def test_stream_is_silent_with_json_or_quiet(stream: StreamFactory, settings: Settings) -> None:
+    out, stdout, _ = console(stream, settings)
+    out.stream("Looking")
+    assert stdout.getvalue() == ""

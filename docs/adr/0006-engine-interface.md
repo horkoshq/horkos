@@ -65,6 +65,7 @@ Chosen: an async interface of protocols and frozen plain values, in the standard
 ## Links
 
 - [Engines reference](../reference/engines.md), with every rule of the suite.
+- [Fake engine](../reference/fake-engine.md), the first engine built on this interface.
 - [Agent SDK, Python reference](https://code.claude.com/docs/en/agent-sdk/python), checked 12 Dec 2026.
 - [Agent SDK, sessions](https://code.claude.com/docs/en/agent-sdk/sessions), checked 12 Dec 2026.
 - [Managed Agents, sessions](https://platform.claude.com/docs/en/managed-agents/sessions), checked 12 Dec 2026.

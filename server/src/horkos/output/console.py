@@ -149,6 +149,15 @@ class Console:
         if not err:
             self._wrote = True
 
+    def stream(self, text: str) -> None:
+        """Write `text` as it comes, with no line break added: a reply streaming in. Outside
+        text, so each line is cleaned, and the line breaks between lines are kept. With
+        `--json` or `--quiet`, nothing."""
+        if self.json_mode or self.settings.quiet:
+            return
+        write(self.stdout, "\n".join(clean(line) for line in text.split("\n")))
+        self._wrote = True
+
     # Writers.
 
     def heading(self, text: str) -> None:

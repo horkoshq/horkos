@@ -1,0 +1,9 @@
+# A scripted two-turn conversation with the reviewer. Other agents get the default reply.
+rules:
+  - when: {agent: reviewer, turn: 1}
+    then:
+      - say: "Hello Dana. Which change should I review?"
+  - when: {agent: reviewer, turn: 2}
+    then:
+      - notify: "The reviewer is reading the change."
+      - say: "Reviewing {input} now. It looks good to me."

@@ -73,6 +73,12 @@
        or PR title
        against the
        commit rules
+   Try and test
+     horkos fake run <script>
+       Run a fake
+       engine script
+       and see each
+       event
    History
      horkos ledger list
        List the room's

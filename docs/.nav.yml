@@ -15,6 +15,7 @@ nav:
       - JSON Schema: schema/horkos.schema.json
       - Ledger: reference/ledger.md
       - Engines: reference/engines.md
+      - Fake engine: reference/fake-engine.md
   - Design:
       - design/index.md
       - Foundations:

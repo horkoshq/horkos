@@ -7,7 +7,7 @@ description: "The engine interface: what an engine that runs agents' sessions im
 
 An engine runs an agent's session: it sends the agent's instructions and each turn's input to a model, streams back what happens, and runs the model's tool calls through the room. Every engine implements one interface, in the `horkos.engines` package, so the room's asks, queues, reviews and GO never depend on which engine runs underneath. An `Engine` is made once per room and starts one `Session` per agent from a `SessionSpec` of plain values. Each `session.turn(...)` streams events: text as it comes, whole messages, tool calls, notices, and exactly one final event, `TurnEnded` or `TurnFailed`. Failures arrive as events, in provider-neutral terms, never as exceptions. [ADR-0006](../adr/0006-engine-interface.md) records why.
 
-No real engine is built yet. The units that build them are P0.9-2 (a scripted fake for tests and demos), P1.8 (Claude Code on a subscription sign-in), P1.9 (Claude Code on an API key), P1.10 (Managed Agents) and, after 1.0, P6.1 (engines for other models). Choosing an engine from `engine.kind` in `horkos.yaml` is P1.11-1.
+The [fake engine](fake-engine.md) is built: it runs no model and follows a script, for tests and demos. No engine for a real model is built yet. The units that build them are P1.8 (Claude Code on a subscription sign-in), P1.9 (Claude Code on an API key), P1.10 (Managed Agents) and, after 1.0, P6.1 (engines for other models). Choosing an engine from `engine.kind` in `horkos.yaml` is P1.11-1.
 
 ## One turn with a tool call
 
@@ -76,7 +76,7 @@ Four exceptions are raised, never streamed, because retrying can't fix them:
 ## Writing an engine
 
 - Return a session whose `id` is known at once, from `start()`.
-- Raise `SessionClosed` or `SessionBusy` in `turn()` itself, before returning the stream. A turn runs from that call until its stream ends or is closed: free the session even when the stream is closed before its first event.
+- Raise `SessionClosed` or `SessionBusy` in `turn()` itself, before returning the stream. A turn runs from that call until its stream ends or is closed: free the session even when the stream is closed before its first event. `TurnStream(events, free)` does that for you: it wraps the turn's async generator and calls `free` however the stream ends, which a bare async generator can't do when it's closed before it starts.
 - End every turn with exactly one final event, and turn every engine problem into `TurnFailed`. Never catch `asyncio.CancelledError`: a cancelled reader must see it.
 - Run each tool call through `call_tool()`, between `ToolCallStarted` and `ToolCallFinished`. Finish every started call before the turn ends, interrupted or not.
 - Close every message with `MessageDone`, even one cut short.

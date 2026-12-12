@@ -1,0 +1,4 @@
+# A slow agent: it thinks for 3 seconds, times engine.time_scale, before it answers.
+default:
+  - wait: 3
+  - say: "Sorry for the wait. Done: {input}"
