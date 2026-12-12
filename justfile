@@ -20,6 +20,9 @@ web_audit_level := "low"
 # .pre-commit-config.yaml.
 pre_commit := "uvx pre-commit@4.7.0"
 
+# The repository that the settings in .github/repo-settings/ describe.
+settings_repo := "horkoshq/horkos"
+
 # List the recipes
 default:
     @just --list --unsorted
@@ -40,9 +43,9 @@ fmt: server-fmt web-fmt desktop-fmt
 [parallel]
 typecheck: server-typecheck web-typecheck
 
-# Run the server and web tests with coverage, and the desktop tests
+# Run the server and web tests with coverage, and the desktop and script tests
 [parallel]
-test: server-test web-test desktop-test
+test: server-test web-test desktop-test scripts-test
 
 # Check the 500-line rule and the design file hashes, then run lint, typecheck and test for the server, web and desktop, then the hook tests
 check: check-lines check-hashes lint typecheck test hooks-test
@@ -118,6 +121,29 @@ hooks-run:
 # Run the tests for the commit-msg checker
 hooks-test:
     scripts/hooks/test-check-commit-msg.sh
+
+# Run the tests for the Python scripts in scripts/, with the standard library's unittest
+scripts-test:
+    uv run --no-project python -m unittest discover --start-directory scripts/tests --verbose
+
+# The repo-settings recipes call the GitHub API as an admin of the repository, so `check` leaves
+# them out. See "Repository settings" in CONTRIBUTING.md.
+
+# Write the live repository settings and rulesets into .github/repo-settings/
+repo-settings-export:
+    uv run --no-project python scripts/repo_settings.py export --repo {{ settings_repo }}
+
+# Show each difference between the live repository and .github/repo-settings/, failing on drift
+repo-settings-check:
+    uv run --no-project python scripts/repo_settings.py check --repo {{ settings_repo }}
+
+# Check that every required status check ran on the last merged pull request
+repo-settings-guard:
+    uv run --no-project python scripts/repo_settings.py guard --repo {{ settings_repo }}
+
+# Make the live repository match .github/repo-settings/, after the guard and a confirmation
+repo-settings-apply:
+    uv run --no-project python scripts/repo_settings.py apply --repo {{ settings_repo }}
 
 # Install the server and its dev tools from uv.lock
 server-setup:

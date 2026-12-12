@@ -1,0 +1,21 @@
+[
+  {
+    "id": 29294254,
+    "name": "main",
+    "target": "branch",
+    "source_type": "Repository",
+    "source": "horkoshq/horkos",
+    "enforcement": "active",
+    "node_id": "RRS_lACqUmVwb3NpdG9yec5Y-5yYzgG-_q4",
+    "_links": {
+      "self": {
+        "href": "https://api.github.com/repos/horkoshq/horkos/rulesets/29294254"
+      },
+      "html": {
+        "href": "https://github.com/horkoshq/horkos/rules/29294254"
+      }
+    },
+    "created_at": "2026-12-11T11:05:16.643-05:00",
+    "updated_at": "2026-12-11T11:05:16.687-05:00"
+  }
+]
