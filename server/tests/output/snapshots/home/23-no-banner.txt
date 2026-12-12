@@ -3,6 +3,20 @@
    bound to the commit
    it was sworn on.
 
+   Get started
+     \e[36mhorkos config validate\e[0m
+       Check
+       horkos.yaml and
+       list every
+       problem
+     \e[36mhorkos config explain [key]\e[0m
+       Explain a key
+       and where its
+       value was set
+     \e[36mhorkos config schema\e[0m
+       Print the JSON
+       Schema for
+       editors
    Checks
      \e[36mhorkos check lines\e[0m
        Find

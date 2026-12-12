@@ -22,7 +22,9 @@ def _check_loopback(value: str) -> str:
     return value
 
 
-LoopbackHost = Annotated[str, AfterValidator(_check_loopback)]
+LoopbackHost = Annotated[
+    str, AfterValidator(_check_loopback), Field(json_schema_extra={"enum": list(LOOPBACK_HOSTS)})
+]
 """One of LOOPBACK_HOSTS."""
 
 Port = Annotated[int, Strict(), Field(ge=1, le=65535)]

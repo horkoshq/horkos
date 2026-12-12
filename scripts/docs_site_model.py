@@ -214,3 +214,16 @@ def check_site(site: Path, skip: Iterable[str] = ()) -> list[Problem]:
                 if fragment not in ids:
                     problems.append(Problem(name, url, f"no anchor #{fragment}"))
     return problems
+
+
+# --- Files published at a fixed address ------------------------------------------------------------
+
+PUBLISHED = ("schema/horkos.schema.json",)
+"""Files the site must serve at exactly these paths, relative to the site's root. Each address is
+written into files outside this repository: every horkos.yaml names the schema's URL in its first
+line, so the file must never move."""
+
+
+def missing_published(site: Path, published: Iterable[str] = PUBLISHED) -> list[str]:
+    """Each file in `published` that the built site under `site` doesn't hold."""
+    return [path for path in published if not (site / path).is_file()]

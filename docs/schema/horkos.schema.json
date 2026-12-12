@@ -1,0 +1,380 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://horkoshq.github.io/horkos/schema/horkos.schema.json",
+  "title": "horkos.yaml",
+  "description": "The whole of horkos.yaml: the project, its operator, its agents and how they run.",
+  "$defs": {
+    "Agent": {
+      "additionalProperties": false,
+      "description": "One agent in the room: its id, its name and the role file it follows.",
+      "properties": {
+        "id": {
+          "description": "The agent's id, such as reviewer. Keep it for the agent's whole life: another id means another agent.",
+          "examples": [
+            "reviewer"
+          ],
+          "maxLength": 32,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "patternErrorMessage": "Use lowercase letters, digits and single hyphens, starting with a letter.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The agent's name, as the room shows it. It defaults to the id.",
+          "examples": [
+            "Reviewer"
+          ],
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$",
+          "patternErrorMessage": "No control characters, such as tabs or line breaks.",
+          "type": "string"
+        },
+        "role": {
+          "allOf": [
+            {
+              "pattern": "^[^\\\\]*$",
+              "patternErrorMessage": "Use forward slashes, not backslashes."
+            },
+            {
+              "pattern": "^(?![/~]|[A-Za-z]:)",
+              "patternErrorMessage": "Write it from the folder that holds horkos.yaml: no leading /, ~ or drive letter."
+            },
+            {
+              "pattern": "^(?!(?:[\\s\\S]*/)?\\.\\.(?:/|$))",
+              "patternErrorMessage": "Keep it inside the folder that holds horkos.yaml: no .. in the path."
+            }
+          ],
+          "description": "The agent's role file: Markdown that tells it what it does. Write the path from the folder that holds horkos.yaml.",
+          "examples": [
+            "roles/reviewer.md"
+          ],
+          "minLength": 1,
+          "pattern": "\\.md$",
+          "patternErrorMessage": "End the name in .md.",
+          "type": "string"
+        },
+        "coordinator": {
+          "default": false,
+          "description": "Whether this agent coordinates the others. At most one agent can.",
+          "examples": [
+            true
+          ],
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "role"
+      ],
+      "title": "Agent",
+      "type": "object"
+    },
+    "ClaudeCodeEngine": {
+      "additionalProperties": false,
+      "description": "Runs each agent as a Claude Code session. This is the default engine.",
+      "properties": {
+        "kind": {
+          "const": "claude-code",
+          "default": "claude-code",
+          "description": "Picks the engine that runs the sessions. Left out, it's claude-code.",
+          "type": "string"
+        },
+        "auth": {
+          "default": "subscription",
+          "description": "How sessions sign in: with your Claude subscription, or with an API key. The key itself never goes in horkos.yaml.",
+          "enum": [
+            "subscription",
+            "api-key"
+          ],
+          "type": "string"
+        },
+        "runtime": {
+          "default": "host",
+          "description": "Where sessions run: on this machine, or in a Docker container.",
+          "enum": [
+            "host",
+            "docker"
+          ],
+          "type": "string"
+        }
+      },
+      "title": "ClaudeCodeEngine",
+      "type": "object"
+    },
+    "FakeEngine": {
+      "additionalProperties": false,
+      "description": "A scripted engine for tests and demos. It runs no model.",
+      "properties": {
+        "kind": {
+          "const": "fake",
+          "default": "fake",
+          "description": "Picks this engine.",
+          "type": "string"
+        }
+      },
+      "title": "FakeEngine",
+      "type": "object"
+    },
+    "ManagedAgentsEngine": {
+      "additionalProperties": false,
+      "description": "Runs each agent as a hosted Claude Managed Agents session, not on this machine.",
+      "properties": {
+        "kind": {
+          "const": "managed-agents",
+          "default": "managed-agents",
+          "description": "Picks this engine.",
+          "type": "string"
+        }
+      },
+      "title": "ManagedAgentsEngine",
+      "type": "object"
+    },
+    "OperatorSection": {
+      "additionalProperties": false,
+      "description": "The one person who gives the GO. Nothing lands without it.",
+      "properties": {
+        "name": {
+          "description": "Your name, as the room shows it.",
+          "examples": [
+            "Dana Ortiz"
+          ],
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$",
+          "patternErrorMessage": "No control characters, such as tabs or line breaks.",
+          "type": "string"
+        },
+        "handle": {
+          "description": "Your id in the room, such as dana. It can't also be an agent's id.",
+          "examples": [
+            "dana"
+          ],
+          "maxLength": 32,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "patternErrorMessage": "Use lowercase letters, digits and single hyphens, starting with a letter.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "handle"
+      ],
+      "title": "OperatorSection",
+      "type": "object"
+    },
+    "PathsSection": {
+      "additionalProperties": false,
+      "description": "Where the project's code is, and where Horkos keeps its own files.",
+      "properties": {
+        "checkout": {
+          "description": "The project's git checkout: the folder the agents work in.",
+          "examples": [
+            "~/code/acme"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "state": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The folder where Horkos keeps this project's state. When it's unset, Horkos uses the standard state folder for your operating system.",
+          "examples": [
+            "~/horkos-state/acme"
+          ]
+        }
+      },
+      "required": [
+        "checkout"
+      ],
+      "title": "PathsSection",
+      "type": "object"
+    },
+    "ProjectSection": {
+      "additionalProperties": false,
+      "description": "The project this room works on.",
+      "properties": {
+        "name": {
+          "description": "The project's name, shown in the UI and in the agents' rules.",
+          "examples": [
+            "Acme"
+          ],
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]*$",
+          "patternErrorMessage": "No control characters, such as tabs or line breaks.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ProjectSection",
+      "type": "object"
+    },
+    "ServerSection": {
+      "additionalProperties": false,
+      "description": "Where the room server listens. It serves this machine only.",
+      "properties": {
+        "host": {
+          "default": "127.0.0.1",
+          "description": "The address the server listens on: 127.0.0.1, ::1 or localhost.",
+          "enum": [
+            "127.0.0.1",
+            "::1",
+            "localhost"
+          ],
+          "examples": [
+            "127.0.0.1",
+            "::1",
+            "localhost"
+          ],
+          "type": "string"
+        },
+        "port": {
+          "default": 8787,
+          "description": "The port the server listens on, from 1 to 65535.",
+          "examples": [
+            8787
+          ],
+          "maximum": 65535,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "title": "ServerSection",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "project": {
+      "$ref": "#/$defs/ProjectSection"
+    },
+    "operator": {
+      "$ref": "#/$defs/OperatorSection",
+      "description": "The one person who gives the GO."
+    },
+    "paths": {
+      "$ref": "#/$defs/PathsSection"
+    },
+    "server": {
+      "$ref": "#/$defs/ServerSection",
+      "description": "Where the room server listens."
+    },
+    "agents": {
+      "allOf": [
+        {
+          "items": {
+            "properties": {
+              "id": {
+                "not": {
+                  "enum": [
+                    "operator",
+                    "all",
+                    "everyone",
+                    "room"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "contains": {
+        "properties": {
+          "coordinator": {
+            "const": true
+          }
+        },
+        "required": [
+          "coordinator"
+        ]
+      },
+      "description": "The agents in the room, each with the role file it follows.",
+      "items": {
+        "$ref": "#/$defs/Agent"
+      },
+      "maxContains": 1,
+      "minContains": 0,
+      "minItems": 1,
+      "type": "array"
+    },
+    "engine": {
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "claude-code"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/ClaudeCodeEngine"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "fake"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/FakeEngine"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "managed-agents"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/ManagedAgentsEngine"
+          }
+        }
+      ],
+      "description": "What runs the agents' sessions. It defaults to claude-code.",
+      "properties": {
+        "kind": {
+          "default": "claude-code",
+          "description": "Picks the engine that runs the sessions. Left out, it's claude-code.",
+          "enum": [
+            "claude-code",
+            "fake",
+            "managed-agents"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "required": [
+    "project",
+    "operator",
+    "paths",
+    "agents"
+  ],
+  "type": "object"
+}

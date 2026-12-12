@@ -6,9 +6,13 @@ nav:
   - Home: index.md
   - Get started:
       - Install the CLI: get-started/install.md
+      - Configuration: get-started/configuration.md
       - Platforms: get-started/platforms.md
   - Concepts:
       - How Horkos works: concepts/how-horkos-works.md
+  - Reference:
+      - Configuration: reference/configuration.md
+      - JSON Schema: schema/horkos.schema.json
   - Design:
       - design/index.md
       - Foundations:

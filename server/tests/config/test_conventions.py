@@ -22,6 +22,7 @@ IO_MODULES = {"os", "pathlib", "io", "socket", "subprocess", "time", "datetime",
 SERVER = Path(__file__).resolve().parents[2]
 PACKAGE = SERVER / "src" / "horkos" / "config"
 LOADER = PACKAGE / "loader"
+COMMANDS = "horkos.config.commands"
 LOADER_TESTS = SERVER / "tests" / "config" / "loader"
 
 
@@ -115,7 +116,9 @@ def test_the_minimal_example_round_trips() -> None:
 
 
 def test_the_package_exports_exactly_its_api() -> None:
-    assert sorted(horkos.config.__all__) == horkos.config.__all__
+    # Sorted as ruff sorts it: constants, then classes, then functions, each alphabetically.
+    names = horkos.config.__all__
+    assert sorted(names, key=lambda n: (not n.isupper(), not n[:1].isupper(), n)) == names
     assert all(hasattr(horkos.config, name) for name in horkos.config.__all__)
     assert {model.__name__ for model in MODELS} <= set(horkos.config.__all__)
 
@@ -131,7 +134,11 @@ def imports(path: Path) -> set[str]:
     return names
 
 
-MODEL_FILES = sorted(path for path in PACKAGE.rglob("*.py") if LOADER not in path.parents)
+# The loader reads files, the schema package writes text, and the commands print: none are models.
+NOT_MODELS = (LOADER, PACKAGE / "schema", PACKAGE / "commands")
+MODEL_FILES = sorted(
+    path for path in PACKAGE.rglob("*.py") if not any(f in path.parents for f in NOT_MODELS)
+)
 
 
 @pytest.mark.parametrize("path", MODEL_FILES, ids=lambda path: path.name)
@@ -152,7 +159,9 @@ def test_other_code_imports_only_from_horkos_config() -> None:
         f"{path.relative_to(SERVER)}: {name}"
         for path in outside
         for name in imports(path)
-        if name.startswith("horkos.config.") and not _tests_the_loader(path, name)
+        if name.startswith("horkos.config.")
+        and not _tests_the_loader(path, name)
+        and name != COMMANDS  # The CLI adds the config commands to its root app.
     }
     assert not offenders
 

@@ -1,0 +1,43 @@
+"""The `horkos config` commands: schema, validate and explain.
+
+The commands live here so the library in horkos.config stays free of Typer: they only call its
+public API. cli.py adds config_app to the root app.
+"""
+
+from horkos.config.commands.explain import explain_command
+from horkos.config.commands.schema import schema_command
+from horkos.config.commands.validate import validate_command
+from horkos.output import GET_STARTED, command, new_app
+
+config_app = new_app(
+    "config",
+    "Check horkos.yaml, explain its keys, and print its JSON Schema.",
+    no_args_is_help=True,
+)
+
+command(
+    config_app,
+    "validate",
+    help="Load horkos.yaml, with the environment's overrides, and list every problem in it. "
+    "Exits 3 when it isn't valid.",
+    group=GET_STARTED,
+    description="Check horkos.yaml and list every problem",
+)(validate_command)
+command(
+    config_app,
+    "explain",
+    help="Explain a key of horkos.yaml: what it means, its type, default and value, where the "
+    "value was set, and the variable that overrides it. Without a key, list every key.",
+    group=GET_STARTED,
+    description="Explain a key and where its value was set",
+    usage="horkos config explain [key]",
+)(explain_command)
+command(
+    config_app,
+    "schema",
+    help="Print the JSON Schema that editors check horkos.yaml against, or write it to a file.",
+    group=GET_STARTED,
+    description="Print the JSON Schema for editors",
+)(schema_command)
+
+__all__ = ["config_app"]

@@ -38,17 +38,22 @@ $ horkos
    horkos <version>
    Every verdict is bound to the commit it was sworn on.
 
+   Get started
+     horkos config validate        Check horkos.yaml and list every problem
+     horkos config explain [key]   Explain a key and where its value was set
+     horkos config schema          Print the JSON Schema for editors
    Checks
-     horkos check lines          Find hand-written files over the line limit
-     horkos check generated      Rerun the commands that write generated files
-     horkos check licenses       Check dependency licences against the policy
-     horkos check audit          Find dependencies with a fixable vulnerability
-     horkos check hashes         Prove exported files match their SHA-256
-                                 manifest
-     horkos check terms          Find private terms before they leave this
-                                 machine
-     horkos check commit-title   Check a commit or PR title against the commit
-                                 rules
+     horkos check lines            Find hand-written files over the line limit
+     horkos check generated        Rerun the commands that write generated files
+     horkos check licenses         Check dependency licences against the policy
+     horkos check audit            Find dependencies with a fixable
+                                   vulnerability
+     horkos check hashes           Prove exported files match their SHA-256
+                                   manifest
+     horkos check terms            Find private terms before they leave this
+                                   machine
+     horkos check commit-title     Check a commit or PR title against the commit
+                                   rules
 
    Run horkos <command> --help for details.
 ```
@@ -87,5 +92,6 @@ This removes the `horkos` executable and the tool's environment.
 
 ## Next
 
+- [Configuration](configuration.md): set up `horkos.yaml` and check it.
 - [Platforms](platforms.md): the systems Horkos supports, and what each one needs for development.
 - [How Horkos works](../concepts/how-horkos-works.md): the operator, agents, rooms and review by hash.

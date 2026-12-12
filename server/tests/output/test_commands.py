@@ -11,7 +11,16 @@ from typer.testing import CliRunner
 from horkos.checks.cli import check_app
 from horkos.cli import app
 from horkos.hooks_cli import hooks_app
-from horkos.output import CHECKS, ColorMode, Console, Settings, command, merge_settings, new_app
+from horkos.output import (
+    CHECKS,
+    GET_STARTED,
+    ColorMode,
+    Console,
+    Settings,
+    command,
+    merge_settings,
+    new_app,
+)
 from horkos.output.commands import home_commands, home_groups, usage_for
 
 runner = CliRunner()
@@ -97,6 +106,9 @@ def test_the_checks_are_registered_in_the_checks_group() -> None:
         ("horkos check hashes", CHECKS),
         ("horkos check terms", CHECKS),
         ("horkos check commit-title", CHECKS),
+        ("horkos config validate", GET_STARTED),
+        ("horkos config explain [key]", GET_STARTED),
+        ("horkos config schema", GET_STARTED),
     ]
     assert all("hooks" not in entry.usage for entry in home_commands())
 
@@ -127,7 +139,8 @@ def test_groups_follow_the_design_order_then_registration_order() -> None:
 
     assert [name for name, _ in home_groups()] == ["Get started", "Every day", "Checks", "Room"]
     usages = [entry.usage for _, entries in home_groups() for entry in entries]
-    assert usages[:2] == ["horkos init", "horkos go <turn>"]
+    assert usages.index("horkos init") < usages.index("horkos go <turn>")
+    assert usages.index("horkos go <turn>") < usages.index("horkos check lines")
     assert usages[-1] == "horkos room tail"
     assert usage_for(root, "init") == "horkos init"
     assert usage_for(later, "tail") == "horkos room tail"

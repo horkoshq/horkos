@@ -268,6 +268,7 @@ The command's first parameter is the `Console` the kit passes it. Its other para
 - `out.items(rows)` prints item lines, aligned with spaces: a symbol, a label, an id, a 9-character SHA and a title. Build a row with `state_item(state(group, id), ...)` for a state from `states.json`, or `tone_item(ToneName.DANGER, ...)` for a tone. A check uses `go` for a pass, `danger` for a failure, `attention` for a warning and `neutral` for an exception.
 - `out.heading(text)` prints a plain heading with a blank line before it.
 - `out.summary(text, command, purpose)` prints the closing line and the next command to run, in the accent.
+- `out.facts(rows)` prints lines of columns with no symbol, the first one dim as a label, such as `Default   8787`. The last column wraps to fit the terminal. It prints nothing with `--json`.
 - `out.fail(what, fix, code)` prints `error: <what happened>` and `fix: <what to do>` on standard error and exits with `code`. A check ends with `out.finish(ok=..., summary=..., fix=...)`, which prints the summary, or the error and fix when it failed, and exits 1 on failure.
 - `confirm_typed(out, value, 9, action="give GO")` asks the operator to type the first characters of a value. It refuses when standard input is not a terminal, and it has no flag that skips it.
 
@@ -303,9 +304,13 @@ class ReviewSection(ConfigModel):
 
 **Wire it in.** Add a field to `HorkosConfig`, named exactly as the YAML key, with a docstring, and re-export the model in `config/__init__.py` and its `__all__`. Other code imports only from `horkos.config`. A rule that spans sections goes in `root.py`, in `HorkosConfig`'s validator. Raise `PydanticCustomError` with a stable error type and a message that names the values at fault and says what to do, and put the key path at fault in its ctx as `key_path`, such as `agents[2].id`, so the loader can point at its line.
 
-**Test it** in `server/tests/config/test_<key>.py`: valid values, each rule broken once, and the exact text of each message you wrote. Add the section to `full()` in `tests/config/examples.py`, and to `minimal()` if it has required fields. `test_conventions.py` then checks the new models for you: the base class, a docstring on every class and field, snake_case keys, strict numbers and bools, and no I/O.
+**Test it** in `server/tests/config/test_<key>.py`: valid values, each rule broken once, and the exact text of each message you wrote. Add the section to `full_example()` in `config/schema/example.py`, which the reference page ends with and the tests use as `full()`, and to `minimal()` in `tests/config/examples.py` if it has required fields. `test_conventions.py` then checks the new models for you: the base class, a docstring on every class and field, snake_case keys, strict numbers and bools, and no I/O.
 
-From P0.7-3, the JSON Schema and the reference page are generated from these models: regenerate them after a change, and never edit them by hand.
+**Give a rule checked in code its schema form.** The JSON Schema in `docs/schema/horkos.schema.json` is written from these models, and editors check `horkos.yaml` against it as people type. Pydantic writes the shapes; a rule you check in code, in a validator, isn't in it unless you add it. Put its schema form beside the rule: `Field(json_schema_extra={...})` on the type or the field, such as a `pattern` with a `patternErrorMessage` in plain words, an `enum` or a `not`. Editors show the `patternErrorMessage`, and the reference prints it as the rule. A rule JSON Schema can't say, such as one that compares two values or reads the disk, goes in `CANT_EXPRESS` in `config/schema/build.py`, with a line that says it.
+
+**Add a conformance case for every new field** in `server/tests/config/schema/cases.py`: at least one valid value and one invalid value of each rule. Each case is loaded by `load_config` and checked against the schema, and the two must agree, except a case tagged with the `CANT_EXPRESS` rule it shows. A test fails for any field with no case.
+
+**Regenerate the schema and the reference** with `just config-docs`, and commit both. `docs/reference/configuration.md` is written from the docstrings, the types and their schema forms: never edit it, or the schema, by hand. Both are listed in `.horkos/generated.txt`, so `horkos check generated` fails in CI when they drift from the models.
 
 ## Branches
 

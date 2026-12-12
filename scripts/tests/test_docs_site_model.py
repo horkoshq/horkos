@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from docs_site_model import LinkMap, check_site, plain_path, rewrite_links
+from docs_site_model import LinkMap, check_site, missing_published, plain_path, rewrite_links
 
 REPO = "https://github.com/horkoshq/horkos"
 LINKS = LinkMap(
@@ -155,6 +155,16 @@ class CheckSiteTest(unittest.TestCase):
         self.page("index.html", '<img srcset="a%20b.png 1x, missing.png 2x" alt="">')
         problems = [str(problem) for problem in check_site(self.site)]
         self.assertEqual(problems, ["index.html: missing.png: no such file"])
+
+
+class MissingPublishedTest(unittest.TestCase):
+    def test_a_published_file_must_be_in_the_site(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            site = Path(folder)
+            self.assertEqual(missing_published(site), ["schema/horkos.schema.json"])
+            (site / "schema").mkdir()
+            (site / "schema" / "horkos.schema.json").write_text("{}\n", encoding="utf-8")
+            self.assertEqual(missing_published(site), [])
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ from collections import Counter
 from typing import Self
 
 from pydantic import Field, model_validator
+from pydantic.config import JsonDict
 from pydantic_core import PydanticCustomError
 
 from horkos.config.base import ConfigModel
@@ -72,6 +73,19 @@ def _check_handle(handle: str, ids: list[str]) -> None:
         )
 
 
+AGENT_RULES_SCHEMA: JsonDict = {
+    # _check_reserved: no agent's id is a reserved word.
+    "allOf": [{"items": {"properties": {"id": {"not": {"enum": list(RESERVED_IDS)}}}}}],
+    # _check_one_coordinator: at most one agent has coordinator: true.
+    "contains": {"properties": {"coordinator": {"const": True}}, "required": ["coordinator"]},
+    "minContains": 0,
+    "maxContains": 1,
+}
+"""The rules above that JSON Schema can say, for the agents field. _check_unique and
+_check_handle compare values with each other, which it can't: see CANT_EXPRESS in
+horkos.config.schema."""
+
+
 class HorkosConfig(ConfigModel):
     """The whole of horkos.yaml: the project, its operator, its agents and how they run."""
 
@@ -87,7 +101,7 @@ class HorkosConfig(ConfigModel):
     server: ServerSection = Field(default_factory=ServerSection)
     """Where the room server listens."""
 
-    agents: Agents
+    agents: Agents = Field(json_schema_extra=AGENT_RULES_SCHEMA)
     """The agents in the room, each with the role file it follows."""
 
     engine: Engine = Field(default_factory=ClaudeCodeEngine)

@@ -38,3 +38,8 @@ server/NOTICE | uv run --no-project python scripts/copy-license-files.py
 # social preview. The script copies them byte for byte and keeps their layout under design/, so the
 # font paths in fonts.css still work; never edit them by hand.
 docs/assets/brand/** | uv run --no-project python scripts/copy-docs-assets.py
+
+# The JSON Schema of horkos.yaml and the configuration reference page, written from the config
+# models. Regenerate both after changing a model; never edit them by hand.
+docs/schema/horkos.schema.json | uv run --project server --locked horkos config schema --output docs/schema/horkos.schema.json
+docs/reference/configuration.md | uv run --project server --locked horkos config schema --reference docs/reference/configuration.md

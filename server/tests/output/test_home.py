@@ -158,7 +158,7 @@ def test_context_lines_show_when_known(stream: StreamFactory) -> None:
 
 def test_the_context_block_is_left_out_when_nothing_is_known(stream: StreamFactory) -> None:
     screen = home(stream, 80, "piped")
-    assert screen.split("\n\n")[1].startswith("   Checks\n")
+    assert screen.split("\n\n")[1].startswith("   Get started\n")
 
 
 def test_bare_horkos_piped_prints_the_screen_without_art() -> None:
@@ -167,7 +167,7 @@ def test_bare_horkos_piped_prints_the_screen_without_art() -> None:
     assert result.stderr == ""
     assert result.stdout.startswith(f"   horkos {__version__}\n")
     assert "@" not in result.stdout
-    assert "     horkos check lines          Find hand-written files over the line limit\n" in (
+    assert "     horkos check lines            Find hand-written files over the line limit\n" in (
         result.stdout
     )
     assert "hooks" not in result.stdout
@@ -180,8 +180,8 @@ def test_bare_horkos_json_lists_the_groups_and_commands() -> None:
     assert document["version"] == __version__
     assert document["tagline"] == "Every verdict is bound to the commit it was sworn on."
     assert document["context"] == []
-    assert [group["name"] for group in document["groups"]] == ["Checks"]
-    assert document["groups"][0]["commands"][0] == {
+    assert [group["name"] for group in document["groups"]] == ["Get started", "Checks"]
+    assert document["groups"][1]["commands"][0] == {
         "command": "horkos check lines",
         "description": "Find hand-written files over the line limit",
     }

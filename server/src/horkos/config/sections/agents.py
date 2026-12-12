@@ -37,7 +37,32 @@ def _check_relative_file(value: str) -> str:
     return value
 
 
-RelativeFile = Annotated[str, StringConstraints(min_length=1), AfterValidator(_check_relative_file)]
+RelativeFile = Annotated[
+    str,
+    StringConstraints(min_length=1),
+    AfterValidator(_check_relative_file),
+    Field(
+        json_schema_extra={
+            # One pattern for each check above, in the same order, so each fails on its own.
+            "allOf": [
+                {
+                    "pattern": r"^[^\\]*$",
+                    "patternErrorMessage": "Use forward slashes, not backslashes.",
+                },
+                {
+                    "pattern": r"^(?![/~]|[A-Za-z]:)",
+                    "patternErrorMessage": "Write it from the folder that holds horkos.yaml: "
+                    "no leading /, ~ or drive letter.",
+                },
+                {
+                    "pattern": r"^(?!(?:[\s\S]*/)?\.\.(?:/|$))",
+                    "patternErrorMessage": "Keep it inside the folder that holds horkos.yaml: "
+                    "no .. in the path.",
+                },
+            ]
+        }
+    ),
+]
 """A file inside the folder that holds horkos.yaml, such as roles/reviewer.md. It uses forward
 slashes and no .., and starts with no /, ~ or drive letter, so it means the same on every
 system."""
@@ -53,7 +78,11 @@ def _check_markdown(value: str) -> str:
     return value
 
 
-RoleFile = Annotated[RelativeFile, AfterValidator(_check_markdown)]
+RoleFile = Annotated[
+    RelativeFile,
+    AfterValidator(_check_markdown),
+    Field(json_schema_extra={"pattern": r"\.md$", "patternErrorMessage": "End the name in .md."}),
+]
 """A RelativeFile that ends in .md."""
 
 
@@ -75,7 +104,7 @@ class Agent(ConfigModel):
     """The agent's role file: Markdown that tells it what it does. Write the path from the
     folder that holds horkos.yaml."""
 
-    coordinator: StrictBool = False
+    coordinator: StrictBool = Field(default=False, examples=[True])
     """Whether this agent coordinates the others. At most one agent can."""
 
 

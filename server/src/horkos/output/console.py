@@ -12,6 +12,7 @@ With `--json`, the text writers print nothing. Items and the summary are collect
 import json
 import os
 import sys
+import textwrap
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import NoReturn, TextIO
@@ -20,13 +21,22 @@ import typer
 
 from horkos.output.exit_codes import ExitCode
 from horkos.output.states import State
-from horkos.output.terminal import ColorMode, clean, use_ascii, use_color, write
-from horkos.output.tones import TONES, Tone, ToneName, paint, tone_codes
+from horkos.output.terminal import (
+    ColorMode,
+    clean,
+    terminal_width,
+    use_ascii,
+    use_color,
+    write,
+)
+from horkos.output.tones import DIM, TONES, Tone, ToneName, paint, tone_codes
 
 # Columns of an item line are separated by spaces only: 3 after the first, 2 after the others.
 FIRST_GAP = 3
 GAP = 2
 SHA_LENGTH = 9
+# Below this many columns for the last column of a facts line, it isn't wrapped.
+MIN_WRAP = 20
 
 # With --quiet, only the items that need someone's attention are printed.
 _QUIET_KEEPS = frozenset({ToneName.DANGER, ToneName.ATTENTION, ToneName.READY})
@@ -112,6 +122,10 @@ class Console:
         """Whether symbols print as their ASCII fallback on the stream."""
         return use_ascii(self.settings.ascii, self.stderr if err else self.stdout)
 
+    def width(self, err: bool = False) -> int:
+        """The columns to lay out for: the terminal's, then `COLUMNS`, then 80."""
+        return terminal_width(self.stderr if err else self.stdout, self.environ)
+
     @property
     def json_mode(self) -> bool:
         return self.settings.json
@@ -184,6 +198,30 @@ class Console:
             indent = " " * (symbol_width + 1 + GAP)
             lines.extend(f"{indent}{clean(detail)}".rstrip() for detail in row.details)
         return lines
+
+    def facts(self, rows: Sequence[Sequence[str]]) -> None:
+        """Lines of columns with no symbol, aligned with spaces, the first one dim as a label:
+        `Default   8787`. The last column wraps at a word, under its own start, to fit the
+        terminal. With `--json`, nothing: the command prints its own document."""
+        if self.json_mode:
+            return
+        cleaned = [[clean(cell) for cell in row] for row in rows]
+        count = max((len(row) for row in cleaned), default=0)
+        widths = [max(len(row[i]) for row in cleaned if i < len(row)) for i in range(count)]
+        width = self.width()
+        for row in cleaned:
+            text, start = "", 0
+            for index, cell in enumerate(row[:-1]):
+                pad = widths[index] + (FIRST_GAP if index == 0 else GAP) - len(cell)
+                text += (self.paint(cell, (DIM,)) if index == 0 else cell) + " " * pad
+                start += len(cell) + pad
+            last, room = row[-1], width - start
+            wrapped = [last]
+            if len(last) > room >= MIN_WRAP:
+                wrapped = textwrap.wrap(last, room, break_long_words=False, break_on_hyphens=False)
+            self.emit((text + wrapped[0]).rstrip())
+            for line in wrapped[1:]:
+                self.emit(" " * start + line)
 
     def summary(self, text: str, command: str = "", purpose: str = "") -> None:
         """The one-line summary, and the next command to run when there is one.

@@ -3,6 +3,20 @@
    bound to the commit
    it was sworn on.
 
+   Get started
+     horkos config validate
+       Check
+       horkos.yaml and
+       list every
+       problem
+     horkos config explain [key]
+       Explain a key
+       and where its
+       value was set
+     horkos config schema
+       Print the JSON
+       Schema for
+       editors
    Checks
      horkos check lines
        Find

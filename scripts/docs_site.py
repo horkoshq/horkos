@@ -28,7 +28,7 @@ import sys
 import time
 from pathlib import Path
 
-from docs_site_model import check_site
+from docs_site_model import check_site, missing_published
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = "mkdocs.yml"
@@ -71,6 +71,10 @@ def check_links() -> int:
     pages = sum(1 for _ in SITE.rglob("*.html"))
     for problem in problems:
         print(f"broken link: {problem}", file=sys.stderr)
+    for path in missing_published(SITE):
+        print(f"error: the site doesn't serve {path}, whose address is published.", file=sys.stderr)
+        print("fix: restore it under docs/, or run `just config-docs`.", file=sys.stderr)
+        return 1
     elapsed = time.perf_counter() - started
     if problems:
         print(f"{len(problems)} broken link(s) in {pages} pages.", file=sys.stderr)

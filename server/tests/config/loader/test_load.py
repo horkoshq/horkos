@@ -219,3 +219,10 @@ def test_only_load_config_reads_the_environment_or_the_current_folder(path: Path
     text = path.read_text(encoding="utf-8")
     found = {name for name in GLOBAL_READS if name in text}
     assert found == ({"os.environ", "cwd()"} if path.name == "load.py" else set())
+
+
+def test_a_file_that_starts_with_the_editor_comment_loads(tmp_path: Path) -> None:
+    modeline = "# yaml-language-server: $schema=https://horkoshq.github.io/horkos/schema/horkos.schema.json\n"
+    loaded = load(tmp_path, modeline + MINIMAL)
+    assert loaded.config.project.name == "Acme"
+    assert loaded.source_of("project.name") == Source.file(SHOWN, 3, 3)

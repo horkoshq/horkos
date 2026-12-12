@@ -204,3 +204,29 @@ def test_json_finish_when_it_passes(stream: StreamFactory) -> None:
         "items": [{"tone": "neutral", "group": "severity", "state": "low"}],
         "summary": "ok",
     }
+
+
+def test_facts_align_label_columns_and_wrap_the_last_one(stream: StreamFactory) -> None:
+    out, stdout, _ = console(stream)
+    long = "The agent's role file: Markdown that tells it what it does. " * 2
+    out.facts([("Key", "agents[0].role"), ("Meaning", long.strip()), ("Default", "")])
+    assert stdout.getvalue() == (
+        "Key       agents[0].role\n"
+        "Meaning   The agent's role file: Markdown that tells it what it does. The\n"
+        "          agent's role file: Markdown that tells it what it does.\n"
+        "Default\n"
+    )
+    out, stdout, _ = console(stream)
+    out.facts([("server.port", "8800", "horkos.yaml:12:3"), ("engine.kind", "fake", "default")])
+    assert stdout.getvalue() == (
+        "server.port   8800  horkos.yaml:12:3\nengine.kind   fake  default\n"
+    )
+
+
+def test_facts_dim_the_label_in_colour_and_print_nothing_with_json(stream: StreamFactory) -> None:
+    out, stdout, _ = console(stream, Settings(color=ColorMode.ALWAYS))
+    out.facts([("Key", "server.port")])
+    assert stdout.getvalue() == "\x1b[2mKey\x1b[0m   server.port\n"
+    out, stdout, _ = console(stream, Settings(json=True))
+    out.facts([("Key", "server.port")])
+    assert stdout.getvalue() == ""

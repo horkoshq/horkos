@@ -8,6 +8,8 @@ from typing import Any
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
+from horkos.config import full_example
+
 Data = dict[str, Any]
 
 
@@ -22,24 +24,8 @@ def minimal() -> Data:
 
 
 def full() -> Data:
-    """A config that sets every field."""
-    return {
-        "project": {"name": "Acme"},
-        "operator": {"name": "Dana Ortiz", "handle": "dana"},
-        "paths": {"checkout": "~/code/acme", "state": "~/horkos-state/acme"},
-        "server": {"host": "::1", "port": 9000},
-        "agents": [
-            {"id": "lead", "name": "Lead", "role": "roles/lead.md", "coordinator": True},
-            {"id": "builder", "name": "Builder", "role": "roles/builder.md", "coordinator": False},
-            {
-                "id": "reviewer",
-                "name": "Reviewer",
-                "role": "roles/reviewer.md",
-                "coordinator": False,
-            },
-        ],
-        "engine": {"kind": "claude-code", "auth": "api-key", "runtime": "docker"},
-    }
+    """A config that sets every field: the full example the reference page ends with."""
+    return full_example()
 
 
 def errors(target: type[BaseModel] | TypeAdapter[Any], data: object) -> list[tuple[str, str]]:

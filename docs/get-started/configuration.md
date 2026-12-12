@@ -1,0 +1,140 @@
+---
+title: Configuration
+description: "horkos.yaml: what it holds, how Horkos finds it, how to override it, and how to check it."
+---
+
+# Configuration
+
+A project's room is set up in one file, `horkos.yaml`, at the top of the project's folder. It names the project, you as the operator, the agents in the room and what runs them. Each agent follows a role file: a Markdown file inside the same folder that tells the agent what it does.
+
+Today, only the `horkos config` commands read `horkos.yaml`. Nothing else in Horkos reads it yet.
+
+## A minimal file
+
+```yaml
+# yaml-language-server: $schema=https://horkoshq.github.io/horkos/schema/horkos.schema.json
+project:
+  name: Acme
+operator:
+  name: Dana Ortiz
+  handle: dana
+paths:
+  checkout: ~/code/acme
+agents:
+  - id: reviewer
+    role: roles/reviewer.md
+```
+
+These are the keys you must set. Every other key has a default. With this file, `roles/reviewer.md` must exist beside `horkos.yaml`. The first line is a comment for your editor: see [Editor setup](#editor-setup). The [configuration reference](../reference/configuration.md) lists every key, its type, its default and its rules.
+
+Horkos reads the file as YAML 1.2. `yes`, `no`, `on` and `off` are text, not true or false. Write `true` and `false`.
+
+## How Horkos finds the file
+
+The first of these wins:
+
+1. The path you pass with `--config`.
+2. The path in the `HORKOS_CONFIG` environment variable.
+3. `horkos.yaml` in the current folder, then in each folder above it.
+
+A relative path is read from the current folder. Role files are always read from the folder that holds `horkos.yaml`.
+
+## Layers
+
+Each value comes from one of four layers. Each layer overrides the one before it:
+
+1. The default, from the models.
+2. `horkos.yaml`.
+3. An environment variable.
+4. A command-line flag, for the commands that take one.
+
+`horkos config explain` shows which layer set each value.
+
+## Environment variables
+
+Every key that holds one value has a variable that overrides it. The name is `HORKOS_`, the section, two underscores, then the key, in capitals: `HORKOS_SERVER__PORT` sets `server.port`.
+
+```sh
+HORKOS_SERVER__PORT=8800 horkos config explain server.port
+```
+
+The value reads like an unquoted YAML value: `8800` is a number and `true` is true. Put quotes inside the value to keep it text: `HORKOS_PROJECT__NAME="'3.10'"`.
+
+Lists, such as `agents`, can't be set from the environment, and neither can the keys inside them. A variable can only name an item by its place in the list, so adding or removing an agent would quietly change which agent it sets. Edit lists in `horkos.yaml`.
+
+A variable that names no key is an error, not something to ignore, so a typo can't go unnoticed. Variables with no double underscore, such as `HORKOS_CONFIG`, are settings of the tool, not overrides.
+
+## Editor setup
+
+Horkos publishes a JSON Schema for `horkos.yaml`. With it, your editor completes keys, shows each key's description, and marks mistakes as you type. The schema checks every rule the loader checks, except the few it can't express, such as whether a role file exists.
+
+**VS Code.** Install the YAML extension by Red Hat. It reads the comment on the first line of the file:
+
+```yaml
+# yaml-language-server: $schema=https://horkoshq.github.io/horkos/schema/horkos.schema.json
+```
+
+To use the schema without that comment, add this to your settings:
+
+```json
+{
+  "yaml.schemas": {
+    "https://horkoshq.github.io/horkos/schema/horkos.schema.json": "horkos.yaml"
+  }
+}
+```
+
+The same comment works in any editor that uses the YAML language server, such as Neovim, Helix or Zed.
+
+**JetBrains IDEs.** Open **Settings**, then **Languages & Frameworks**, **Schemas and DTDs**, **JSON Schema Mappings**. Add a mapping, set its URL to `https://horkoshq.github.io/horkos/schema/horkos.schema.json`, and add the file pattern `horkos.yaml`.
+
+The schema is to be listed on SchemaStore with the first release. Editors that read SchemaStore then find it for `horkos.yaml` with no comment and no setting. Until it's listed there, use the comment or the settings above.
+
+`horkos config schema` prints the schema, and `--output` writes it to a file, for an editor that works offline.
+
+## Check the file
+
+`horkos config validate` loads `horkos.yaml` with the environment's overrides and reports every problem it finds, not only the first:
+
+```text
+$ horkos config validate
+✓ horkos.yaml   1 agent, engine claude-code
+
+horkos.yaml is valid.
+```
+
+```text
+$ HORKOS_SERVER__PORT=80000 horkos config validate
+✗ horkos.yaml:6:11      operator.handle
+    Dana isn't a valid id. Use lowercase letters, digits and single hyphens,
+    starting with a letter, such as dana or reviewer-2.
+✗ horkos.yaml:11:11     agents[0].role
+    roles\reviewer.md uses backslashes. Use forward slashes, such as
+    roles/reviewer.md, so the config works on every system.
+✗ HORKOS_SERVER__PORT   server.port
+    Must be at most 65535, got 80000.
+error: 3 problems in horkos.yaml.
+fix: correct each problem, then run horkos config validate again.
+```
+
+Each problem gives its place and its key, then what's wrong and, when the message doesn't say, what to do. It exits with 0 when the file is valid and 3 when it isn't. Add `--json` for a machine-readable report.
+
+`horkos config explain` tells you what a key means, its value, and where the value was set:
+
+```text
+$ HORKOS_SERVER__PORT=8800 horkos config explain server.port
+Key           server.port
+Meaning       The port the server listens on, from 1 to 65535.
+Type          whole number, 1 to 65535
+Default       8787
+Value         8800
+Source        HORKOS_SERVER__PORT
+Environment   HORKOS_SERVER__PORT
+```
+
+Without a key, it lists every key with its value and source. With `--defaults`, it explains keys from the schema alone, with no `horkos.yaml`.
+
+## Next
+
+- [Configuration reference](../reference/configuration.md): every key of `horkos.yaml`.
+- [How Horkos works](../concepts/how-horkos-works.md): the operator, agents, rooms and review by hash.
