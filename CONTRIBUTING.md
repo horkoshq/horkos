@@ -279,6 +279,32 @@ Text from outside, such as file names, package names or command output, is clean
 
 Test the command with `typer.testing.CliRunner` and check its output, its `--json` document and its exit codes.
 
+## Adding a config section
+
+`horkos.yaml` is checked against the models in `server/src/horkos/config/`. `HorkosConfig` in `root.py` holds one field per top-level key, and each section is a model in `config/sections/`. The models only check shape and rules: they never read files, the environment or the clock.
+
+**Add a section with the feature that uses it, never before.** A key that nothing reads yet is a promise the code can't keep.
+
+**Write it** in one file, `config/sections/<key>.py`, as a class that inherits `ConfigModel` from `horkos.config.base`. `ConfigModel` refuses unknown keys, freezes the model, strips text and checks defaults. Give the class a docstring, and every field a docstring under it: the docstring becomes the field's description in the schema and the reference, so write it for the user, in the voice of `design/guidelines/04-voice-and-content.md`. Add `Field(examples=[...])` where an example helps.
+
+```python
+class ReviewSection(ConfigModel):
+    """How changes are reviewed before the GO."""
+
+    reviewers: StrictInt = Field(default=1, ge=1, examples=[2])
+    """How many agents review each change, at least 1."""
+```
+
+- Keys are snake_case with no aliases and no double underscores, so each key path maps to one environment variable name. Never add a field for a token, key or password: credentials come from the secrets store.
+- Give every field a default unless the user must choose it. Use strict types for numbers and bools (`StrictInt`, `StrictBool`, or `Strict()` in `Annotated`), so YAML's `yes` or a quoted number is an error, not a silent change.
+- Keep a field type in the section's file. Move it to `config/types.py` when a second section needs it.
+
+**Wire it in.** Add a field to `HorkosConfig`, named exactly as the YAML key, with a docstring, and re-export the model in `config/__init__.py` and its `__all__`. Other code imports only from `horkos.config`. A rule that spans sections goes in `root.py`, in `HorkosConfig`'s validator. Raise `PydanticCustomError` with a stable error type and a message that names the values at fault and says what to do.
+
+**Test it** in `server/tests/config/test_<key>.py`: valid values, each rule broken once, and the exact text of each message you wrote. Add the section to `full()` in `tests/config/examples.py`, and to `minimal()` if it has required fields. `test_conventions.py` then checks the new models for you: the base class, a docstring on every class and field, snake_case keys, strict numbers and bools, and no I/O.
+
+From P0.7-3, the JSON Schema and the reference page are generated from these models: regenerate them after a change, and never edit them by hand.
+
 ## Branches
 
 Name your branch `type/short-description`, where `type` is one of the commit types below. Use lowercase words joined by hyphens. For example:

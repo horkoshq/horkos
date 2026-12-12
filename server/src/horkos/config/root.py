@@ -1,0 +1,96 @@
+"""HorkosConfig: every section of horkos.yaml, and the rules that span sections."""
+
+from collections import Counter
+from typing import Self
+
+from pydantic import Field, model_validator
+from pydantic_core import PydanticCustomError
+
+from horkos.config.base import ConfigModel
+from horkos.config.sections.agents import Agent, Agents
+from horkos.config.sections.engine import ClaudeCodeEngine, Engine
+from horkos.config.sections.operator import OperatorSection
+from horkos.config.sections.paths import PathsSection
+from horkos.config.sections.project import ProjectSection
+from horkos.config.sections.server import ServerSection
+
+RESERVED_IDS = {
+    "operator": "it means the person who gives the GO",
+    "all": "it means every agent at once",
+    "everyone": "it means every agent and the operator at once",
+    "room": "it means the room itself",
+}
+"""Words no agent can take as its id, each with the reason the room keeps it."""
+
+
+def _check_reserved(ids: list[str]) -> None:
+    for agent_id in ids:
+        if agent_id in RESERVED_IDS:
+            raise PydanticCustomError(
+                "reserved_agent_id",
+                "Agent id {id} is reserved: {reason}. Choose another id.",
+                {"id": agent_id, "reason": RESERVED_IDS[agent_id]},
+            )
+
+
+def _check_unique(ids: list[str]) -> None:
+    for agent_id, count in Counter(ids).items():
+        if count > 1:
+            raise PydanticCustomError(
+                "duplicate_agent_id",
+                "Agent id {id} is used by {count} agents. Give each agent its own id.",
+                {"id": agent_id, "count": count},
+            )
+
+
+def _check_one_coordinator(agents: tuple[Agent, ...]) -> None:
+    coordinators = [agent.id for agent in agents if agent.coordinator]
+    if len(coordinators) > 1:
+        raise PydanticCustomError(
+            "several_coordinators",
+            "Only one agent can be the coordinator, but coordinator is true for {ids}. "
+            "Keep it on one agent.",
+            {"ids": ", ".join(coordinators)},
+        )
+
+
+def _check_handle(handle: str, ids: list[str]) -> None:
+    if handle in ids:
+        raise PydanticCustomError(
+            "handle_is_agent_id",
+            "The operator's handle {handle} is also an agent id. "
+            "Give the operator or the agent another one.",
+            {"handle": handle},
+        )
+
+
+class HorkosConfig(ConfigModel):
+    """The whole of horkos.yaml: the project, its operator, its agents and how they run."""
+
+    project: ProjectSection
+    """The project this room works on."""
+
+    operator: OperatorSection
+    """The one person who gives the GO."""
+
+    paths: PathsSection
+    """Where the project's code is, and where Horkos keeps its own files."""
+
+    server: ServerSection = Field(default_factory=ServerSection)
+    """Where the room server listens."""
+
+    agents: Agents
+    """The agents in the room, each with the role file it follows."""
+
+    engine: Engine = Field(default_factory=ClaudeCodeEngine)
+    """What runs the agents' sessions. It defaults to claude-code."""
+
+    @model_validator(mode="after")
+    def _check_rules_across_sections(self) -> Self:
+        """Check the rules that span sections, and stop at the first one broken."""
+        ids = [agent.id for agent in self.agents]
+        _check_reserved(ids)
+        _check_unique(ids)
+        _check_one_coordinator(self.agents)
+        _check_handle(self.operator.handle, ids)
+        return self
