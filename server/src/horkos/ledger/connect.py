@@ -1,0 +1,116 @@
+"""Opening a ledger file: the one writer connection, read-only readers, and the version check.
+
+Every connection is opened from a `file:` URI, so a path with spaces or non-ASCII letters works
+on every system, and the mode says what it may do: `rwc` creates the file, `rw` only opens it,
+`ro` only reads. Connections run in SQLite's own autocommit mode (Python 3.12's
+`autocommit=True`), so the sqlite3 module never opens a transaction behind our back: the store
+writes `BEGIN IMMEDIATE` and `COMMIT` itself.
+
+Sources, checked 12 Dec 2026:
+- https://docs.python.org/3.12/library/sqlite3.html and /3.13/: `autocommit`, URIs with
+  `mode=ro`, `check_same_thread`, `cached_statements` (128 by default).
+- https://www.sqlite.org/pragma.html: `journal_mode`, `synchronous`, `busy_timeout`,
+  `journal_size_limit`, `query_only`, `optimize`.
+- https://www.sqlite.org/wal.html: readers never block the writer, and a read-only connection
+  opens a WAL file when its folder is writable (3.22.0 and later).
+"""
+
+import sqlite3
+from pathlib import Path
+from typing import Literal
+
+from horkos.ledger.errors import LedgerError
+
+MIN_SQLITE = (3, 38, 0)
+"""STRICT tables came in 3.37.0, and the JSON functions were built in from 3.38.0."""
+
+BUSY_TIMEOUT_MS = 5_000
+"""How long a connection waits for a lock before it gives up."""
+
+JOURNAL_SIZE_LIMIT = 64 * 1024 * 1024
+"""After a checkpoint, the WAL file is cut back to at most this many bytes."""
+
+# FULL syncs the WAL after every commit. With NORMAL, a commit in WAL mode "might roll back
+# following a power loss or system crash": an audit ledger can't lose a recorded event that way.
+WRITER_PRAGMAS = (
+    "PRAGMA synchronous = FULL",
+    f"PRAGMA busy_timeout = {BUSY_TIMEOUT_MS}",
+    f"PRAGMA journal_size_limit = {JOURNAL_SIZE_LIMIT}",
+    "PRAGMA foreign_keys = OFF",
+)
+READER_PRAGMAS = (f"PRAGMA busy_timeout = {BUSY_TIMEOUT_MS}", "PRAGMA query_only = ON")
+
+type Mode = Literal["rwc", "rw", "ro"]
+
+
+def check_sqlite_version(found: str | None = None) -> None:
+    """Raise LedgerError when the SQLite that Python uses is older than the ledger needs."""
+    found = found or sqlite3.sqlite_version
+    numbers = tuple(int(part) for part in found.split(".")[:3])
+    if numbers < MIN_SQLITE:
+        needed = ".".join(str(part) for part in MIN_SQLITE)
+        raise LedgerError(
+            f"The ledger needs SQLite {needed} or later, and this Python has SQLite {found}.",
+            "use a Python built with a newer SQLite, such as one installed by uv or python.org.",
+        )
+
+
+def file_uri(path: Path, mode: Mode) -> str:
+    """The `file:` URI that opens `path` in `mode`. as_uri() escapes spaces, `?` and `#`."""
+    return f"{path.absolute().as_uri()}?mode={mode}"
+
+
+def _connect(path: Path, mode: Mode) -> sqlite3.Connection:
+    check_sqlite_version()
+    try:
+        # The store serializes every use with its own lock, so any thread may use it.
+        return sqlite3.connect(
+            file_uri(path, mode),
+            uri=True,
+            autocommit=True,
+            check_same_thread=False,
+            timeout=BUSY_TIMEOUT_MS / 1000,
+        )
+    except sqlite3.OperationalError as error:
+        raise LedgerError(
+            f"Can't open the ledger at {path}: {error}.",
+            "check that the file and its folder exist and that you can read them.",
+        ) from error
+
+
+def _run(connection: sqlite3.Connection, pragmas: tuple[str, ...], path: Path) -> None:
+    try:
+        for pragma in pragmas:
+            connection.execute(pragma)
+    except sqlite3.DatabaseError as error:
+        connection.close()
+        raise LedgerError(
+            f"{path} isn't a ledger: {error}.", "check the path: a ledger is an SQLite file."
+        ) from error
+
+
+def open_writer(path: Path, *, create: bool) -> sqlite3.Connection:
+    """The writer connection, in WAL mode, synced on every commit."""
+    connection = _connect(path, "rwc" if create else "rw")
+    _run(connection, ("PRAGMA journal_mode = WAL", *WRITER_PRAGMAS), path)
+    return connection
+
+
+def open_reader(path: Path) -> sqlite3.Connection:
+    """A connection that can only read: the file is opened read-only, and query_only is on."""
+    if not path.is_file():
+        raise LedgerError(
+            f"There's no ledger at {path}.",
+            "check the path to the ledger file.",
+        )
+    connection = _connect(path, "ro")
+    _run(connection, READER_PRAGMAS, path)
+    return connection
+
+
+def close_writer(connection: sqlite3.Connection) -> None:
+    """Close the writer, running PRAGMA optimize first, as SQLite advises."""
+    try:
+        connection.execute("PRAGMA optimize")
+    finally:
+        connection.close()

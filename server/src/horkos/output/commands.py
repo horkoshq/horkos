@@ -29,6 +29,8 @@ GET_STARTED = "Get started"
 EVERY_DAY = "Every day"
 CHECKS = "Checks"
 GROUP_ORDER = (GET_STARTED, EVERY_DAY, CHECKS)
+# Commands that look at what happened in the room, such as the ledger's. Shown after the others.
+HISTORY = "History"
 
 ColorOption = Annotated[
     ColorMode | None,

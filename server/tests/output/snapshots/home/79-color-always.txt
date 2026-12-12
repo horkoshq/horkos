@@ -24,5 +24,11 @@
                                    machine
      \e[36mhorkos check commit-title\e[0m     Check a commit or PR title against the
                                    commit rules
+   History
+     \e[36mhorkos ledger list\e[0m            List the room's events, newest first
+     \e[36mhorkos ledger show <seq>\e[0m      Show one event in full
+     \e[36mhorkos ledger stats\e[0m           Count events by type
+     \e[36mhorkos ledger export\e[0m          Export events as JSON Lines
+     \e[36mhorkos ledger path\e[0m            Print the ledger file's path
 
    Run horkos <command> --help for details.

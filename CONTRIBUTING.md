@@ -246,7 +246,7 @@ Adding a template to `docs/overrides/` or changing `mkdocs.yml` makes Zensical r
 
 Every `horkos` command prints through the output kit in `server/src/horkos/output/`, which follows `design/guidelines/05-terminal-and-cli.md`. Don't print with `print` or `typer.echo`, and don't write colours, symbols or state labels yourself: the kit takes them from the design system.
 
-**Register it** with `horkos.output.command` on an app made with `horkos.output.new_app`. Give it a home group and a one-line description, in sentence case with no full stop, and the bare `horkos` home screen lists it. The groups are `GET_STARTED`, `EVERY_DAY` and `CHECKS`; a new group name is shown after them, in the order it is first registered. Leave `group` out for a command that tools run rather than people. For a command that takes an argument, `usage` sets the line the home screen shows, such as `horkos go <turn>`.
+**Register it** with `horkos.output.command` on an app made with `horkos.output.new_app`. Give it a home group and a one-line description, in sentence case with no full stop, and the bare `horkos` home screen lists it. The groups are `GET_STARTED`, `EVERY_DAY`, `CHECKS` and `HISTORY`, for commands that look at what happened in the room, such as `horkos ledger`. The design system orders the first three; `HISTORY` and any new group name are shown after them, in the order they are first registered. Leave `group` out for a command that tools run rather than people. For a command that takes an argument, `usage` sets the line the home screen shows, such as `horkos go <turn>`.
 
 ```python
 from horkos.output import EVERY_DAY, Console, ExitCode, command, state, state_item

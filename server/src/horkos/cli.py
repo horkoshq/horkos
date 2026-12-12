@@ -13,6 +13,7 @@ from horkos import __version__
 from horkos.checks.cli import check_app
 from horkos.config.commands import config_app
 from horkos.hooks_cli import hooks_app
+from horkos.ledger.commands import ledger_app
 from horkos.output import (
     AsciiOption,
     ColorOption,
@@ -33,6 +34,7 @@ app = new_app(
 app.add_typer(config_app, name="config")
 app.add_typer(check_app, name="check")
 app.add_typer(hooks_app, name="hooks")
+app.add_typer(ledger_app, name="ledger")
 
 
 def version_callback(value: bool) -> None:

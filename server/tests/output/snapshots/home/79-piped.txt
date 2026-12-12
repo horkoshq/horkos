@@ -24,5 +24,11 @@
                                    machine
      horkos check commit-title     Check a commit or PR title against the
                                    commit rules
+   History
+     horkos ledger list            List the room's events, newest first
+     horkos ledger show <seq>      Show one event in full
+     horkos ledger stats           Count events by type
+     horkos ledger export          Export events as JSON Lines
+     horkos ledger path            Print the ledger file's path
 
    Run horkos <command> --help for details.
