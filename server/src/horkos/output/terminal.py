@@ -133,9 +133,9 @@ def use_color(
     mode: ColorMode,
     stream: object,
     environ: Mapping[str, str],
-    windows: Callable[[object], bool] = windows_ansi,
+    windows: Callable[[object], bool] | None = None,
 ) -> bool:
-    """Decide whether output to `stream` gets colour."""
+    """Decide whether output to `stream` gets colour. `windows` defaults to `windows_ansi`."""
     if mode is ColorMode.NEVER:
         return False
     tty = is_tty(stream)
@@ -144,7 +144,7 @@ def use_color(
     if mode is ColorMode.AUTO and not tty:
         return False
     # Escapes into a pipe or a file are kept with --color=always: something else will show them.
-    return not tty or windows(stream)
+    return not tty or (windows or windows_ansi)(stream)
 
 
 def use_ascii(flag: bool, stream: object) -> bool:

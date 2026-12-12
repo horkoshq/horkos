@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterator
 
 import pytest
 
-from horkos.output import commands, context
+from horkos.output import commands, context, terminal
 
 
 class FakeStream(io.StringIO):
@@ -48,3 +48,18 @@ def clean_registries() -> Iterator[None]:
     yield
     commands._HOME[:] = saved  # pyright: ignore[reportPrivateUsage]
     context.clear_context_lines()
+
+
+@pytest.fixture(autouse=True)
+def fake_terminals_show_colour(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A `FakeStream` that says it is a terminal stands for one that shows colour, on every system.
+
+    On Windows the real check asks the console API, which has no handle for a StringIO, so it would
+    say no. test_terminal.py tests that check itself, and test_windows_console.py a real console.
+    """
+    real = terminal.windows_ansi
+
+    def windows_ansi(stream: object) -> bool:
+        return isinstance(stream, FakeStream) or real(stream)
+
+    monkeypatch.setattr(terminal, "windows_ansi", windows_ansi)

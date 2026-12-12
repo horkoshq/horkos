@@ -73,6 +73,11 @@ def run(
     return completed
 
 
+def write(path: Path, text: str) -> None:
+    """Write `text` as UTF-8 with LF line endings: write_text would write CRLF on Windows."""
+    path.write_bytes(text.encode())
+
+
 def git(cwd: Path, *args: str, env: Mapping[str, str] | None = None) -> str:
     return run(["git", *args], cwd, env).stdout.strip()
 
@@ -95,7 +100,7 @@ def isolated_env(home: Path) -> dict[str, str]:
         if not key.startswith("GIT_") and key not in (variable, "VIRTUAL_ENV")
     }
     config = home / "gitconfig"
-    config.write_text("", encoding="utf-8")
+    config.write_bytes(b"")
     env |= {"GIT_CONFIG_GLOBAL": str(config), "GIT_CONFIG_NOSYSTEM": "1"}
     return env
 
@@ -129,7 +134,7 @@ def prove_hooks() -> None:
         run(["just", "check-hashes"], clone, env)
         run(["just", "hooks-install"], clone, env)
 
-        (clone / PROOF_FILE).write_text(f"An invented term, {TERM}, for the push.\n", "utf-8")
+        write(clone / PROOF_FILE, f"An invented term, {TERM}, for the push.\n")
         git(clone, "add", PROOF_FILE, env=env)
         before = git(clone, "rev-parse", "HEAD", env=env)
         rejected = run(["git", "commit", "-m", "Added the proof file"], clone, env, expect=None)
@@ -150,7 +155,7 @@ def prove_hooks() -> None:
         git(remote, "config", "receive.shallowUpdate", "true", env=env)
         git(clone, "remote", "add", "proof", str(remote), env=env)
         terms = work / "terms.txt"
-        terms.write_text(f"# Invented for this proof.\n{TERM}\n", encoding="utf-8")
+        write(terms, f"# Invented for this proof.\n{TERM}\n")
         push = ["git", "push", "proof", "tooling-proof"]
         blocked = run(push, clone, env | {terms_variable(): str(terms)}, expect=None)
         failed_by(blocked, "check for private terms")
@@ -231,10 +236,8 @@ def prove_timeout() -> None:
         program = [Path(path).as_posix() for path in (sys.executable, __file__)]
         command = shlex.join([*program, "tree", pids.name, beats.name])
         (repo / ".horkos").mkdir()
-        (repo / ".horkos" / "generated.txt").write_text(
-            f"tree.lock | {command}\n", encoding="utf-8"
-        )
-        (repo / "tree.lock").write_text("generated\n", encoding="utf-8")
+        write(repo / ".horkos" / "generated.txt", f"tree.lock | {command}\n")
+        write(repo / "tree.lock", "generated\n")
         git(repo, "init", "--quiet", env=env)
         git(repo, "add", "--all", env=env)
         identity = ["-c", "user.name=Proof", "-c", "user.email=proof@example.invalid"]
