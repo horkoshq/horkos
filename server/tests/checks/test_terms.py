@@ -41,6 +41,8 @@ def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
     monkeypatch.setenv("HOME", str(tmp_path))
+    # Python expands `~` from USERPROFILE on Windows, git from HOME.
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
 
 
 def spots(text: str, data: bytes = LIST) -> list[tuple[int, int, str]]:

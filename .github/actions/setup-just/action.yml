@@ -1,13 +1,25 @@
 name: Set up just
 description: >-
-  Installs just at the version in .just-version with scripts/install-just.sh, the same script the
-  dev container uses, and puts it on the PATH. Needs the repository checked out.
+  Installs just at the version in .just-version, checked against .just-checksums, with
+  scripts/install-just.py, the same script the dev container and contributors use, and puts it on
+  the PATH. It sets up uv first, at the version server/pyproject.toml pins, to run the script, so
+  it works in any job on Linux, macOS and Windows. Needs the repository checked out.
 
 runs:
   using: composite
   steps:
+    # A job that already set up uv gets the same version again. No cache: the job's own setup-uv
+    # step, if any, owns it.
+    - name: Set up uv
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        version-file: server/pyproject.toml
+        resolution-strategy: lowest
+        enable-cache: false
+
+    # bash is on every GitHub-hosted runner, Windows included, and the script itself needs none.
     - name: Install just
       shell: bash
       run: |
-        scripts/install-just.sh "${RUNNER_TEMP}/just/bin"
+        uv run --no-project python scripts/install-just.py "${RUNNER_TEMP}/just/bin"
         echo "${RUNNER_TEMP}/just/bin" >>"${GITHUB_PATH}"

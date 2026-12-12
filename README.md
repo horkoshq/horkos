@@ -28,7 +28,7 @@ No telemetry. Horkos runs on your machine and only talks to the services you con
 
 ## Contributing
 
-Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Linux, macOS and Windows are all supported: see [docs/platforms.md](docs/platforms.md).
 
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Security policy](SECURITY.md)

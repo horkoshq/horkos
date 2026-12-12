@@ -11,6 +11,10 @@ from pathlib import Path
 from horkos.output.exit_codes import ExitCode
 
 GIT_TIMEOUT_SECONDS = 60
+UTF8_BOM = b"\xef\xbb\xbf"
+READ_FIX = (
+    "check that the file exists and that no other program holds it open, then run the check again."
+)
 
 
 class CheckError(Exception):
@@ -39,6 +43,28 @@ class UsageError(CheckError):
     """An argument the check can't use, such as a path outside the repository. It exits 2."""
 
     exit_code = ExitCode.USAGE
+
+
+def without_bom(data: bytes) -> bytes:
+    """`data` without a leading UTF-8 byte order mark.
+
+    Windows PowerShell 5.1 (`Set-Content -Encoding UTF8`) and older Notepad start UTF-8 files
+    with one. Decoded, it stays at the start of the first line, where it breaks a TOML key or
+    hides a list's first entry, so every file the checks read as config drops it first.
+    """
+    return data.removeprefix(UTF8_BOM)
+
+
+def read_file(path: Path, shown: str) -> bytes:
+    """The bytes of `path`. Raises `CheckError` naming `shown` if it can't be read.
+
+    On Windows a file another program holds open can refuse to be read (a sharing violation),
+    and on any system a file can vanish between git listing it and the check reading it.
+    """
+    try:
+        return path.read_bytes()
+    except OSError as error:
+        raise CheckError(f"can't read {shown}: {error.strerror or error}", READ_FIX) from error
 
 
 def _git(cwd: Path, args: Sequence[str]) -> subprocess.CompletedProcess[bytes]:
@@ -89,6 +115,10 @@ def repo_root(cwd: Path | None = None) -> Path:
     try:
         output = run_git(start, "rev-parse", "--show-toplevel")
     except CheckError as error:
+        # Any other failure keeps git's own message, such as Git for Windows refusing a repository
+        # owned by another account ("detected dubious ownership"), which needs another fix.
+        if "not a git repository" not in str(error):
+            raise
         raise CheckError(
             f"not inside a git repository: {start}",
             "run the check from inside a git checkout of the project.",

@@ -1,0 +1,14 @@
+# The SHA-256 of each just release archive that scripts/install-just.py installs, for the version
+# in .just-version. This is the one place the checksums are pinned: the install script, CI's
+# setup-just action and the dev container all read them from here.
+#
+# Format: `<sha256>  <target>`, one release target per line. The archive is
+# just-<version>-<target>.tar.gz, or .zip for Windows. To move to another version, change
+# .just-version, then copy each target's checksum from that release's SHA256SUMS file:
+# https://github.com/casey/just/releases
+409044617b6f06517c1035e55ca38c8c856ff8b650e41bc2aa1ef82d5903a23e  x86_64-unknown-linux-musl
+23871b1702bfd550fb5f901778fd4290ecf2ee034a45a889fbe96d89b188086d  aarch64-unknown-linux-musl
+036ead9df9bc31dbae9934ae3b4236ed124d0bafcffd33439460ae084d5c9cb7  x86_64-apple-darwin
+6574cea774ed4cae12e24b6aa11857de33e80dab4667cf628fd5840df96a2a9d  aarch64-apple-darwin
+9c5463e2d0974e31bee71346aa5cbf19167de1585a4abc1bae7b3b04604ea9c0  x86_64-pc-windows-msvc
+a72808bc8f8028c25aaae87cf26405d2bd85d2769a779380b344c69607216971  aarch64-pc-windows-msvc

@@ -9,7 +9,8 @@ name: CI
 # matrix leg never changes the name of the required check.
 #
 # Every tool version is read from the repository, never written here:
-# - just: .just-version, installed by scripts/install-just.sh, as in the dev container.
+# - just: .just-version, checked against .just-checksums by scripts/install-just.py, as in the
+#   dev container.
 # - uv: required-version in server/pyproject.toml, the lowest version it allows.
 # - Python: the matrix below. `python-version` sets UV_PYTHON, which overrides server/.python-version.
 # - Node.js: web/.node-version.

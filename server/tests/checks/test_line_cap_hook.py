@@ -217,7 +217,7 @@ def test_file_in_a_worktree_of_the_project_is_checked(repo: Repo, tmp_path: Path
 def test_symlink_that_leads_out_of_the_repository_passes(repo: Repo, tmp_path: Path) -> None:
     outside = tmp_path / "outside.py"
     outside.write_text("x\n")
-    (repo.root / "link.py").symlink_to(outside)
+    repo.symlink("link.py", outside)
     assert_silent(decide(write(repo.root / "link.py", repo.lines_of(600)), repo.root))
 
 

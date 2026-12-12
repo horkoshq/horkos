@@ -3,7 +3,17 @@
 # `web-*` recipes target the web UI in web/, `desktop-*` recipes target the Tauri app in desktop/,
 # and the aggregate recipes run them together.
 
+# Linux and macOS run each line with bash, Windows with Windows PowerShell, which every Windows 10
+# and 11 has. So every line is one command, written to mean the same in both shells: a program and
+# its arguments, with no `&&`, `|`, `;`, redirection, `$(...)`, `$VAR`, glob or backslash, and
+# single quotes where a word needs quoting. `--` is written '--', so no PowerShell version can
+# take it as its own end-of-parameters token. Anything more goes in a standard-library Python
+# script in scripts/. A failed command stops the recipe in both shells.
+[unix]
 set shell := ["bash", "-euo", "pipefail", "-c"]
+
+[windows]
+set shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command"]
 
 # `--locked` fails if uv.lock is out of date instead of silently rewriting it.
 uv_run := "uv --directory server run --locked"
@@ -47,8 +57,8 @@ typecheck: server-typecheck web-typecheck
 [parallel]
 test: server-test web-test desktop-test scripts-test
 
-# Check the 500-line rule and the design file hashes, then run lint, typecheck and test for the server, web and desktop, then the hook tests
-check: check-lines check-hashes lint typecheck test hooks-test
+# Check the 500-line rule and the design file hashes, then run lint, typecheck and test for the server, web, desktop and scripts
+check: check-lines check-hashes lint typecheck test
 
 # Build the server packages, the web bundle and the desktop app
 [parallel]
@@ -95,20 +105,7 @@ licenses-check: web-setup
 
 # Audit the server and web dependencies for known vulnerabilities, failing on any with a fix
 deps-audit:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    work="$(mktemp -d)"
-    trap 'rm -rf "$work"' EXIT
-    # Every package in server/uv.lock, every dependency group included, pinned and hashed.
-    uv --directory server export --locked --all-groups --no-emit-project --quiet \
-        --format requirements-txt --output-file "$work/requirements.txt"
-    # Both tools exit with 1 when they find an advisory. `horkos check audit` decides what fails,
-    # and fails with 1 if a tool stopped without writing its report.
-    {{ uv_run }} pip-audit --disable-pip --requirement "$work/requirements.txt" \
-        --progress-spinner off --format json --output "$work/pip-audit.json" || true
-    pnpm --dir web audit --json --audit-level {{ web_audit_level }} >"$work/pnpm-audit.json" || true
-    {{ uv_run }} horkos check audit \
-        --pip-audit "$work/pip-audit.json" --pnpm-audit "$work/pnpm-audit.json"
+    uv run --no-project python scripts/deps_audit.py --web-audit-level {{ web_audit_level }}
 
 # Install the pre-commit, commit-msg and pre-push git hooks
 hooks-install:
@@ -118,11 +115,11 @@ hooks-install:
 hooks-run:
     {{ pre_commit }} run --all-files --show-diff-on-failure
 
-# Run the tests for the commit-msg checker
+# Run the tests for the git hooks in scripts/hooks/
 hooks-test:
-    scripts/hooks/test-check-commit-msg.sh
+    uv run --no-project python -m unittest discover --start-directory scripts/tests --pattern 'test_hook_*.py'
 
-# Run the tests for the Python scripts in scripts/, with the standard library's unittest
+# Run the tests for the Python scripts in scripts/, the hooks' included, with unittest
 scripts-test:
     uv run --no-project python -m unittest discover --start-directory scripts/tests --verbose
 
@@ -208,7 +205,7 @@ desktop-setup:
 [working-directory: 'desktop']
 desktop-lint:
     cargo fmt {{ desktop_manifest }} --check
-    cargo clippy {{ desktop_manifest }} --all-targets --locked -- -D warnings
+    cargo clippy {{ desktop_manifest }} --all-targets --locked '--' -D warnings
 
 # Format the desktop code with rustfmt
 [working-directory: 'desktop']

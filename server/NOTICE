@@ -1,1 +1,25 @@
-../NOTICE
+Horkos
+Copyright 2026 Thomas Bernier and contributors
+
+This product includes software developed by Thomas Bernier and contributors.
+
+Third-party components
+----------------------
+
+Atkinson Hyperlegible Next, in design/fonts/
+Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors
+(https://github.com/googlefonts/atkinson-hyperlegible-next)
+Licensed under the SIL Open Font License, Version 1.1. See
+design/licenses/atkinson-hyperlegible-next-OFL.txt.
+
+Atkinson Hyperlegible Mono, in design/fonts/
+Copyright 2020-2024 The Atkinson Hyperlegible Mono Project Authors
+(https://github.com/googlefonts/atkinson-hyperlegible-next-mono)
+Licensed under the SIL Open Font License, Version 1.1. See
+design/licenses/atkinson-hyperlegible-mono-OFL.txt.
+
+The copyright notices of both fonts declare no Reserved Font Name. The font files ship unmodified.
+
+Lucide icons, in design/assets/icons/
+Copyright (c) 2026 Lucide Icons and Contributors
+Licensed under the ISC License. See design/licenses/lucide-ISC.txt.

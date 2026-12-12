@@ -18,7 +18,6 @@ is looked up on PATH with `shutil.which`, which also finds `pnpm.cmd` on Windows
 import json
 import re
 import shutil
-import subprocess
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from importlib import metadata
@@ -33,6 +32,7 @@ from horkos.checks.license_policy import (
     PYTHON_ENVIRONMENT,
     Source,
 )
+from horkos.checks.process_tree import run_with_timeout
 
 # SPDX's value for "no licence information was found".
 NO_LICENSE = "NOASSERTION"
@@ -195,25 +195,22 @@ def run_inventory(root: Path, command: Sequence[str], timeout: float) -> bytes:
             f"install {command[0]}, or run just setup, then run the check again.",
         )
     shown = " ".join(command)
+    # The command comes from the repository's own policy file: trusted config, like the
+    # justfile. It runs with a list of arguments, never through a shell, in a process group of
+    # its own, so a timeout also stops what it started: on Windows, pnpm is a .cmd file, and the
+    # node.exe it starts would outlive cmd.exe.
     try:
-        # The command comes from the repository's own policy file: trusted config, like the
-        # justfile. It runs with a list of arguments, never through a shell.
-        completed = subprocess.run(  # noqa: S603
-            [program, *command[1:]],
-            cwd=root,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            check=False,
-            timeout=timeout,
-        )
-    except subprocess.TimeoutExpired as error:
-        raise InventoryError(f"{shown} timed out after {timeout:g}s") from error
-    if completed.returncode != 0:
-        tail = completed.stderr.decode(errors="replace").splitlines()[-OUTPUT_TAIL_LINES:]
+        finished = run_with_timeout([program, *command[1:]], root, timeout, merge_stderr=False)
+    except OSError as error:
+        raise InventoryError(f"{shown} could not start: {error.strerror or error}") from error
+    if finished.returncode is None:
+        raise InventoryError(f"{shown} timed out after {timeout:g}s")
+    if finished.returncode != 0:
+        tail = finished.errors.decode(errors="replace").splitlines()[-OUTPUT_TAIL_LINES:]
         # Prefixed, so that no line of the output can start a GitHub Actions workflow command.
         details = "".join(f"\n  | {line}" for line in tail)
-        raise InventoryError(f"{shown} exited with code {completed.returncode}{details}")
-    return completed.stdout
+        raise InventoryError(f"{shown} exited with code {finished.returncode}{details}")
+    return finished.output
 
 
 def _json(output: bytes, command: Sequence[str]) -> object:

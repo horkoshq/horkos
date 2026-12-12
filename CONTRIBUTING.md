@@ -25,15 +25,17 @@ Issues and pull requests are labelled by type, area and status. Issues marked `g
 
 ## Development setup
 
+Linux, macOS and native Windows are all supported, and everything below works on each. [docs/platforms.md](docs/platforms.md) lists the supported versions, what to install on each system, and the known limits.
+
 You need:
 
 - [Python](https://www.python.org/downloads/), at a version that `requires-python` in `server/pyproject.toml` allows. uv can also [install Python for you](https://docs.astral.sh/uv/guides/install-python/).
 - [uv](https://docs.astral.sh/uv/getting-started/installation/), which manages the Python server's environment and dependencies.
 - [Node.js](https://nodejs.org/en/download), at the version in `web/.node-version`, for the web UI.
 - pnpm, through [Corepack](https://github.com/nodejs/corepack#readme). Node.js 25 and later no longer include Corepack, so install it with `npm install --global corepack@latest`, then run `corepack enable`. Corepack then uses the pnpm version pinned in `web/package.json`.
-- [just](https://just.systems/man/en/packages.html), the task runner. CI and the dev container use the version in `.just-version`. To install that version, run `scripts/install-just.sh ~/.local/bin`, or name any other directory on your `PATH`. The script checks the download against a pinned SHA-256.
+- [just](https://just.systems/man/en/packages.html), the task runner. CI and the dev container use the version in `.just-version`. To install that version, run `uv run --no-project python scripts/install-just.py ~/.local/bin`, or name any other directory on your `PATH`. The script checks the download against the SHA-256 pinned in `.just-checksums`, the one place the checksums live.
 - [Rust through rustup](https://www.rust-lang.org/tools/install), for the desktop app. You don't need to pick a Rust version: rustup installs the toolchain pinned in `desktop/rust-toolchain.toml`, with rustfmt and Clippy, the first time a `desktop-*` recipe runs.
-- [Tauri's system prerequisites](https://v2.tauri.app/start/prerequisites/), for the desktop app. On Linux that means WebKitGTK 4.1 and a few other system packages; the page gives the install command for each distribution. On macOS, the Xcode Command Line Tools are enough: run `xcode-select --install`. You don't need the Tauri CLI.
+- [Tauri's system prerequisites](https://v2.tauri.app/start/prerequisites/), for the desktop app. On Linux that means WebKitGTK 4.1 and a few other system packages; the page gives the install command for each distribution. On macOS, the Xcode Command Line Tools are enough: run `xcode-select --install`. On Windows, install the Visual Studio Build Tools with **Desktop development with C++**, and use Rust's MSVC toolchain; WebView2 is already part of Windows. You don't need the Tauri CLI.
 
 Then, from the repository root:
 
@@ -44,6 +46,16 @@ just check
 
 `just setup` installs the server, web and desktop dependencies and the git hooks. `just check` runs the same checks a pull request must pass.
 
+**On Windows**, install [Git for Windows](https://gitforwindows.org/) and work in PowerShell; you don't need bash. The commands are the same, except the folder you install `just` into:
+
+```powershell
+uv run --no-project python scripts/install-just.py "$HOME\.local\bin"
+just setup
+just check
+```
+
+`just` runs each recipe with Windows PowerShell there, and with bash on Linux and macOS. Every recipe line is one command that means the same in both, so a recipe never uses `&&`, pipes, redirection or `$(...)`: anything more goes in a standard-library Python script in `scripts/`.
+
 Every task is a `just` recipe. Run `just` on its own to list them. Each recipe runs from the repository root. The `server-*` recipes work on the Python project in `server/`, the `web-*` recipes work on the web UI in `web/`, the `desktop-*` recipes work on the Tauri app in `desktop/`, and the aggregate recipes run them together. The parts of an aggregate recipe run in parallel.
 
 | Recipe | What it does |
@@ -52,13 +64,13 @@ Every task is a `just` recipe. Run `just` on its own to list them. Each recipe r
 | `just lint` | Runs `server-lint`, `web-lint` and `desktop-lint`. It changes no files. |
 | `just fmt` | Runs `server-fmt`, `web-fmt` and `desktop-fmt`. |
 | `just typecheck` | Runs `server-typecheck` and `web-typecheck`. |
-| `just test` | Runs `server-test`, `web-test` and `desktop-test`. |
-| `just check` | Runs `lint`, then `typecheck`, then `test`, then `hooks-test`. |
+| `just test` | Runs `server-test`, `web-test`, `desktop-test` and `scripts-test`, which includes the hook tests. |
+| `just check` | Runs `check-lines` and `check-hashes`, then `lint`, then `typecheck`, then `test`. |
 | `just build` | Runs `server-build`, `web-build` and `desktop-build`. |
 | `just dev` | Starts the web dev server with `web-dev`. |
-| `just hooks-install` | Installs the `pre-commit` and `commit-msg` git hooks with `pre-commit install`. |
+| `just hooks-install` | Installs the `pre-commit`, `commit-msg` and `pre-push` git hooks with `pre-commit install`. |
 | `just hooks-run` | Runs every pre-commit hook on every file. |
-| `just hooks-test` | Runs the tests for the commit message checker in `scripts/hooks/`. |
+| `just hooks-test` | Runs the tests for the git hook scripts in `scripts/hooks/`. |
 | `just server-setup` | Installs the server and its dev tools from `server/uv.lock` with `uv sync --locked`. |
 | `just server-lint` | Runs `ruff check` and `ruff format --check`. It changes no files. |
 | `just server-fmt` | Applies Ruff's lint fixes, then formats the code with `ruff format`. |
@@ -92,7 +104,9 @@ When you commit, the hooks check the files you staged:
 - `web/`: Biome applies its safe fixes and formats the code.
 - `desktop/`: `cargo fmt --check` checks the formatting. Clippy is too slow for a commit hook, so it runs in `just check` and CI.
 
-The `commit-msg` hooks then check the message. They reject a commit with no `Signed-off-by:` trailer (see [Sign your commits](#sign-your-commits-dco)), a message with tool attribution (see [AI-assisted contributions](#ai-assisted-contributions)), and a first line that breaks the [commit rules](#commits). `just hooks-test` runs the tests of the first two checks.
+The `commit-msg` hooks then check the message. They reject a commit with no `Signed-off-by:` trailer (see [Sign your commits](#sign-your-commits-dco)), a message with tool attribution (see [AI-assisted contributions](#ai-assisted-contributions)), and a first line that breaks the [commit rules](#commits).
+
+This repository's own hooks are standard-library Python scripts in `scripts/hooks/`, run with `uv run --no-project python`, never through a shell or a shebang, so they work the same on Windows. `just hooks-test` runs their tests.
 
 When you push, the `pre-push` hook scans what the push publishes for private terms. It passes at once unless you keep a private term list: see [Private term scan](#private-term-scan).
 
@@ -119,7 +133,7 @@ The CI workflow, `.github/workflows/ci.yml`, runs on every pull request and ever
 
 Each step runs the same `just` recipe you run locally, with the tool versions pinned in the repository, so passing locally and passing in CI mean the same thing.
 
-The check that matters is **CI passed**. It succeeds only when every job above succeeds on every platform, so it is the one to watch on your pull request. Windows joins the workflow in a later release.
+The check that matters is **CI passed**. It succeeds only when every job above succeeds on every platform, so it is the one to watch on your pull request. Windows runners join the workflow next: see [docs/platforms.md](docs/platforms.md#what-p05-5-adds).
 
 ## Security checks
 
@@ -154,7 +168,7 @@ Run the licence check and the audit locally with `just security`, or one at a ti
 
 - Otherwise, replace the dependency. A new licence goes on the allow list only after it has been agreed in an issue, and it must go on both lists.
 
-**Tool versions updated by hand.** Dependabot does not update these files, so update them in a pull request of their own: `web/.node-version`, `desktop/rust-toolchain.toml`, `.just-version`, and `required-version` in `server/pyproject.toml`.
+**Tool versions updated by hand.** Dependabot does not update these files, so update them in a pull request of their own: `web/.node-version`, `desktop/rust-toolchain.toml`, `.just-version` with the checksums in `.just-checksums`, and `required-version` in `server/pyproject.toml`.
 
 ## Private term scan
 
@@ -186,7 +200,7 @@ A malformed regular expression, or a list with no entries, fails with exit code 
 
 Binary files are skipped. It exits with 0 when nothing matches and 1 on any match, and supports `--json`.
 
-**The pre-push hook.** `just hooks-install` installs a `pre-push` hook that runs `horkos check terms --range` on exactly the commits being pushed, and scans the local and remote branch names too. `scripts/hooks/check-terms.sh` explains how it reads the refs pre-commit gives it for an update, a new branch, a deleted branch and a first push. pre-commit checks only the first branch of a push that names several, so push one branch at a time when you have a list. **Contributors without a list aren't affected:** with no list set, the hook prints one notice line and passes.
+**The pre-push hook.** `just hooks-install` installs a `pre-push` hook that runs `horkos check terms --range` on exactly the commits being pushed, and scans the local and remote branch names too. `scripts/hooks/check_terms.py` explains how it reads the refs pre-commit gives it for an update, a new branch, a deleted branch and a first push. pre-commit checks only the first branch of a push that names several, so push one branch at a time when you have a list. **Contributors without a list aren't affected:** with no list set, the hook prints one notice line and passes.
 
 **Before you post a pull request**, scan its title and body:
 
@@ -353,13 +367,16 @@ A pull request is ready for review when:
 
 `horkos check lines` (or `just check-lines`, which `just check` runs) fails if any file is over the limit. It checks the tracked files and the untracked files that are not ignored, or only the paths you pass it. It skips binary files and symlinks.
 
-Each line of `.horkos/generated.txt` is `<glob> | <command>`: a path relative to the repository root, where `*` and `?` match within one directory and `**` matches any number of directories, then one bash command, run from the repository root, that writes the matching files. Blank lines and lines starting with `#` are ignored. For example:
+Each line of `.horkos/generated.txt` is `<glob> | <command>`: a path relative to the repository root, where `*` and `?` match within one directory and `**` matches any number of directories, then the command that writes the matching files. Blank lines and lines starting with `#` are ignored.
+
+The command is one program and its arguments, run without a shell, so it works the same on Linux, macOS and Windows. It is split into arguments with POSIX shell quoting on every system, so write paths with `/`. It runs from the repository root, or from the directory a leading `in <directory>:` names. Shell operators and expansions (`&`, `|`, `;`, `<`, `>`, `$` and backticks) are refused with exit code 3 and the line number: put anything more in a standard-library Python script in `scripts/`. For example:
 
 ```text
 server/uv.lock | uv --directory server lock
+desktop/src-tauri/Cargo.lock | in desktop: cargo update --workspace --manifest-path src-tauri/Cargo.toml
 ```
 
-`horkos check generated` (or `just check-generated`) reruns every command and fails if the files differ from what is committed, or if a glob matches no tracked file, so no hand-written file can hide on that list. It may change your working tree and never reverts anything, so `just check` leaves it out. Its output tells you how to restore the files with `git restore`.
+`horkos check generated` (or `just check-generated`) reruns every command and fails if the files differ from what is committed, or if a command runs past its timeout (it then stops the command and everything it started), or if a glob matches no tracked file, so no hand-written file can hide on that list. It may change your working tree and never reverts anything, so `just check` leaves it out. Its output tells you how to restore the files with `git restore`.
 
 Both checks are enforced for you. The `check-lines` pre-commit hook runs `horkos check lines` on the files you stage, and it runs first, so a file over the limit is reported before any other hook changes files, and the commit fails. On every pull request and every push to `main`, the Repository checks workflow checks every file in the repository with `horkos check lines --format github`, and reruns the commands in `.horkos/generated.txt` with `horkos check generated`. With `--format github`, each file over the limit is printed as a GitHub error annotation, so it shows inline on the pull request, next to the file. If the generated-file check fails, the job log shows `git status --porcelain` and `git diff --stat`, so you can see which files the commands changed.
 

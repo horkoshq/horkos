@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from horkos.checks.files import ConfigError
+from horkos.checks.files import ConfigError, without_bom
 
 COMMIT_RULES = Path(".horkos/commits.toml")
 
@@ -169,7 +169,7 @@ def load_rules(root: Path) -> CommitRules:
             f"restore {name} from the main branch, then run the check again.",
         ) from error
     try:
-        text = data.decode()
+        text = without_bom(data).decode()
     except UnicodeDecodeError as error:
         raise ConfigError(f"{name} is not valid UTF-8", f"correct {name}.") from error
     return parse_rules(text, name)

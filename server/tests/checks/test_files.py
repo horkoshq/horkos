@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -55,7 +54,7 @@ def test_lists_tracked_and_untracked_but_not_ignored_files(repo: Repo) -> None:
 
 def test_skips_symlinks_and_deleted_files(repo: Repo) -> None:
     repo.write("real.txt", "x\n")
-    os.symlink("real.txt", repo.root / "link.txt")
+    repo.symlink("link.txt", "real.txt")
     repo.write("gone.txt", "x\n")
     repo.commit()
     (repo.root / "gone.txt").unlink()
@@ -76,7 +75,7 @@ def test_explicit_paths_are_resolved_against_the_root(
 
 def test_explicit_symlink_is_skipped(repo: Repo) -> None:
     repo.write("real.txt", "x\n")
-    os.symlink("real.txt", repo.root / "link.txt")
+    repo.symlink("link.txt", "real.txt")
     assert list_files(repo.root, ["link.txt"]) == []
 
 

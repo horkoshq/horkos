@@ -282,3 +282,19 @@ def test_the_program_is_found_on_path(tmp_path: Path, monkeypatch: pytest.Monkey
     monkeypatch.setattr(license_sources.shutil, "which", which)
     run_inventory(tmp_path, ("python-anything", "-c", "pass"), 30)
     assert seen == ["python-anything"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows finds programs by extension")
+def test_run_inventory_reports_a_program_that_cannot_start(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    program = tmp_path / "not-a-program"
+    program.write_text("neither a binary nor a script\n")
+    program.chmod(0o755)
+
+    def which(name: str) -> str:
+        return str(program)
+
+    monkeypatch.setattr(license_sources.shutil, "which", which)
+    with pytest.raises(InventoryError, match="could not start: Exec format error"):
+        run_inventory(tmp_path, ("not-a-program",), 30)

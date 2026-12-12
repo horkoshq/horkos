@@ -16,6 +16,8 @@ from horkos.cli import app
 if TYPE_CHECKING:
     from conftest import Repo
 
+# An absolute path on every system: "/r/a.py" alone has no drive, so Windows calls it relative.
+ABSOLUTE = str(Path("/r/a.py").resolve())
 GATE = "The call passes unchecked; the pre-commit hook and CI remain the gate."
 
 
@@ -44,13 +46,13 @@ def payload(tool: object, fields: object) -> str:
         ('{"tool_name": "Write"}', "tool_input is not a JSON object"),
         (payload("Write", {"content": "x"}), "tool_input.file_path is missing or not a string"),
         (payload("Write", {"file_path": 7, "content": "x"}), "tool_input.file_path is missing"),
-        (payload("Write", {"file_path": "/r/a.py"}), "tool_input.content is missing"),
-        (payload("Edit", {"file_path": "/r/a.py", "new_string": ""}), "tool_input.old_string"),
-        (payload("Edit", {"file_path": "/r/a.py", "old_string": ""}), "tool_input.new_string"),
+        (payload("Write", {"file_path": ABSOLUTE}), "tool_input.content is missing"),
+        (payload("Edit", {"file_path": ABSOLUTE, "new_string": ""}), "tool_input.old_string"),
+        (payload("Edit", {"file_path": ABSOLUTE, "old_string": ""}), "tool_input.new_string"),
         (
             payload(
                 "Edit",
-                {"file_path": "/r/a.py", "old_string": "", "new_string": "", "replace_all": "y"},
+                {"file_path": ABSOLUTE, "old_string": "", "new_string": "", "replace_all": "y"},
             ),
             "tool_input.replace_all is not a boolean",
         ),
@@ -92,7 +94,7 @@ def test_project_outside_a_repository_passes_with_a_note(repo: Repo, tmp_path: P
 def test_git_error_passes_with_a_note(repo: Repo, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PATH", str(repo.root / "no-git-here"))
     text = payload("Write", {"file_path": str(repo.root / "a.py"), "content": "x\n" * 600})
-    assert_passes_with_note(decide(text, repo.root), "not inside a git repository")
+    assert_passes_with_note(decide(text, repo.root), "git is not installed or not on PATH")
 
 
 def test_git_timeout_passes_with_a_note(repo: Repo, monkeypatch: pytest.MonkeyPatch) -> None:

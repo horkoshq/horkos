@@ -27,7 +27,7 @@ from horkos.checks.commit_title import (
     first_line,
     message_subject,
 )
-from horkos.checks.files import CheckError, UsageError, repo_root, run_git
+from horkos.checks.files import CheckError, UsageError, repo_root, run_git, without_bom
 from horkos.checks.security_cli import refuse_json_with_github
 from horkos.output import Console, ToneName, tone_item
 
@@ -93,7 +93,7 @@ def _read_title(title: str | None, stdin: bool, message_file: Path | None, root:
     if title is not None:
         return title
     if stdin or message_file is None:
-        return first_line(sys.stdin.buffer.read().decode(errors="replace"))
+        return first_line(without_bom(sys.stdin.buffer.read()).decode(errors="replace"))
     return message_subject(_read_message(message_file, root), _comment_char(root))
 
 
@@ -103,7 +103,7 @@ def _read_message(path: Path, root: Path) -> str:
     for candidate in candidates:
         if candidate.is_file():
             try:
-                return candidate.read_bytes().decode(errors="replace")
+                return without_bom(candidate.read_bytes()).decode(errors="replace")
             except OSError as error:
                 raise UsageError(
                     f"can't read the message file {path}: {error.strerror}",

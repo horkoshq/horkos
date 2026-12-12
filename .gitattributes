@@ -1,0 +1,21 @@
+# Line endings. Every text file is stored with LF and checked out with LF on every system,
+# Windows included, whatever core.autocrlf says. design/ holds byte-exact exports checked against
+# design/SHA256SUMS, and the copies in server/src/horkos/data/ must match them byte for byte, so a
+# checkout must never turn LF into CRLF. Git decides what is text; the types below are binary, so
+# git never converts or diffs them as text.
+* text=auto eol=lf
+
+*.gif binary
+*.gz binary
+*.icns binary
+*.ico binary
+*.jpeg binary
+*.jpg binary
+*.otf binary
+*.pdf binary
+*.png binary
+*.ttf binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.zip binary

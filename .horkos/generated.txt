@@ -2,22 +2,34 @@
 #
 # Every hand-written file in this repository is 500 lines or fewer, with no exceptions. A file is
 # exempt only when it is listed here together with the command that writes it, and every entry
-# must name that command. `horkos check generated` reruns each command from the repository root
-# and fails if its files differ from what is committed, so no hand-written file can hide here.
+# must name that command. `horkos check generated` reruns each command and fails if its files
+# differ from what is committed, so no hand-written file can hide here.
 #
 # Format: one entry per line, `<glob> | <command>`, split on the first ` | `. The glob is a path
 # relative to the repository root: `*` and `?` match within one directory and `**` matches any
-# number of directories. The command is one bash command line. Blank lines and lines starting
-# with `#` are ignored.
+# number of directories. Blank lines and lines starting with `#` are ignored.
+#
+# The command is one program and its arguments, run without a shell, so it works the same on
+# Linux, macOS and Windows. It is split into arguments with POSIX shell quoting, so write paths
+# with `/`. Shell operators and expansions (`&`, `|`, `;`, `<`, `>`, `$` and backticks) are
+# refused with an error that names the line. The command runs from the repository root, or from
+# the directory a leading `in <directory>:` names, relative to the root:
+#   desktop/src-tauri/Cargo.lock | in desktop: cargo update --workspace
 #
 # Each lockfile command brings the lockfile in line with its manifest without upgrading anything.
 
 server/uv.lock | uv --directory server lock
 web/pnpm-lock.yaml | pnpm --dir web install --lockfile-only --no-frozen-lockfile
-desktop/src-tauri/Cargo.lock | cd desktop && cargo update --workspace --manifest-path src-tauri/Cargo.toml
+# Cargo runs in desktop/ so that rustup uses the toolchain pinned in desktop/rust-toolchain.toml.
+desktop/src-tauri/Cargo.lock | in desktop: cargo update --workspace --manifest-path src-tauri/Cargo.toml
 
 # Copies of design files that the CLI reads at run time, so the wheel ships them. The script copies
 # them byte for byte; never edit them by hand.
 server/src/horkos/data/states.json | uv run --no-project python scripts/copy-design-data.py
 server/src/horkos/data/banner.txt | uv run --no-project python scripts/copy-design-data.py
 server/src/horkos/data/banner-compact.txt | uv run --no-project python scripts/copy-design-data.py
+
+# Copies of the root LICENSE and NOTICE, which the Python package ships. uv_build reads license
+# files only from inside server/, and symlinks don't survive Windows checkouts. Edit the root files.
+server/LICENSE | uv run --no-project python scripts/copy-license-files.py
+server/NOTICE | uv run --no-project python scripts/copy-license-files.py

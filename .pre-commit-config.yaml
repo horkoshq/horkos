@@ -5,6 +5,10 @@
 #
 # Remote hooks are pinned to a full commit SHA, as `pre-commit autoupdate --freeze` writes them.
 # Ruff, Pyright and Biome run from the projects' own lockfiles, so their versions are pinned there.
+#
+# Every local hook runs the same on Linux, macOS and Windows: its entry names a program, never a
+# shell or a shebang. The scripts in scripts/hooks/ are standard-library Python, run as
+# `uv run --no-project python scripts/hooks/<name>.py`. Their tests run with `just hooks-test`.
 
 minimum_pre_commit_version: "4.4.0"
 default_install_hook_types: [pre-commit, commit-msg, pre-push]
@@ -71,18 +75,18 @@ repos:
   - repo: local
     hooks:
       # The Ruff hooks use the Ruff version pinned in server/uv.lock, on the staged files under
-      # server/. scripts/hooks/ruff.sh runs `uv --directory server run --locked ruff` with the
+      # server/. scripts/hooks/ruff.py runs `uv --directory server run --locked ruff` with the
       # arguments below and removes the leading server/ from each file path.
       - id: ruff-check
         name: ruff check
-        entry: scripts/hooks/ruff.sh check --fix --force-exclude
+        entry: uv run --no-project python scripts/hooks/ruff.py check --fix --force-exclude
         language: unsupported
         files: ^server/.*\.pyi?$
         require_serial: true
 
       - id: ruff-format
         name: ruff format
-        entry: scripts/hooks/ruff.sh format --force-exclude
+        entry: uv run --no-project python scripts/hooks/ruff.py format --force-exclude
         language: unsupported
         files: ^server/.*\.pyi?$
         require_serial: true
@@ -98,23 +102,24 @@ repos:
       - id: biome
         name: biome check
         # Uses the Biome version pinned in web/package.json, on the staged files under web/.
-        entry: scripts/hooks/biome-check.sh
-        language: unsupported_script
+        entry: uv run --no-project python scripts/hooks/biome_check.py
+        language: unsupported
         files: ^web/
         types: [text]
 
       - id: cargo-fmt
         name: cargo fmt
-        # Runs in desktop/ so that rustup uses the toolchain pinned in desktop/rust-toolchain.toml.
-        entry: bash -c 'cd desktop && cargo fmt --manifest-path src-tauri/Cargo.toml --check'
+        # scripts/hooks/cargo_fmt.py runs cargo in desktop/, so that rustup uses the toolchain
+        # pinned in desktop/rust-toolchain.toml.
+        entry: uv run --no-project python scripts/hooks/cargo_fmt.py
         language: unsupported
         files: ^desktop/.*\.rs$
         pass_filenames: false
 
       - id: check-commit-msg
         name: check commit message
-        entry: scripts/hooks/check-commit-msg.sh
-        language: unsupported_script
+        entry: uv run --no-project python scripts/hooks/check_commit_msg.py
+        language: unsupported
         stages: [commit-msg]
 
       # Checks the header of the message against the commit rules in .horkos/commits.toml, the
@@ -128,15 +133,15 @@ repos:
         stages: [commit-msg]
 
       # Scans exactly what a push publishes for private terms, with `horkos check terms --range`.
-      # The script turns the refs pre-commit sets into the range: see its comments for an update,
+      # The script turns the refs pre-commit sets into the range: see its docstring for an update,
       # a new branch, a deleted branch and a first push. It skips and passes when no private term
       # list is set, so CI, which has no list, has no job for it. `verbose` shows its one line
       # even when it passes: the notice that it skipped, or what it scanned. See "Private term
       # scan" in CONTRIBUTING.md.
       - id: check-terms
         name: check for private terms
-        entry: scripts/hooks/check-terms.sh
-        language: unsupported_script
+        entry: uv run --no-project python scripts/hooks/check_terms.py
+        language: unsupported
         stages: [pre-push]
         always_run: true
         pass_filenames: false
