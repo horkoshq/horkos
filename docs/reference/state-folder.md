@@ -139,4 +139,6 @@ The lock is the operating system's: `flock` on Linux and macOS, and a byte-range
 
 Locks on network file systems, such as NFS and SMB shares, may not keep a second server out, and SQLite warns that network file systems can corrupt a database. Keep the state folder on a local disk. On Linux, `horkos serve` logs a warning when the folder is on a network file system, and on Windows when it's a network path such as `\\server\share`. It's only a warning: the server still starts. macOS has no such check yet.
 
+Secrets are never in the state folder: API keys and tokens live in your OS keychain or your environment, as [Secrets](secrets.md) says, so a copy or backup of the folder holds none.
+
 Later versions add their files here, such as the room's access token, its logs and its backups, and this page lists each one.

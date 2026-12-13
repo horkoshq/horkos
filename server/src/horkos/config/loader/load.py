@@ -16,6 +16,7 @@ from horkos.config.loader.keys import VERSION_KEY, config_keys
 from horkos.config.loader.layers import Flags, layer, sources_of
 from horkos.config.loader.read_yaml import read_yaml
 from horkos.config.loader.role_files import role_file_problems
+from horkos.config.loader.secret_guard import secret_problems
 from horkos.config.loader.sources import KeyPath, Source
 from horkos.config.loader.validation import validation_problems
 from horkos.config.root import HorkosConfig
@@ -88,12 +89,21 @@ def load_config(
     overrides, environment_problems = read_environment(environ, keys)
     problems.extend(environment_problems)
     layered = layer(document, overrides, flags or {}, keys)
+    # A secret is a problem whatever else is wrong. Validation's own problem at the same key
+    # could quote the value, so it's dropped (horkos.secrets.config_guard).
+    secrets = secret_problems(layered.data, layered.origins)
+    problems.extend(secrets)
+    guarded = [problem.key for problem in secrets if problem.key is not None]
     config: HorkosConfig | None = None
     try:
         config = HorkosConfig.model_validate(layered.data)
     except ValidationError as error:
         found = validation_problems(error, layered, keys)
-        problems.extend(problem for problem in found if problem.key not in skip)
+        problems.extend(
+            problem
+            for problem in found
+            if problem.key not in skip and not _within(problem.key, guarded)
+        )
     invalid = {problem.key for problem in problems if problem.key is not None}
     pending = {Path(each).resolve() for each in files}
     problems.extend(role_file_problems(layered, file.parent, invalid, pending))
@@ -103,6 +113,10 @@ def load_config(
         raise ConfigLoadError(problems)
     sources = MappingProxyType(sources_of(config, layered.origins))
     return LoadedConfig(config, file, file.parent, sources, script)
+
+
+def _within(key: KeyPath | None, guarded: list[KeyPath]) -> bool:
+    return key is not None and any(key.is_within(each) for each in guarded)
 
 
 def _shown(file: Path, cwd: Path) -> PurePath:

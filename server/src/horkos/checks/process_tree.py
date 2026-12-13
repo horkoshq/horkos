@@ -6,7 +6,8 @@ Linux and macOS, and with `taskkill /F /T` on Windows, which ends the process an
 descendant it can still trace through their parent process ids.
 
 The output goes to a temporary file rather than a pipe, so a descendant that outlives the command
-and still holds the output open can never keep this waiting.
+and still holds the output open can never keep this waiting. The command, and taskkill, get
+child_environment(): no HORKOS_SECRET_ variable reaches them (horkos.secrets).
 """
 
 import contextlib
@@ -20,6 +21,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from horkos.secrets import child_environment
 
 # subprocess defines CREATE_NEW_PROCESS_GROUP only on Windows. Its value is fixed by the Windows
 # API, so it is written here for the code path that the tests run on every system.
@@ -81,6 +84,7 @@ def stop_tree(
         with contextlib.suppress(OSError, subprocess.TimeoutExpired):
             run(
                 ["taskkill", "/F", "/T", "/PID", str(process.pid)],
+                env=child_environment(),
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 check=False,
@@ -121,6 +125,7 @@ def run_with_timeout(
         process = subprocess.Popen(  # noqa: S603
             list(argv),
             cwd=cwd,
+            env=child_environment(),
             stdin=subprocess.DEVNULL,
             stdout=log,
             stderr=subprocess.STDOUT if merge_stderr else error_log,

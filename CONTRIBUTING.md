@@ -244,7 +244,7 @@ Text from outside, such as file names, package names or command output, is clean
 
 **Support `--json`.** With `--json`, the writers print nothing; `out.finish` prints the items, the result and the summary as one JSON document, with the state ids from `states.json` and no symbols or colour. A command that doesn't end with `finish` prints its own document with `out.json(...)` when `out.json_mode` is set.
 
-Test the command with `typer.testing.CliRunner` and check its output, its `--json` document and its exit codes.
+Test the command with `typer.testing.CliRunner` and check its output, its `--json` document and its exit codes. A command that needs an API key or token gets it with `horkos.secrets.get_secret` or `require_secret`, and adds its entry to `KNOWN_SECRETS` with the feature that needs it. A secret is a `SecretValue`: call `.reveal()` only at the one place that sends it, and never print, log or put one in `--json`, an error or the ledger. Start every process with `env=child_environment(...)`, passing a session only the one variable it needs through `extra`: `server/tests/secrets/test_conventions.py` fails on any process started without it. See [Secrets](docs/reference/secrets.md) and [ADR-0008](docs/adr/0008-secrets.md).
 
 ## Adding a config section
 

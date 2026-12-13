@@ -22,6 +22,7 @@ nav:
       - JSON Schema: schema/horkos.schema.json
       - Ledger: reference/ledger.md
       - State folder: reference/state-folder.md
+      - Secrets: reference/secrets.md
       - Engines: reference/engines.md
       - Fake engine: reference/fake-engine.md
       - Sample repo: reference/sample-repo.md

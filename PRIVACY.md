@@ -65,6 +65,8 @@ Agents run commands on your machine with your user account's access. A command a
 
 Horkos keeps API keys and tokens out of `horkos.yaml` and out of the event ledger.
 
+Your secrets stay in your operating system's keychain or in your environment, and are never sent anywhere except to the service they belong to. See [Secrets](docs/reference/secrets.md).
+
 These safeguards are planned and not built yet:
 
 - redaction of secrets before anything is written to the state folder

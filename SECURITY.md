@@ -72,6 +72,8 @@ Horkos runs coding agents that have a shell on the operator's machine. An agent 
 
 The room server (`horkos serve`) listens on this machine only, on a loopback address or an owner-only Unix socket, and refuses requests whose host or origin it doesn't know. To reach it from elsewhere, put it behind a proxy that authenticates. [ADR-0007](docs/adr/0007-room-server-security-model.md) sets out the model.
 
+API keys and tokens live in the OS keychain, through an allowlist of secure backends with no plaintext fallback, or in `HORKOS_SECRET_` variables and owner-only files; no command prints one, and no process Horkos starts inherits one. [ADR-0008](docs/adr/0008-secrets.md) says what this protects against and what it doesn't.
+
 Automated scanning: gitleaks (secrets), CodeQL (code), dependency review, pip-audit and pnpm audit (vulnerable dependencies) and a dependency licence check run on every pull request, on `main` and weekly; OpenSSF Scorecard runs on `main`; Dependabot proposes updates weekly. See "Security checks" in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 For how Horkos handles your data, see [PRIVACY.md](PRIVACY.md).

@@ -63,7 +63,7 @@ The value reads like an unquoted YAML value: `8800` is a number and `true` is tr
 
 Lists, such as `agents`, can't be set from the environment, and neither can the keys inside them. A variable can only name an item by its place in the list, so adding or removing an agent would quietly change which agent it sets. Edit lists in `horkos.yaml`.
 
-A variable that names no key is an error, not something to ignore, so a typo can't go unnoticed. Variables with no double underscore, such as `HORKOS_CONFIG`, are settings of the tool, not overrides.
+A variable that names no key is an error, not something to ignore, so a typo can't go unnoticed. Variables with no double underscore, such as `HORKOS_CONFIG`, are settings of the tool, not overrides. No API key or token goes in `horkos.yaml` or an override: Horkos refuses a value shaped like a documented token, and a key named like a secret, such as `api_key`, at its line. Store secrets with `horkos secret set`, or in `HORKOS_SECRET_<NAME>` variables on a server, as [Secrets](../reference/secrets.md) explains.
 
 ## Editor setup
 

@@ -29,7 +29,7 @@ See docs/reference/state-folder.md. Import from this package, never from its mod
 
 from horkos.state.filesystems import network_warning
 from horkos.state.holder import SERVER, Holder, read_holder
-from horkos.state.location import LEDGER_NAME, StateLocation, state_folder_for
+from horkos.state.location import LEDGER_NAME, StateLocation, project_id, state_folder_for
 from horkos.state.lock import StateLock, running_server
 from horkos.state.paths import BadName, PathTooLong, state_path
 from horkos.state.refusal import StateLocked
@@ -44,6 +44,7 @@ __all__ = [
     "StateLock",
     "StateLocked",
     "network_warning",
+    "project_id",
     "read_holder",
     "running_server",
     "state_folder_for",

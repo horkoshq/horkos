@@ -16,6 +16,9 @@
                                     default applies
      \e[36mhorkos config schema\e[0m           Print the JSON Schema for editors
      \e[36mhorkos config migrate\e[0m          Update horkos.yaml to this version's format
+     \e[36mhorkos secret set <name>\e[0m       Save an API key or token to your keychain
+     \e[36mhorkos secret list\e[0m             Show which secrets are set, and where from
+     \e[36mhorkos secret check\e[0m            Check that a secure keychain works here
      \e[36mhorkos roles check\e[0m             Check the role files
      \e[36mhorkos roles show <agent>\e[0m      Show an agent's role, filled in
      \e[36mhorkos serve\e[0m                   Start the room server

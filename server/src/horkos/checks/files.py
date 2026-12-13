@@ -9,6 +9,7 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path, PurePosixPath
 
 from horkos.output.exit_codes import ExitCode
+from horkos.secrets import child_environment
 
 GIT_TIMEOUT_SECONDS = 60
 UTF8_BOM = b"\xef\xbb\xbf"
@@ -73,6 +74,7 @@ def _git(cwd: Path, args: Sequence[str]) -> subprocess.CompletedProcess[bytes]:
         return subprocess.run(  # noqa: S603
             ["git", *args],  # noqa: S607
             cwd=cwd,
+            env=child_environment(),
             capture_output=True,
             check=False,
             timeout=GIT_TIMEOUT_SECONDS,
