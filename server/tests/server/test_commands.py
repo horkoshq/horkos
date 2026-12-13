@@ -167,7 +167,7 @@ def test_a_held_state_folder_is_refused_with_exit_4_and_who_holds_it(tmp_path: P
     """The whole refusal, word for word, while a server in this process holds the folder."""
     (tmp_path / "state").mkdir()
     with StateLock.acquire(tmp_path / "state", "server") as lock:
-        lock.listening(("http://127.0.0.1:8787",))
+        lock.record(listening=("http://127.0.0.1:8787",))
         code, out, err = serve(tmp_path, "--port", "0")
     started = lock.holder.started.astimezone()
     assert (code, out) == (ExitCode.REFUSED, "")
@@ -175,8 +175,8 @@ def test_a_held_state_folder_is_refused_with_exit_4_and_who_holds_it(tmp_path: P
         "error: Another Horkos server is already using this state folder.",
         f"  Process {os.getpid()} started at {started:%H:%M} (just now), Horkos "
         f"{lock.holder.version}, listening on http://127.0.0.1:8787.",
-        "fix: stop that server (Ctrl+C in its terminal), or point this one at another state "
-        "folder with paths.state or --ledger.",
+        "fix: stop that server (horkos stop, or Ctrl+C in its terminal), or point this one at "
+        "another state folder with paths.state or --ledger.",
     ]
     assert not (tmp_path / "state" / "ledger.db").exists()
 

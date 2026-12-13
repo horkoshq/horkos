@@ -2,42 +2,47 @@
    Every verdict is bound to the commit it was sworn on.
 
    Get started
-     \e[36mhorkos config validate\e[0m        Check horkos.yaml and list every problem
-     \e[36mhorkos config explain [key]\e[0m   Explain a key and where its value was set
-     \e[36mhorkos config models\e[0m          Show each agent's model and effort, and
-                                   where they came from
-     \e[36mhorkos config set\e[0m             Change one setting in horkos.yaml
-     \e[36mhorkos config unset\e[0m           Remove a setting from horkos.yaml, so its
-                                   default applies
-     \e[36mhorkos config schema\e[0m          Print the JSON Schema for editors
-     \e[36mhorkos config migrate\e[0m         Update horkos.yaml to this version's format
-     \e[36mhorkos roles check\e[0m            Check the role files
-     \e[36mhorkos roles show <agent>\e[0m     Show an agent's role, filled in
-     \e[36mhorkos serve\e[0m                  Start the room server
+     \e[36mhorkos config validate\e[0m         Check horkos.yaml and list every problem
+     \e[36mhorkos config explain [key]\e[0m    Explain a key and where its value was set
+     \e[36mhorkos config models\e[0m           Show each agent's model and effort, and
+                                    where they came from
+     \e[36mhorkos config set\e[0m              Change one setting in horkos.yaml
+     \e[36mhorkos config unset\e[0m            Remove a setting from horkos.yaml, so its
+                                    default applies
+     \e[36mhorkos config schema\e[0m           Print the JSON Schema for editors
+     \e[36mhorkos config migrate\e[0m          Update horkos.yaml to this version's format
+     \e[36mhorkos roles check\e[0m             Check the role files
+     \e[36mhorkos roles show <agent>\e[0m      Show an agent's role, filled in
+     \e[36mhorkos serve\e[0m                   Start the room server
+     \e[36mhorkos stop\e[0m                    Stop the room server
    Checks
-     \e[36mhorkos check lines\e[0m            Find hand-written files over the line limit
-     \e[36mhorkos check generated\e[0m        Rerun the commands that write generated
-                                   files
-     \e[36mhorkos check licenses\e[0m         Check dependency licences against the policy
-     \e[36mhorkos check audit\e[0m            Find dependencies with a fixable
-                                   vulnerability
-     \e[36mhorkos check hashes\e[0m           Prove exported files match their SHA-256
-                                   manifest
-     \e[36mhorkos check terms\e[0m            Find private terms before they leave this
-                                   machine
-     \e[36mhorkos check commit-title\e[0m     Check a commit or PR title against the
-                                   commit rules
+     \e[36mhorkos check lines\e[0m             Find hand-written files over the line limit
+     \e[36mhorkos check generated\e[0m         Rerun the commands that write generated
+                                    files
+     \e[36mhorkos check licenses\e[0m          Check dependency licences against the
+                                    policy
+     \e[36mhorkos check audit\e[0m             Find dependencies with a fixable
+                                    vulnerability
+     \e[36mhorkos check hashes\e[0m            Prove exported files match their SHA-256
+                                    manifest
+     \e[36mhorkos check terms\e[0m             Find private terms before they leave this
+                                    machine
+     \e[36mhorkos check commit-title\e[0m      Check a commit or PR title against the
+                                    commit rules
    Try and test
-     \e[36mhorkos fake run <script>\e[0m      Run a fake engine script and see each event
-     \e[36mhorkos sample create <path>\e[0m   Create a made-up project repo to try Horkos
-                                   on
+     \e[36mhorkos fake run <script>\e[0m       Run a fake engine script and see each event
+     \e[36mhorkos sample create <path>\e[0m    Create a made-up project repo to try Horkos
+                                    on
    History
-     \e[36mhorkos ledger list\e[0m            List the room's events, newest first
-     \e[36mhorkos ledger show <seq>\e[0m      Show one event in full
-     \e[36mhorkos ledger stats\e[0m           Count events by type
-     \e[36mhorkos ledger export\e[0m          Export events as JSON Lines
-     \e[36mhorkos ledger path\e[0m            Print the ledger file's path
-     \e[36mhorkos ledger check\e[0m           Check the ledger for damage
-     \e[36mhorkos ledger migrate\e[0m         Update an older ledger, after a backup
+     \e[36mhorkos ledger list\e[0m             List the room's events, newest first
+     \e[36mhorkos ledger show <seq>\e[0m       Show one event in full
+     \e[36mhorkos ledger stats\e[0m            Count events by type
+     \e[36mhorkos ledger export\e[0m           Export events as JSON Lines
+     \e[36mhorkos ledger path\e[0m             Print the ledger file's path
+     \e[36mhorkos ledger check\e[0m            Check the ledger for damage
+     \e[36mhorkos ledger migrate\e[0m          Update an older ledger, after a backup
+     \e[36mhorkos state path\e[0m              Print this project's state folder
+     \e[36mhorkos state list\e[0m              List every project's state folder
+     \e[36mhorkos state attach <folder>\e[0m   Attach a state folder to a moved project
 
    Run horkos <command> --help for details.

@@ -21,6 +21,7 @@ TOOL_SETTINGS = {
     "HORKOS_PRIVATE_TERMS": "names the private term list",
     "HORKOS_UPDATE_SNAPSHOTS": "rewrites the home screen snapshots in the tests",
     "HORKOS_BENCHMARK": "runs the ledger benchmark in the tests",
+    "HORKOS_STATE_HOME": "moves the root of the standard state folders",
 }
 """Every HORKOS_ variable that is one of the tool's settings, not a key of horkos.yaml."""
 

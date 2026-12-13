@@ -224,7 +224,7 @@ def test_migrated_meanwhile_by_another_process(old: Path, monkeypatch: pytest.Mo
 
 def test_refused_with_exit_4_while_the_server_holds_the_folder(old: Path) -> None:
     with StateLock.acquire(old.parent, "server") as lock:
-        lock.listening(("http://127.0.0.1:8787",))
+        lock.record(listening=("http://127.0.0.1:8787",))
         result = migrate(old, "--yes")
         document = json.loads(migrate(old, "--check", "--json").stdout)
     assert result.exit_code == ExitCode.REFUSED
@@ -232,7 +232,7 @@ def test_refused_with_exit_4_while_the_server_holds_the_folder(old: Path) -> Non
     assert lines[0] == "error: Another Horkos server is already using this state folder."
     assert lines[1].startswith(f"  Process {os.getpid()} started at ")
     assert lines[1].endswith(", listening on http://127.0.0.1:8787.")
-    assert lines[2].startswith("fix: stop that server (Ctrl+C in its terminal)")
+    assert lines[2].startswith("fix: stop that server (horkos stop, or Ctrl+C in its terminal)")
     assert result.stdout == ""
     assert version_of(old) == 1
     assert backups(old) == []
@@ -243,8 +243,8 @@ def test_refused_with_exit_4_while_the_server_holds_the_folder(old: Path) -> Non
         "holder": lock.holder.data(),
         "error": "Another Horkos server is already using this state folder.",
         "fix": [
-            "stop that server (Ctrl+C in its terminal), or point this one at another state "
-            "folder with paths.state or --ledger."
+            "stop that server (horkos stop, or Ctrl+C in its terminal), or point this one at "
+            "another state folder with paths.state or --ledger."
         ],
     }
     assert migrate(old, "--yes").exit_code == 0  # Once the server has stopped.

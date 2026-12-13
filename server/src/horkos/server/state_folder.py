@@ -1,7 +1,8 @@
 """The server's state folder: where it is, and the lock the server holds on it for its whole life.
 
 run_server works out the folder (locate), takes its lock before the ledger is opened (claim_state),
-and records in server.json where it listens once it does (recording). The lock is released last,
+and records in server.json where it listens once it does (recording) and, on Windows, its stop
+event (record). The lock is released last,
 after the ledger is closed and the socket removed, and on every failed start too, since
 claim_state is a context manager. A forced exit (a second Ctrl+C) and a crash leave the release to
 the OS, which drops the lock with the process; the server.json left behind is overwritten by the
@@ -13,12 +14,12 @@ from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
 
-from horkos.config import LoadedConfig
+from horkos.config import CONFIG_NAME, LoadedConfig
 from horkos.output import ExitCode
 from horkos.server.context import ServeError
 from horkos.state import (
     SERVER,
-    NoStateFolder,
+    PathTooLong,
     StateLocation,
     StateLock,
     StateLocked,
@@ -30,15 +31,16 @@ LOG = logging.getLogger("horkos.server")
 
 
 def locate(loaded: LoadedConfig, ledger: Path | None, home: Path) -> StateLocation:
-    """The state folder and the ledger: the folder of `ledger`, or paths.state."""
+    """The state folder and the ledger, by the one rule: the folder of `ledger`, paths.state, or
+    the project's standard state folder, made if it's missing."""
     try:
         return state_folder_for(loaded, ledger, home=home)
-    except NoStateFolder:
-        raise ServeError(
-            "No state folder for the ledger: paths.state isn't set.",
-            "set paths.state in horkos.yaml, or pass the ledger file with --ledger PATH. "
-            "This version of Horkos has no standard state folder for your system yet.",
-        ) from None
+    except PathTooLong as error:
+        raise ServeError(error.what, error.fix) from None
+    except OSError as error:
+        what = f"Can't make the project's state folder: {error.strerror or error}."
+        fix = f"check that you can write to its folder, or set paths.state in {CONFIG_NAME}."
+        raise ServeError(what, fix, ExitCode.FAILED) from None
 
 
 @contextmanager
@@ -69,10 +71,16 @@ def recording(
     logged and the server goes on: server.json only explains, the lock decides."""
 
     def ready(where: tuple[str, ...]) -> None:
-        try:
-            lock.listening(where)
-        except OSError as error:
-            LOG.warning("Can't write server.json", extra={"fields": {"error": str(error)}})
+        record(lock, listening=where)
         on_ready(where)
 
     return ready
+
+
+def record(lock: StateLock, **changes: str | tuple[str, ...]) -> None:
+    """Record `changes` in server.json. A failed write is logged and the server goes on:
+    server.json only explains, the lock decides."""
+    try:
+        lock.record(**changes)
+    except OSError as error:
+        LOG.warning("Can't write server.json", extra={"fields": {"error": str(error)}})

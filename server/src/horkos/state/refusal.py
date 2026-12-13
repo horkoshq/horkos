@@ -48,7 +48,7 @@ def refusal(holder: Holder | None, now: datetime) -> tuple[str, str, str]:
         what = f"The command horkos {holder.purpose} is already using this state folder."
         return what, f"{facts}.", f"wait for it to finish, {ELSEWHERE}"
     where = f"listening on {' and '.join(holder.listening)}" if holder.listening else "starting"
-    fix = f"stop that server (Ctrl+C in its terminal), {ELSEWHERE}"
+    fix = f"stop that server (horkos stop, or Ctrl+C in its terminal), {ELSEWHERE}"
     return "Another Horkos server is already using this state folder.", f"{facts}, {where}.", fix
 
 

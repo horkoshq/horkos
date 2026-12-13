@@ -9,7 +9,8 @@ import pytest
 @pytest.fixture(autouse=True)
 def in_tmp_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     for name in list(os.environ):
-        if name.upper().startswith("HORKOS_"):
+        # HORKOS_STATE_HOME stays: tests/conftest.py points it at the test's own state root.
+        if name.upper().startswith("HORKOS_") and name.upper() != "HORKOS_STATE_HOME":
             monkeypatch.delenv(name)
     monkeypatch.setenv("COLUMNS", "200")
     monkeypatch.chdir(tmp_path)

@@ -13,8 +13,8 @@ HOST = socket.gethostname()
 STARTED = datetime(2026, 12, 12, 21, 2, tzinfo=UTC)
 NOW = STARTED + timedelta(minutes=12, seconds=30)
 FIX_SERVER = (
-    "stop that server (Ctrl+C in its terminal), or point this one at another state folder with "
-    "paths.state or --ledger."
+    "stop that server (horkos stop, or Ctrl+C in its terminal), or point this one at another "
+    "state folder with paths.state or --ledger."
 )
 
 

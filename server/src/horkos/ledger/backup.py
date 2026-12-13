@@ -24,6 +24,7 @@ from horkos.ledger.connect import file_uri, open_reader
 from horkos.ledger.errors import LedgerError
 from horkos.ledger.integrity import quick_check
 from horkos.ledger.layout import ledger_version
+from horkos.state.paths import BadName, state_path
 
 PRIVATE = 0o600
 """The backup's permissions while it's written, before it's given the ledger's own."""
@@ -33,7 +34,10 @@ def _new_file(path: Path, version: int) -> Path:
     """A new, empty backup file, made with exclusive creation so no file is ever overwritten."""
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
     while True:
-        target = backup_path(path, version)
+        try:  # Every name made in a state folder works on every system: horkos.state.paths.
+            target = state_path(path.parent, backup_path(path, version).name)
+        except BadName as error:
+            raise LedgerError(str(error), "rename the ledger file, then run this again.") from None
         try:
             os.close(os.open(target, flags, PRIVATE))
         except FileExistsError:  # Taken since backup_path looked: try the next number.
@@ -77,6 +81,8 @@ def backup_ledger(path: Path, version: int) -> Path:
         if target is not None:
             with contextlib.suppress(OSError):
                 target.unlink()
+        if target is None and isinstance(error, LedgerError):
+            raise  # A name no system can hold: its own fix says what to do.
         if not isinstance(error, LedgerError | sqlite3.Error | OSError):
             raise
         raise LedgerError(

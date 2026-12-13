@@ -27,6 +27,8 @@ from pathlib import Path
 
 from horkos.state import StateLock
 
+SERVER_FOLDER = Path(__file__).resolve().parents[2]
+"""Where every process starts, so it imports this checkout's tests whatever folder a test left."""
 TIMEOUT = 60
 """The longest any step waits for a process, in seconds: far more than any takes."""
 
@@ -60,15 +62,23 @@ class Process:
     as in horkos.checks.process_tree: a process it started that outlives it can never keep a
     pipe open and this waiting."""
 
-    def __init__(self, *args: str) -> None:
+    def __init__(self, *args: str, creationflags: int = 0) -> None:
         self._folder = Path(tempfile.mkdtemp(prefix="horkos-process-"))
         program, env = python()
         with (self._folder / "out").open("wb") as out, (self._folder / "err").open("wb") as err:
             self.popen = subprocess.Popen(  # noqa: S603 - the test's own interpreter
-                [*program, *args], env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err
+                [*program, *args],
+                cwd=SERVER_FOLDER,
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=out,
+                stderr=err,
+                creationflags=creationflags,
             )
         self._read = 0
-        self.name = " ".join(args[:3]) if args[0] != "-c" else f"holder {args[2:]}"
+        self.logged = ""
+        """Its stderr, kept once it has ended and its files are gone."""
+        self.name = " ".join(args[:3]) if args[0] != "-c" else f"script {args[2:]}"
 
     @property
     def pid(self) -> int:
@@ -78,14 +88,17 @@ class Process:
         return (self._folder / "err").read_text(encoding="utf-8", errors="replace")
 
     def line(self) -> str:
-        """The next line on stdout, waiting up to TIMEOUT seconds."""
+        """The next line on stdout, waiting up to TIMEOUT seconds, or until the process ends."""
         deadline = time.monotonic() + TIMEOUT
         while time.monotonic() < deadline:
+            ended = self.popen.poll() is not None
             text = (self._folder / "out").read_bytes()[self._read :]
             if b"\n" in text:
                 line = text[: text.index(b"\n") + 1]
                 self._read += len(line)
                 return line.decode("utf-8").rstrip("\r\n")
+            if ended:
+                break
             time.sleep(0.02)
         raise AssertionError(f"no output from {self.name}; stderr: {self.errors()}")
 
@@ -96,6 +109,7 @@ class Process:
         self._clean()
 
     def _clean(self) -> None:
+        self.logged = self.errors()
         shutil.rmtree(self._folder, ignore_errors=True)
 
     def stop(self) -> int:

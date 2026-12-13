@@ -132,3 +132,15 @@ def test_a_folder_that_cant_be_written(
         backup_ledger(ledger_file, 1)
     assert caught.value.what == f"Couldn't back up the ledger at {ledger_file}: Permission denied."
     assert caught.value.fix.startswith(f"check that you can write to {ledger_file.parent}")
+
+
+def test_a_name_windows_cant_hold_is_refused(tmp_path: Path) -> None:
+    """A ledger named for a device, as con.db: its backup would be too. Refused on every system,
+    so a state folder made on Linux still opens on Windows."""
+    ledger = tmp_path / "con.db"
+    LedgerStore.create(ledger).close()
+    with pytest.raises(LedgerError) as caught:
+        backup_ledger(ledger, 1)
+    assert "con.db.v1.bak" in caught.value.what
+    assert caught.value.fix == "rename the ledger file, then run this again."
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["con.db"]

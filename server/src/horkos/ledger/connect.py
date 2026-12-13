@@ -13,14 +13,21 @@ Sources, checked 12 Dec 2026:
   `journal_size_limit`, `query_only`, `optimize`.
 - https://www.sqlite.org/wal.html: readers never block the writer, and a read-only connection
   opens a WAL file when its folder is writable (3.22.0 and later).
+- https://www.sqlite.org/vfs.html and https://www.sqlite.org/uri.html: on Windows, the default
+  "win32" VFS's pathnames "max out at 1040 bytes", while "win32-longpath" is "like win32 except
+  that pathnames can be up to 65534 bytes", chosen with `vfs=` in the URI. A ledger whose files'
+  paths pass Windows' MAX_PATH, which horkos.state.paths allows only with long paths on, opens
+  through win32-longpath.
 """
 
 import sqlite3
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
 
 from horkos.ledger.errors import LedgerError
+from horkos.state.paths import FILE_LIMIT, LONGEST_SUFFIX
 
 MIN_SQLITE = (3, 38, 0)
 """STRICT tables came in 3.37.0, and the JSON functions were built in from 3.38.0."""
@@ -56,9 +63,12 @@ def check_sqlite_version(found: str | None = None) -> None:
         )
 
 
-def file_uri(path: Path, mode: Mode) -> str:
-    """The `file:` URI that opens `path` in `mode`. as_uri() escapes spaces, `?` and `#`."""
-    return f"{path.absolute().as_uri()}?mode={mode}"
+def file_uri(path: Path, mode: Mode, platform: str = sys.platform) -> str:
+    """The `file:` URI that opens `path` in `mode`. as_uri() escapes spaces, `?` and `#`. On
+    Windows, a path whose WAL or journal would pass MAX_PATH takes the win32-longpath VFS."""
+    uri = f"{path.absolute().as_uri()}?mode={mode}"
+    longest = len(str(path.absolute())) + len(LONGEST_SUFFIX)
+    return f"{uri}&vfs=win32-longpath" if platform == "win32" and longest > FILE_LIMIT else uri
 
 
 def _connect(path: Path, mode: Mode) -> sqlite3.Connection:

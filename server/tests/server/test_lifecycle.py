@@ -1,4 +1,4 @@
-"""lifecycle.py: the listen plan, the orderly stop, the second signal, and run_server itself, with
+"""lifecycle.py: the listen plan, the orderly stop, the second request, and run_server itself, with
 the state folder's lock taken first and released last."""
 
 import asyncio
@@ -8,6 +8,7 @@ import socket
 import sys
 import tempfile
 import threading
+import time
 import urllib.request
 from dataclasses import replace
 from pathlib import Path
@@ -18,10 +19,11 @@ from aiohttp import ClientSession, ServerDisconnectedError, UnixConnector, WSMsg
 
 from horkos.config import LoadedConfig, TlsFiles
 from horkos.output import ExitCode
-from horkos.server import ServeError, ServeOptions, run_server
+from horkos.server import ServeError, ServeOptions, run_server, stopping
 from horkos.server.context import CONTEXT, ServerContext, open_context
-from horkos.server.lifecycle import StopSignals, force_exit, listen_plan, serve
+from horkos.server.lifecycle import listen_plan, serve
 from horkos.server.listeners import ListenPlan
+from horkos.server.stopping import MARGIN, StopRequest
 from horkos.state import Holder, StateLock, read_holder, running_server
 from tests.server.conftest import Logs
 from tests.server.kit import SLOW_STARTED, add_test_routes, loaded_config, make_app, self_signed
@@ -37,12 +39,14 @@ class Running:
     def __init__(self, folder: Path, plan: ListenPlan | None = None, **server: object) -> None:
         self.app = make_app(folder, **server)
         self.forced: list[int] = []
-        self.signals = StopSignals(force=self.forced.append)
+        timeout = server.get("shutdown_timeout", 10)
+        assert isinstance(timeout, int | float)
+        self.stop = StopRequest(float(timeout), force=self.forced.append)
         self.ready = asyncio.Event()
         self.url = ""
         options = ServeOptions(on_ready=self._ready)
         plan = plan or ListenPlan("127.0.0.1", 0, tcp=True)
-        self.task = asyncio.create_task(serve(self.app, plan, options, self.signals))
+        self.task = asyncio.create_task(serve(self.app, plan, options, self.stop))
 
     def _ready(self, where: tuple[str, ...]) -> None:
         self.url = where[0]
@@ -53,7 +57,7 @@ class Running:
         return self
 
     async def __aexit__(self, *_: object) -> None:
-        self.signals.stopping.set()
+        self.stop.stopping.set()
         await asyncio.wait_for(self.task, 30)
 
 
@@ -103,7 +107,7 @@ async def test_stop_closes_websockets_with_1001_and_waits_for_a_slow_request(
         ws = await session.ws_connect(f"{running.url}/test/ws")
         slow = asyncio.create_task(session.get(f"{running.url}/test/slow?seconds=0.3"))
         await asyncio.wait_for(running.app[SLOW_STARTED].wait(), 10)
-        running.signals.received()
+        running.stop.request_stop("a test")
         closing = await ws.receive()
         response = await slow
         assert (closing.type, closing.data) == (WSMsgType.CLOSE, 1001)
@@ -112,6 +116,8 @@ async def test_stop_closes_websockets_with_1001_and_waits_for_a_slow_request(
     assert running.app[CONTEXT].ledger.closed
     messages = [line["message"] for line in logs.lines() if line["logger"] == "horkos.server"]
     assert messages == ["Listening", "Stopping: waiting for requests in progress", "Stopped"]
+    assert [line.get("reason") for line in logs.lines()].count("a test") == 1
+    assert running.stop.finished.is_set()
     assert running.forced == []
 
 
@@ -121,7 +127,7 @@ async def test_stop_cuts_off_a_request_still_running_after_the_timeout(tmp_path:
         # A POST, which the client doesn't retry once cut off.
         slow = asyncio.create_task(session.post(f"{running.url}/test/slow?seconds=30"))
         await asyncio.wait_for(running.app[SLOW_STARTED].wait(), 10)
-        running.signals.received()
+        running.stop.request_stop("a test")
         with pytest.raises(ServerDisconnectedError):
             await asyncio.wait_for(slow, 10)
         await asyncio.wait_for(running.task, 10)
@@ -133,35 +139,54 @@ async def test_a_second_signal_forces_exit_1(tmp_path: Path, logs: Logs) -> None
     async with Running(tmp_path, shutdown_timeout=5) as running, ClientSession() as session:
         slow = asyncio.create_task(session.get(f"{running.url}/test/slow?seconds=0.3"))
         await asyncio.wait_for(running.app[SLOW_STARTED].wait(), 10)
-        running.signals.received()
-        running.signals.received()
+        running.stop.request_stop("a test")
+        running.stop.request_stop("a test")
         await slow
     assert running.forced == [ExitCode.FAILED]
-    assert "Stopping now: a second stop signal" in logs.text
-
-
-def test_force_exit_flushes_the_logs_then_exits_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: list[object] = []
-    monkeypatch.setattr("horkos.server.lifecycle.flush_logs", lambda: calls.append("flush"))
-    monkeypatch.setattr("os._exit", calls.append)
-    force_exit(1)
-    assert calls == ["flush", 1]
-
-
-@POSIX_ONLY
-@pytest.mark.asyncio
-async def test_sigint_and_sigterm_start_the_stop() -> None:
-    for number in (signal.SIGINT, signal.SIGTERM):
-        signals = StopSignals(force=lambda code: None)
-        signals.install()
-        try:
-            signal.raise_signal(number)
-            await asyncio.wait_for(signals.stopping.wait(), 5)
-        finally:
-            signals.remove()
+    assert "Stopping now: a second stop request" in logs.text
 
 
 # run_server, end to end
+
+
+@pytest.mark.asyncio
+async def test_closing_the_console_closes_the_ledger_within_its_deadline(
+    tmp_path: Path, logs: Logs, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The console handler, called as Windows calls it for CTRL_CLOSE_EVENT, with a request in
+    flight and a shutdown_timeout far longer than Windows waits: it returns before Windows would
+    end the process, with the request cut off and the ledger closed. Windows' 5 seconds are
+    shortened here to keep the test fast; the margin is the real one."""
+    monkeypatch.setattr(stopping, "WINDOWS_GRACE", MARGIN + 0.3)
+    async with Running(tmp_path, shutdown_timeout=60) as running, ClientSession() as session:
+        slow = asyncio.create_task(session.post(f"{running.url}/test/slow?seconds=30"))
+        await asyncio.wait_for(running.app[SLOW_STARTED].wait(), 10)
+        started = time.monotonic()
+        assert await asyncio.to_thread(running.stop.console, 2) is True  # CTRL_CLOSE_EVENT
+        elapsed = time.monotonic() - started
+        assert running.app[CONTEXT].ledger.closed
+        assert 0.25 <= elapsed < 0.3 + MARGIN / 2
+        assert not slow.done()  # Cut off: asyncio.run's end, then Windows, ends it.
+        slow.cancel()
+    assert running.forced == []
+    assert "Stopping now: out of time, requests in progress were cut off" in logs.text
+    assert "the console window closed" in [line.get("reason") for line in logs.lines()]
+
+
+@pytest.mark.asyncio
+async def test_closing_the_console_after_ctrl_c_hurries_the_stop_without_forcing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(stopping, "WINDOWS_GRACE", MARGIN + 0.3)
+    async with Running(tmp_path, shutdown_timeout=60) as running, ClientSession() as session:
+        slow = asyncio.create_task(session.post(f"{running.url}/test/slow?seconds=30"))
+        await asyncio.wait_for(running.app[SLOW_STARTED].wait(), 10)
+        running.stop.request_stop("Ctrl+C")
+        assert await asyncio.to_thread(running.stop.console, 2) is True
+        assert running.app[CONTEXT].ledger.closed
+        assert not slow.done()
+        slow.cancel()
+    assert running.forced == []
 
 
 @pytest.mark.parametrize("log_format", ["json", "text"])

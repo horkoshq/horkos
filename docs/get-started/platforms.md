@@ -87,6 +87,9 @@ What real Windows runners now prove, which the tests used to simulate:
 - **Output into a pipe or a file.** On Windows it is encoded with the ANSI code page, such as cp1252. Symbols then fall back to ASCII, and any character the code page can't hold is written as an escape, such as `\u2713`, so a file name stays whole. The tests check a pipe and a file on every system.
 - **Paths typed in another case.** macOS and Windows file systems ignore case by default, so there `horkos check hashes --complete Design` finds `design/` and reports it as git spells it. On Linux, `Design` is another folder and matches nothing. The tests check whichever the file system does.
 - **The whole server test suite** passes on Windows.
+- **Stopping the server.** Separate `horkos serve` processes are stopped for real on every system and checked to close the ledger and free the state folder: by `horkos stop` everywhere, by SIGTERM, SIGINT and SIGHUP on Linux and macOS, and by Ctrl+Break and the named stop event on Windows. The console handler that closing the window calls is checked to close the ledger before Windows' deadline.
+- **Long state paths.** On Windows, with long paths on, a state folder deeper than 260 characters holds the lock, `server.json` and a working ledger. With them off, Horkos stops with how to turn them on.
+- **State folders.** Each system's standard state root, and a root whose name has spaces and accents, such as `Estado del proyecto ñ`.
 
 ## Known limits
 
@@ -99,4 +102,4 @@ What real Windows runners now prove, which the tests used to simulate:
 - **Long paths.** Deep `node_modules` and Rust `target` folders can pass the old 260-character limit. Turn on long paths in Windows, and run `git config --global core.longpaths true`.
 - **The dev container is Linux only.** On Windows it runs through Docker Desktop or WSL, like any Linux container.
 - **Claude Code's line-cap hook** in `.claude/settings.json` is a shell command, so on Windows it needs Git Bash. Running Claude Code on native Windows is P1.8-5.
-- **Runtime behaviour on Windows** (the server's state paths, file locks and signals) is P1.1-3. **The desktop installer** for Windows, and setting up the console for an installed `horkos.exe`, are P4.12-4. Playwright on Windows is P4.11-3.
+- **The desktop installer** for Windows, and setting up the console for an installed `horkos.exe`, are P4.12-4. Playwright on Windows is P4.11-3.

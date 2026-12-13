@@ -1,7 +1,9 @@
 """Settings shared by every test."""
 
 import os
+from pathlib import Path
 
+import pytest
 from hypothesis import HealthCheck, settings
 
 # Typer forces a color terminal when one of these is set, and GitHub Actions sets GITHUB_ACTIONS.
@@ -35,6 +37,16 @@ settings.register_profile(
     suppress_health_check=[HealthCheck.too_slow],
 )
 settings.load_profile("ci")
+
+
+@pytest.fixture(autouse=True)
+def state_home(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The standard state root for the test, through HORKOS_STATE_HOME, so no test, and no process
+    a test starts, ever makes a folder in the real one. One per test, so each starts empty."""
+    root = tmp_path_factory.mktemp("state-home")
+    monkeypatch.setenv("HORKOS_STATE_HOME", str(root))
+    return root
+
 
 # The sample repo, Acme Platform: `sample_build` builds it once per session, and `sample_repo`
 # gives each test a fresh copy. See tests/sample/fixtures.py and "The sample repo" in

@@ -47,6 +47,9 @@
      horkos serve
        Start the room
        server
+     horkos stop
+       Stop the room
+       server
    Checks
      horkos check lines
        Find
@@ -116,6 +119,18 @@
        Update an older
        ledger, after a
        backup
+     horkos state path
+       Print this
+       project's state
+       folder
+     horkos state list
+       List every
+       project's state
+       folder
+     horkos state attach <folder>
+       Attach a state
+       folder to a
+       moved project
 
    Run horkos <command>
    --help for details.

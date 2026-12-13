@@ -126,12 +126,15 @@ def test_a_leftover_server_json_is_overwritten(tmp_path: Path) -> None:
         assert read_holder(tmp_path) == lock.holder
 
 
-def test_listening_updates_server_json(tmp_path: Path) -> None:
+def test_record_updates_server_json(tmp_path: Path) -> None:
+    """Where the server listens, then, on Windows, its stop event: each kept in server.json."""
     with StateLock.acquire(tmp_path, SERVER) as lock:
-        lock.listening(("http://127.0.0.1:50123",))
+        lock.record(listening=("http://127.0.0.1:50123",))
+        lock.record(stop_event="Local\\horkos-stop-48213")
         holder = read_holder(tmp_path)
         assert holder is not None
         assert holder.listening == ("http://127.0.0.1:50123",)
+        assert holder.stop_event == "Local\\horkos-stop-48213"
         assert holder == lock.holder
 
 

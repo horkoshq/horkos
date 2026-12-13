@@ -39,6 +39,17 @@ def test_a_uri_escapes_spaces_accents_and_marks(tmp_path: Path) -> None:
     assert uri.endswith("/%C3%A9tat%20%231%3F/ledger.db?mode=ro")
 
 
+@pytest.mark.parametrize(("extra", "vfs"), [(0, False), (1, True)])
+def test_a_path_long_for_windows_takes_the_long_path_vfs(
+    tmp_path: Path, extra: int, vfs: bool
+) -> None:
+    """On Windows, once the ledger's journal would pass 259 characters; never elsewhere."""
+    used = len(str(tmp_path.absolute() / "a" / "ledger.db-journal")) - 1
+    path = tmp_path / ("a" * (259 - used + extra)) / "ledger.db"
+    assert file_uri(path, "rw", platform="win32").endswith("&vfs=win32-longpath") is vfs
+    assert "vfs=" not in file_uri(path, "rw", platform="linux")
+
+
 def test_the_writer_settings(ledger_file: Path) -> None:
     writer = open_writer(ledger_file, create=True, check=quick_check)
     try:
