@@ -61,12 +61,12 @@ def test_every_key_with_its_value_and_source(tmp_path: Path) -> None:
     code, out, _ = explain(env={"HORKOS_ENGINE__RUNTIME": "docker"})
     assert code == 0
     lines = out.splitlines()
-    assert lines[0] == "version                     1                  horkos.yaml:1:1"
-    assert lines[1] == "project.name                Acme               horkos.yaml:3:3"
-    assert "server.port                 8800               horkos.yaml:13:3" in lines
-    assert "agents[0].name              reviewer           default" in lines
-    assert "engine.runtime              docker             HORKOS_ENGINE__RUNTIME" in lines
-    assert lines[-1] == "models.default.effort       null               default"
+    assert lines[0] == "version                       1                  horkos.yaml:1:1"
+    assert lines[1] == "project.name                  Acme               horkos.yaml:3:3"
+    assert "server.port                   8800               horkos.yaml:13:3" in lines
+    assert "agents[0].name                reviewer           default" in lines
+    assert "engine.runtime                docker             HORKOS_ENGINE__RUNTIME" in lines
+    assert lines[-1] == "models.default.effort         null               default"
 
 
 def test_a_section_lists_its_values(tmp_path: Path) -> None:
@@ -152,7 +152,7 @@ def test_json_for_every_key_and_for_a_section(tmp_path: Path) -> None:
     document = json.loads(explain("--json")[1])
     assert document["file"] == "horkos.yaml"
     assert document["keys"][0]["key"] == "version"
-    assert len(document["keys"]) == 35
+    assert len(document["keys"]) == 43
     section = json.loads(explain("--json", "server")[1])
     assert [each["key"] for each in section["keys"]] == [
         "server.host",
@@ -166,4 +166,4 @@ def test_json_for_every_key_and_for_a_section(tmp_path: Path) -> None:
         "server.session_idle_hours",
     ]
     defaults = json.loads(explain("--json", "--defaults")[1])
-    assert len(defaults["keys"]) == 44
+    assert len(defaults["keys"]) == 52

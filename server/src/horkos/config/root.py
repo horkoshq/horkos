@@ -10,7 +10,7 @@ from pydantic_core import PydanticCustomError
 from horkos.config.base import ConfigModel
 from horkos.config.model_choice import check_choices
 from horkos.config.sections.agents import Agent, Agents
-from horkos.config.sections.backups import BackupsSection
+from horkos.config.sections.backups import BACKUPS_RULE_SCHEMA, BackupsSection
 from horkos.config.sections.engine import ClaudeCodeEngine, Engine
 from horkos.config.sections.logging import LoggingSection
 from horkos.config.sections.models import ModelsSection
@@ -133,8 +133,11 @@ class HorkosConfig(ConfigModel):
     logging: LoggingSection = Field(default_factory=LoggingSection)
     """How much Horkos logs, and how long it keeps the log files."""
 
-    backups: BackupsSection = Field(default_factory=BackupsSection)
-    """Where horkos backup writes, and the age keys it encrypts to by default."""
+    backups: BackupsSection = Field(
+        default_factory=BackupsSection, json_schema_extra=BACKUPS_RULE_SCHEMA
+    )
+    """Where horkos backup writes, the age keys it encrypts to by default, and the schedule of
+    automatic backups."""
 
     agents: Agents = Field(json_schema_extra=AGENT_RULES_SCHEMA)
     """The agents in the room, each with the role file it follows."""

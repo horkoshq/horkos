@@ -10,6 +10,7 @@ state it protects. Keep copies on another disk too: a backup on the same disk do
 from dataclasses import dataclass
 from pathlib import Path
 
+from horkos.backups.archive import PRE_RESTORE
 from horkos.backups.contents import Sources
 from horkos.backups.manifest import ProjectFacts
 from horkos.config import LoadedConfig, resolve_local_path
@@ -17,7 +18,6 @@ from horkos.state import LEDGER_NAME, project_id
 from horkos.state.projects import read_project
 
 FOLDER = "backups"
-PRE_RESTORE = "pre-restore"
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,3 +74,12 @@ def project_facts(loaded: LoadedConfig | None, state: Path) -> ProjectFacts:
         return ProjectFacts(None, None, None)
     identity = project_id(loaded, home=Path.home())
     return ProjectFacts(identity, loaded.config.project.name, str(loaded.folder))
+
+
+def slug_of(project: ProjectFacts, state: Path) -> str:
+    """The project's slug, which its backups' names start with: its id without the 6 hex after
+    the last hyphen, or the state folder's name when it has no id."""
+    return state.name if project.id is None else project.id.rsplit("-", 1)[0]
+
+
+__all__ = ["PRE_RESTORE"]

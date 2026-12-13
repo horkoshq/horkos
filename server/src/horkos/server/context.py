@@ -35,6 +35,8 @@ class ServerContext:
     """The time now, in microseconds since 1970-01-01 UTC, as the ledger counts it."""
     version: str
     """The server's version. It is never sent in a response."""
+    state: Path | None = None
+    """The state folder, for the automatic backups' scheduler; None in tests that need none."""
 
 
 class ServeError(Exception):
@@ -58,7 +60,7 @@ class ServeError(Exception):
         self.error_id = ""
 
 
-def open_context(loaded: LoadedConfig, ledger: Path) -> ServerContext:
+def open_context(loaded: LoadedConfig, ledger: Path, state: Path | None = None) -> ServerContext:
     """The context, with the ledger at `ledger` opened, created or migrated. The state folder's
     lock must be held already."""
     try:
@@ -79,7 +81,7 @@ def open_context(loaded: LoadedConfig, ledger: Path) -> ServerContext:
             to_version=done.to_version,
             backup=done.backup,
         )
-    return ServerContext(loaded, store, system_clock, __version__)
+    return ServerContext(loaded, store, system_clock, __version__, state)
 
 
 @dataclass(slots=True)

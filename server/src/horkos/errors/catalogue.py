@@ -5,6 +5,7 @@ never changes meaning: retire it rather than reuse it. Bug entries end with how 
 """
 
 from horkos.errors.access_codes import ACCESS_ENTRIES
+from horkos.errors.backup_codes import AUTO_BACKUP_ENTRIES
 from horkos.errors.entry import REPORT, ErrorCode, entry
 
 BUG = f"report it with the bug report form, {REPORT}, attaching the log files"
@@ -306,7 +307,8 @@ ENTRIES: dict[str, ErrorCode] = dict((
           ("A file that isn't an age file, or is damaged.", "A key age can't read."),
           ("check the file and the keys; the error repeats age's own words.",)),
     entry("backup.busy", "Another backup is running",
-          "Only one backup of a project runs at a time, and another one has run for ten minutes.",
+          "Only one backup of a project runs at a time, and another one has held backup.lock for "
+          "longer than this one waits: ten minutes, or for horkos backup auto run, two.",
           ("A large backup, or an automatic one, is running.",), ("wait for it to finish.",)),
     entry("restore.other-project", "The backup is of another project",
           "The backup's project id isn't this project's, so it's refused by default.",
@@ -340,6 +342,7 @@ ENTRIES: dict[str, ErrorCode] = dict((
           "horkos restore --undo found no pre-restore backup in the state folder's backups folder.",
           ("No restore has run in this state folder.", "The pre-restore backups were deleted."),
           ("run horkos backup list for the backups there are.",)),
+    *AUTO_BACKUP_ENTRIES,
     *ACCESS_ENTRIES,
 ))
 # fmt: on

@@ -26,6 +26,7 @@ TOOL_SETTINGS = {
     "HORKOS_AGE_TESTS": "set to require, makes the age encryption tests fail, not skip",
     "HORKOS_LOG_LEVEL": "sets the files' and the console's log level for one run",
     "HORKOS_LOG_STRICT": "set to 1 by the tests, makes a logging mistake raise",
+    "HORKOS_TEST_AUTO_BACKUP_DELAY": "shortens the scheduler's first wait, for tests and trials",
 }
 """Every HORKOS_ variable that is one of the tool's settings, not a key of horkos.yaml."""
 

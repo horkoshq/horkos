@@ -18,6 +18,7 @@ nav:
   - Guides:
       - Logs: guides/logs.md
       - Backups: guides/backups.md
+      - Automatic backups: guides/automatic-backups.md
       - Signing in: guides/signing-in.md
       - Behind a proxy: guides/behind-a-proxy.md
   - Reference:

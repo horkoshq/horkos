@@ -2,17 +2,19 @@
 
 A backup holds the room's whole history, so this section names only where it goes and who can read
 it: public keys, never a passphrase or a private key, which come from the secrets store or the
-person running the command. P1.1-8 adds the schedule of automatic backups to this same section.
-See docs/guides/backups.md.
+person running the command. `automatic`, the schedule of automatic backups, is in
+automatic_backups.py. See docs/guides/backups.md.
 """
 
 import re
-from typing import Annotated
+from typing import Annotated, Self
 
-from pydantic import AfterValidator, Field
+from pydantic import AfterValidator, Field, model_validator
+from pydantic.config import JsonDict
 from pydantic_core import PydanticCustomError
 
 from horkos.config.base import ConfigModel
+from horkos.config.sections.automatic_backups import AT_RULE_SCHEMA, AutomaticBackups
 from horkos.config.types import LocalPath
 
 BECH32 = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
@@ -64,3 +66,28 @@ class BackupsSection(ConfigModel):
     """The age public keys every backup is encrypted to, the one a restore makes first included,
     so making one needs nothing secret. Keep the matching private key offline: you need it to
     restore. Empty, backups are encrypted only when you ask with --encrypt or --to."""
+
+    automatic: Annotated[AutomaticBackups, Field(json_schema_extra=AT_RULE_SCHEMA)] = Field(
+        default_factory=AutomaticBackups
+    )
+    """Backups made on a schedule, by the server or by horkos backup auto run. Off by default."""
+
+    @model_validator(mode="after")
+    def _keys_need_recipients(self) -> Self:
+        if self.automatic.encrypt == "keys" and not self.encrypt_to:
+            raise PydanticCustomError(
+                "keys_need_recipients",
+                "automatic.encrypt is keys, but backups.encrypt_to names no key. Add your age "
+                "public key to backups.encrypt_to, or set automatic.encrypt to passphrase or none.",
+                {"key_path": "backups.automatic.encrypt"},
+            )
+        return self
+
+
+BACKUPS_RULE_SCHEMA: JsonDict = {
+    "anyOf": [
+        {"properties": {"automatic": {"properties": {"encrypt": {"not": {"const": "keys"}}}}}},
+        {"required": ["encrypt_to"], "properties": {"encrypt_to": {"minItems": 1}}},
+    ]
+}
+"""BackupsSection._keys_need_recipients in JSON Schema."""

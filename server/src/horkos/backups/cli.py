@@ -1,4 +1,5 @@
-"""Adds horkos backup, its verify, show and list, and horkos restore to the root app.
+"""Adds horkos backup, its verify, show and list, horkos backup auto, and horkos restore to the root
+app.
 
 They're registered here, apart from the modules that define them, because verify, show and list
 share commands.py's options, so commands.py can't import them back. The command modules are
@@ -26,6 +27,27 @@ def register(app: typer.Typer) -> None:
     )  # fmt: skip
     command(backup_app, "list", help="List the backups, newest first, without decrypting any. "
             "--verify checks each.")(list_command)  # fmt: skip
+    _register_auto(backup_app)
     app.add_typer(backup_app, name="backup")
     add_home_command(HomeCommand("horkos backup", "Make a verified backup", EVERY_DAY))
     register_restore(app)
+
+
+def _register_auto(backup_app: typer.Typer) -> None:
+    """horkos backup auto, and its status, enable, disable and run."""
+    from horkos.backups.automatic.commands import auto_app, status_command
+    from horkos.backups.automatic.enable import disable_command, enable_command
+    from horkos.backups.automatic.run_command import run_command
+    from horkos.output import command
+
+    command(auto_app, "status", help="Show whether automatic backups are on, the last and the "
+            "next, what's kept, and anything wrong. The same as horkos backup auto.")(
+        status_command
+    )  # fmt: skip
+    command(auto_app, "enable", help="Turn automatic backups on in horkos.yaml: shows the "
+            "change and checks it before writing.")(enable_command)  # fmt: skip
+    command(auto_app, "disable", help="Turn automatic backups off in horkos.yaml. Deletes no "
+            "backup.")(disable_command)  # fmt: skip
+    command(auto_app, "run", help="Make one scheduled backup now, in this process. --if-due "
+            "is for the OS scheduler.")(run_command)  # fmt: skip
+    backup_app.add_typer(auto_app, name="auto")

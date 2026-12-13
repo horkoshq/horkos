@@ -57,6 +57,15 @@ Each log record's `event` names what kind of thing happened. Names are stable: f
 | `restore.rolled_back` | error | horkos.backups | A restore failed part way and was rolled back: the backup, what was put back, and the cause. |
 | `restore.recovered` | warning | horkos.backups | A restore the machine stopped part way was rolled back when the state lock was next taken: the backup, what was put back, the pre-restore backup. |
 | `restore.undone` | info | horkos.backups | horkos restore --undo put back the state before the last restore: the pre-restore backup used, its events, and the new pre-restore backup. |
+| `backup.auto_scheduled` | info | horkos.backups | The server's automatic backups are on: the next due time, the folder, and whether it's on the same disk as the state folder. |
+| `backup.auto_started` | info | horkos.backups | An automatic backup began: the folder, the project, and the ledger's last seq. |
+| `backup.auto_skipped` | info | horkos.backups | An automatic backup wasn't made, and nothing needs you: the reason, unchanged (no new event since the last one), not-due, or cancelled (the server stopped mid-backup). |
+| `backup.auto_failed` | error | horkos.backups | An automatic backup couldn't be made: the reason (folder-missing, low-disk, no-passphrase, failed, or busy: another backup held backup.lock for ten minutes), the error's code and id, the failures in a row, and when it's tried again. |
+| `backup.auto_failing` | error | horkos.backups | Automatic backups failed 3 times in a row: the first and latest error ids. Logged once until one succeeds. |
+| `backup.auto_recovered` | info | horkos.backups | An automatic backup succeeded after failures: how many failed in a row. |
+| `backup.auto_pruned` | info | horkos.backups | An expired automatic backup was deleted: its name, its age in days and the rule. Only this project's automatic backups ever are. |
+| `backup.auto_abandoned` | warning | horkos.backups | The server stopped while an automatic backup was still running past server.shutdown\_timeout: it leaves only a .partial file or a work folder, which the next run removes. |
+| `backup.leftovers_removed` | info | horkos.backups | An automatic run removed a .partial file or a work folder a killed backup left: the paths. Only ever while holding backup.lock. |
 | `auth.token_created` | info | horkos.auth | The server made its access token and wrote the token file: the file's path, never the token. |
 | `auth.token_rotated` | info | horkos.auth | horkos token rotate made a new access token: how many browser sessions it ended. Never a value. |
 | `auth.code_issued` | info | horkos.auth | horkos open was given a sign-in code: how long it works. Never the code. |

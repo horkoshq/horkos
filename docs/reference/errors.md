@@ -26,12 +26,12 @@ The code leads to its section here. The id leads to the error's record in the lo
 | [State folder](#state) | 6 |
 | [Ledger](#ledger) | 13 |
 | [Secrets](#secrets) | 7 |
-| [Configuration](#config) | 112 |
+| [Configuration](#config) | 116 |
 | [Checks](#check) | 7 |
 | [Sample repo](#sample) | 1 |
 | [Engines](#engine) | 10 |
 | [Logs](#logs) | 3 |
-| [Backups](#backup) | 10 |
+| [Backups](#backup) | 15 |
 | [Restores](#restore) | 7 |
 
 ## Unexpected errors {#internal}
@@ -789,6 +789,18 @@ What to do:
 
 - Write one such as https://room.example.org.
 
+### `config.at-needs-days` {#config-at-needs-days}
+
+**A time of day needs every in days.** backups.automatic.at is a time of day, so every must be whole days.
+
+Why it happens:
+
+- The message beside the code names the key or line at fault, and the value found.
+
+What to do:
+
+- Write every as 1d or 7d, or remove at.
+
 ### `config.cant-edit` {#config-cant-edit}
 
 **The key can't be changed that way.** The edit names a key that isn't in the file, or adds one that's already there.
@@ -839,6 +851,18 @@ Why it happens:
 What to do:
 
 - Review the change again.
+
+### `config.clock-time` {#config-clock-time}
+
+**A time of day isn't valid.** It isn't HH:MM in 24-hour time.
+
+Why it happens:
+
+- The message beside the code names the key or line at fault, and the value found.
+
+What to do:
+
+- Write one such as "03:30", in quotes.
 
 ### `config.config-is-folder` {#config-config-is-folder}
 
@@ -911,6 +935,18 @@ Why it happens:
 What to do:
 
 - Rename one.
+
+### `config.duration` {#config-duration}
+
+**A duration isn't valid.** It isn't a whole number of hours or days from 1h to 30d.
+
+Why it happens:
+
+- The message beside the code names the key or line at fault, and the value found.
+
+What to do:
+
+- Write one such as 6h, 1d or 7d.
 
 ### `config.edit-failed` {#config-edit-failed}
 
@@ -1235,6 +1271,18 @@ Why it happens:
 What to do:
 
 - Write a real IPv6 address.
+
+### `config.keys-need-recipients` {#config-keys-need-recipients}
+
+**Automatic backups need a key to encrypt to.** backups.automatic.encrypt is keys, and backups.encrypt\_to is empty.
+
+Why it happens:
+
+- The message beside the code names the key or line at fault, and the value found.
+
+What to do:
+
+- Add a public key to encrypt\_to, or pick passphrase or none.
 
 ### `config.log-area` {#config-log-area}
 
@@ -2413,9 +2461,64 @@ What to do:
 
 - Install age from https://github.com/FiloSottile/age#installation.
 
+### `backup.auto-failing` {#backup-auto-failing}
+
+**Automatic backups keep failing.** The last 3 or more automatic backups failed in a row, so your newest backup is getting old. The backups you have are kept: nothing is deleted after a failed run.
+
+Why it happens:
+
+- The latest error says which: the folder, the disk, the passphrase or the ledger.
+
+What to do:
+
+- Run horkos backup auto to see the latest error, and horkos logs --error &lt;id> for its cause.
+
+### `backup.auto-folder-missing` {#backup-auto-folder-missing}
+
+**The automatic backups' folder isn't there.** The folder automatic backups go to doesn't exist. Horkos never creates a folder you named: on an unplugged disk, that would fill the system disk instead. It tries again every 15 minutes.
+
+Why it happens:
+
+- A USB or network disk isn't plugged in or mounted.
+- A typo in the folder's path.
+
+What to do:
+
+- Plug in and mount the disk.
+- Correct backups.automatic.folder, or backups.destination.
+
+### `backup.auto-low-disk` {#backup-auto-low-disk}
+
+**There's too little room for an automatic backup.** The backup folder's disk has less free space than twice the last backup plus 100 MiB, so no backup was started. Horkos never deletes a backup to make room.
+
+Why it happens:
+
+- The disk is nearly full.
+- The ledger grew a lot.
+
+What to do:
+
+- Free some space on that disk.
+- Lower backups.automatic.keep\_last or keep\_days.
+- Point backups.automatic.folder at a larger disk.
+
+### `backup.auto-no-passphrase` {#backup-auto-no-passphrase}
+
+**The automatic backups' passphrase isn't set.** backups.automatic.encrypt is passphrase, and the secret backup-passphrase isn't set. An automatic run never asks for one: no one is there to type it.
+
+Why it happens:
+
+- The secret was never set, or was removed.
+- The keychain isn't reachable here.
+
+What to do:
+
+- Run horkos secret set backup-passphrase.
+- Or set backups.automatic.encrypt to keys, with backups.encrypt\_to.
+
 ### `backup.busy` {#backup-busy}
 
-**Another backup is running.** Only one backup of a project runs at a time, and another one has run for ten minutes.
+**Another backup is running.** Only one backup of a project runs at a time, and another one has held backup.lock for longer than this one waits: ten minutes, or for horkos backup auto run, two.
 
 Why it happens:
 
@@ -2424,6 +2527,18 @@ Why it happens:
 What to do:
 
 - Wait for it to finish.
+
+### `backup.cancelled` {#backup-cancelled}
+
+**The backup was cancelled.** The server stopped while an automatic backup was running, so the backup stopped between two stages and removed its temporary files. No backup was written.
+
+Why it happens:
+
+- Horkos stop, Ctrl+C, or the machine shutting down mid-backup.
+
+What to do:
+
+- Nothing: the next automatic backup runs as scheduled.
 
 ### `backup.encrypted-needs-key` {#backup-encrypted-needs-key}
 

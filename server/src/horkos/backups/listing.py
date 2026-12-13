@@ -3,7 +3,9 @@
 For a plain backup only its manifest is read, the archive's first member, through the same
 header budget as verify: when it was made, the project's id and how many events. An encrypted
 one can't be read without its key, so its time comes from its name, and its event count is
-unknown. The project column is the name's prefix for both, so the two kinds read the same.
+unknown. The project column is the name's prefix for both, so the two read the same: the
+project's slug, without the -auto of an automatic backup. The kind column, manual, automatic or
+pre-restore, comes from the name too (archive.kind_of).
 list_backups can verify each too, through a function that gives a backup's keys.
 """
 
@@ -17,7 +19,7 @@ from pathlib import Path
 from typing import BinaryIO, cast
 
 from horkos.backups import disk
-from horkos.backups.archive import SUFFIX
+from horkos.backups.archive import AUTOMATIC, SUFFIX, kind_of
 from horkos.backups.contents import MANIFEST, MAX_MANIFEST
 from horkos.backups.encrypt import Keys
 from horkos.backups.errors import BackupError, VerifyFailed
@@ -105,10 +107,14 @@ def row(path: Path, check: str | None) -> dict[str, JsonValue]:
     when, project = from_name(path)
     if manifest is not None:
         when = manifest.created
+    kind = kind_of(path.name)
+    if kind == "automatic":
+        project = project.removesuffix(f"-{AUTOMATIC}")
     return {
         "path": str(path),
         "created": when.isoformat() if when else None,
         "project": project,
+        "kind": kind,
         "project_id": manifest.project.id if manifest else None,
         "events": manifest.ledger.events if manifest else None,
         "size": path.stat().st_size,

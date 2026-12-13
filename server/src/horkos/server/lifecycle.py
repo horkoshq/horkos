@@ -162,7 +162,7 @@ def _run(loaded: LoadedConfig, options: ServeOptions, folder: Path, ledger: Path
     """Lock, open the ledger, write the token, listen; then, once the listeners are closed, remove
     the token and close the ledger. The lock is released last."""
     with claim_state(folder) as lock:
-        context = open_context(loaded, ledger)
+        context = open_context(loaded, ledger, folder)
         remove_hooks: Callable[[], None] = lambda: None  # noqa: E731
         try:
             sessions = make_token(loaded, folder)

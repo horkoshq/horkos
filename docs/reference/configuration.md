@@ -20,7 +20,7 @@ read [Configuration](../get-started/configuration.md). Editors check the file ag
 | [`paths`](#paths) | yes | Where the project's code is, and where Horkos keeps its own files. |
 | [`server`](#server) | no | Where the room server listens. |
 | [`logging`](#logging) | no | How much Horkos logs, and how long it keeps the log files. |
-| [`backups`](#backups) | no | Where horkos backup writes, and the age keys it encrypts to by default. |
+| [`backups`](#backups) | no | Where horkos backup writes, the age keys it encrypts to by default, and the schedule of automatic backups. |
 | [`agents`](#agents) | yes | The agents in the room, each with the role file it follows. |
 | [`engine`](#engine) | no | What runs the agents' sessions. It defaults to claude-code. |
 | [`models`](#models) | no | The model and effort level each agent runs at: a default, presets, and a choice for a role. An agent can override them too. |
@@ -379,7 +379,7 @@ logging:
 
 ## backups
 
-Where horkos backup writes, and the age keys it encrypts to by default.
+Where horkos backup writes, the age keys it encrypts to by default, and the schedule of automatic backups.
 
 - **Type:** section
 - **Required:** no
@@ -404,6 +404,127 @@ The age public keys every backup is encrypted to, the one a restore makes first 
 - **Type:** list
 - **Default:** `[]`
 - **Environment:** not settable from the environment
+
+### `backups.automatic`
+
+Backups made on a schedule, by the server or by horkos backup auto run. Off by default.
+
+- **Type:** section
+- **Required:** no
+
+### `backups.automatic.enabled`
+
+Make backups on a schedule. Off by default, because where they go, whether they're encrypted and how much disk they use are your decisions: horkos backup auto enable turns it on and shows what it changes.
+
+- **Type:** true or false
+- **Default:** `false`
+- **Environment:** `HORKOS_BACKUPS__AUTOMATIC__ENABLED`
+
+```yaml
+backups:
+  automatic:
+    enabled: true
+```
+
+### `backups.automatic.every`
+
+How often a backup is made: a whole number of hours or days from 1h to 30d, such as 6h, 1d or 7d.
+
+- **Type:** text
+- **Rules:** A whole number of hours or days from 1h to 30d, such as 6h, 1d or 7d.
+- **Default:** `1d`
+- **Environment:** `HORKOS_BACKUPS__AUTOMATIC__EVERY`
+
+```yaml
+backups:
+  automatic:
+    every: 1d
+```
+
+### `backups.automatic.at`
+
+The local time of day to make it, as HH:MM in quotes, such as "03:30". Only when every is in whole days. Without it, a backup is made every interval after the last one.
+
+- **Type:** text or null
+- **Rules:** A time of day as HH:MM in 24-hour time, such as "03:30".
+- **Default:** `null`
+- **Environment:** `HORKOS_BACKUPS__AUTOMATIC__AT`
+
+```yaml
+backups:
+  automatic:
+    at: 03:30
+```
+
+### `backups.automatic.folder`
+
+Where automatic backups go. Without it, backups.destination, or else the backups folder in the project's state folder. A folder you name is never created: if it's missing, as when a disk is unplugged, the backup waits for it.
+
+- **Type:** text or null, not empty
+- **Default:** `null`
+- **Environment:** `HORKOS_BACKUPS__AUTOMATIC__FOLDER`
+
+```yaml
+backups:
+  automatic:
+    folder: /mnt/backup-disk/horkos
+```
+
+### `backups.automatic.keep_last`
+
+Keep the newest this many automatic backups, from 1 to 1000. The newest is always kept.
+
+- **Type:** whole number, 1 to 1000
+- **Default:** `7`
+- **Environment:** `HORKOS_BACKUPS__AUTOMATIC__KEEP_LAST`
+
+```yaml
+backups:
+  automatic:
+    keep_last: 7
+```
+
+### `backups.automatic.keep_days`
+
+Also keep every automatic backup younger than this many days, from 1 to 3650. Without it, only keep_last counts.
+
+- **Type:** whole number or null
+- **Default:** `null`
+- **Environment:** `HORKOS_BACKUPS__AUTOMATIC__KEEP_DAYS`
+
+```yaml
+backups:
+  automatic:
+    keep_days: 30
+```
+
+### `backups.automatic.encrypt`
+
+How automatic backups are encrypted: keys (to backups.encrypt_to), passphrase (the secret backup-passphrase, never a prompt) or none. Without it, keys when encrypt_to is set, else none.
+
+- **Type:** text or null
+- **Default:** `null`
+- **Environment:** `HORKOS_BACKUPS__AUTOMATIC__ENCRYPT`
+
+```yaml
+backups:
+  automatic:
+    encrypt: keys
+```
+
+### `backups.automatic.with_logs`
+
+Include the log files, as horkos backup --with-logs does.
+
+- **Type:** true or false
+- **Default:** `false`
+- **Environment:** `HORKOS_BACKUPS__AUTOMATIC__WITH_LOGS`
+
+```yaml
+backups:
+  automatic:
+    with_logs: true
+```
 
 ## agents
 
@@ -903,6 +1024,15 @@ backups:
   destination: /mnt/backup-disk/horkos
   encrypt_to:
     - age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p
+  automatic:
+    enabled: true
+    every: 1d
+    at: 03:30
+    folder: /mnt/backup-disk/horkos
+    keep_last: 7
+    keep_days: 30
+    encrypt: keys
+    with_logs: false
 agents:
   - id: lead
     name: Lead

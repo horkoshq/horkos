@@ -45,7 +45,8 @@ def test_each_backup_is_listed_newest_first_with_what_its_manifest_or_name_says(
     newest, plain, old, unknown = rows
     assert newest == {
         "path": str(folder / "other-20991213T153000Z-2.horkos-backup.age"),
-        "created": "2099-12-13T15:30:00+00:00", "project": "other", "project_id": None,
+        "created": "2099-12-13T15:30:00+00:00", "project": "other", "kind": "manual",
+        "project_id": None,
         "events": None, "size": len(AGE), "encrypted": True, "verified": None,
     }  # fmt: skip
     assert (plain["project"], plain["project_id"]) == ("acme", built.state.name)
@@ -58,6 +59,25 @@ def test_each_backup_is_listed_newest_first_with_what_its_manifest_or_name_says(
         "renamed",
         None,
     )
+
+
+def test_the_kind_comes_from_the_name_and_the_project_is_the_slug_for_all_three(
+    made: Path,
+) -> None:
+    """The danger: an automatic backup listed under a project acme-auto, or as a manual one."""
+    folder = made.parent
+    for name in ("acme-auto-20261213T033000Z.horkos-backup.age",
+                 "acme-auto-20261213T033000Z-2.horkos-backup.age",
+                 "pre-restore-20261213T033000Z.horkos-backup.age"):  # fmt: skip
+        (folder / name).write_bytes(AGE)
+    rows = {Path(str(row["path"])).name: row for row in list_backups([folder])}
+    found = {name: (row["kind"], row["project"]) for name, row in rows.items()}
+    assert found == {
+        made.name: ("manual", "acme"),
+        "acme-auto-20261213T033000Z.horkos-backup.age": ("automatic", "acme"),
+        "acme-auto-20261213T033000Z-2.horkos-backup.age": ("automatic", "acme"),
+        "pre-restore-20261213T033000Z.horkos-backup.age": ("pre-restore", "pre-restore"),
+    }
 
 
 def test_the_project_is_always_the_names_and_the_id_the_manifests(made: Path) -> None:

@@ -45,6 +45,10 @@ Backups go in the `backups` folder of the [state folder](../reference/state-fold
 
 **Keep copies somewhere else.** A backup on the same disk doesn't survive that disk. Copy backups to another disk, and now and then to another place, such as an external drive kept elsewhere.
 
+## Automatic backups
+
+`horkos backup auto enable` makes backups on a schedule, keeps the newest, deletes only its own old ones, and says plainly when one fails. Off until you turn it on. [Automatic backups](automatic-backups.md) covers turning them on, what's kept, running them without the server, and what to do when one fails.
+
 ## Encrypting
 
 Backups can be encrypted in the open [age](https://age-encryption.org) format, so any age tool can decrypt them, even without Horkos. Encryption needs the `age` command, version 1.3 or later, on your `PATH`: [install it](https://github.com/FiloSottile/age#installation) from your package manager or a release. The whole archive is encrypted, and the file name ends in `.horkos-backup.age`.

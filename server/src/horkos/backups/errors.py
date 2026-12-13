@@ -36,6 +36,21 @@ class VerifyFailed(BackupError):  # noqa: N818 (named for what happened)
         self.check, self.detail = check, detail
 
 
+class BackupCancelled(BackupError):  # noqa: N818 (named for what happened)
+    """A backup stopped between two stages because its caller asked, as a stopping server does.
+    Its temporary file and work folder are removed, as on any failure."""
+
+    code = "backup.cancelled"
+
+    def __init__(self, after: str) -> None:
+        super().__init__(
+            f"The backup was cancelled after {after}: no file with a backup's name was written.",
+            "nothing to do: the next automatic backup runs as scheduled.",
+            code="backup.cancelled",
+        )
+        self.after = after
+
+
 class RestoreFailed(BackupError):  # noqa: N818 (named for what happened)
     """A restore that stopped part way, and was rolled back: the state is as it was."""
 

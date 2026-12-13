@@ -193,3 +193,34 @@ RelativeFile = Annotated[
 """A file inside the folder that holds horkos.yaml, such as roles/reviewer.md. It uses forward
 slashes and no .., and starts with no /, ~ or drive letter, so it means the same on every
 system."""
+
+DURATION_SHAPE = re.compile(
+    r"(?:[1-9]|[12][0-9]|30)d|(?:[1-9][0-9]?|[1-6][0-9]{2}|7[01][0-9]|720)h"
+)
+"""A whole number of hours or days from 1h to 30d: 1 to 720 with h, or 1 to 30 with d."""
+
+
+def _check_duration(value: str) -> str:
+    if DURATION_SHAPE.fullmatch(value) is None:
+        raise PydanticCustomError(
+            "duration",
+            "{value} isn't a duration Horkos takes. Write a whole number of hours or days from "
+            "1h to 30d, such as 6h, 1d or 7d.",
+            {"value": value},
+        )
+    return value
+
+
+Duration = Annotated[
+    str,
+    AfterValidator(_check_duration),
+    Field(
+        json_schema_extra={
+            "pattern": f"^(?:{DURATION_SHAPE.pattern})$",
+            "patternErrorMessage": "A whole number of hours or days from 1h to 30d, such as 6h, "
+            "1d or 7d.",
+        }
+    ),
+]
+"""How long between two things, such as 6h, 1d or 7d: a whole number of hours (h) or days (d),
+from 1 hour to 30 days. horkos.backups.automatic.schedule reads it as a timedelta."""

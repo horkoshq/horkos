@@ -147,6 +147,121 @@
       "title": "Agent",
       "type": "object"
     },
+    "AutomaticBackups": {
+      "additionalProperties": false,
+      "description": "Backups Horkos makes on its own, on a schedule. Off until you turn it on: an automatic backup writes a copy of your whole room history to disk, on a schedule, forever, so where it goes, whether it's encrypted and how much disk it may use are your decisions.",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Make backups on a schedule. Off by default, because where they go, whether they're encrypted and how much disk they use are your decisions: horkos backup auto enable turns it on and shows what it changes.",
+          "examples": [
+            true
+          ],
+          "type": "boolean"
+        },
+        "every": {
+          "default": "1d",
+          "description": "How often a backup is made: a whole number of hours or days from 1h to 30d, such as 6h, 1d or 7d.",
+          "examples": [
+            "1d",
+            "6h"
+          ],
+          "pattern": "^(?:(?:[1-9]|[12][0-9]|30)d|(?:[1-9][0-9]?|[1-6][0-9]{2}|7[01][0-9]|720)h)$",
+          "patternErrorMessage": "A whole number of hours or days from 1h to 30d, such as 6h, 1d or 7d.",
+          "type": "string"
+        },
+        "at": {
+          "anyOf": [
+            {
+              "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$",
+              "patternErrorMessage": "A time of day as HH:MM in 24-hour time, such as \"03:30\".",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The local time of day to make it, as HH:MM in quotes, such as \"03:30\". Only when every is in whole days. Without it, a backup is made every interval after the last one.",
+          "examples": [
+            "03:30"
+          ]
+        },
+        "folder": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where automatic backups go. Without it, backups.destination, or else the backups folder in the project's state folder. A folder you name is never created: if it's missing, as when a disk is unplugged, the backup waits for it.",
+          "examples": [
+            "/mnt/backup-disk/horkos"
+          ]
+        },
+        "keep_last": {
+          "default": 7,
+          "description": "Keep the newest this many automatic backups, from 1 to 1000. The newest is always kept.",
+          "examples": [
+            7
+          ],
+          "maximum": 1000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "keep_days": {
+          "anyOf": [
+            {
+              "maximum": 3650,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Also keep every automatic backup younger than this many days, from 1 to 3650. Without it, only keep_last counts.",
+          "examples": [
+            30
+          ]
+        },
+        "encrypt": {
+          "anyOf": [
+            {
+              "enum": [
+                "keys",
+                "passphrase",
+                "none"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How automatic backups are encrypted: keys (to backups.encrypt_to), passphrase (the secret backup-passphrase, never a prompt) or none. Without it, keys when encrypt_to is set, else none.",
+          "examples": [
+            "keys"
+          ]
+        },
+        "with_logs": {
+          "default": false,
+          "description": "Include the log files, as horkos backup --with-logs does.",
+          "examples": [
+            true
+          ],
+          "type": "boolean"
+        }
+      },
+      "title": "AutomaticBackups",
+      "type": "object"
+    },
     "BackupsSection": {
       "additionalProperties": false,
       "description": "Where horkos backup writes the backups it makes, and who they're encrypted to by default.",
@@ -181,6 +296,26 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "automatic": {
+          "$ref": "#/$defs/AutomaticBackups",
+          "anyOf": [
+            {
+              "properties": {
+                "at": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "every": {
+                  "pattern": "d$"
+                }
+              }
+            }
+          ],
+          "description": "Backups made on a schedule, by the server or by horkos backup auto run. Off by default."
         }
       },
       "title": "BackupsSection",
@@ -1052,7 +1187,32 @@
     },
     "backups": {
       "$ref": "#/$defs/BackupsSection",
-      "description": "Where horkos backup writes, and the age keys it encrypts to by default."
+      "anyOf": [
+        {
+          "properties": {
+            "automatic": {
+              "properties": {
+                "encrypt": {
+                  "not": {
+                    "const": "keys"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "encrypt_to": {
+              "minItems": 1
+            }
+          },
+          "required": [
+            "encrypt_to"
+          ]
+        }
+      ],
+      "description": "Where horkos backup writes, the age keys it encrypts to by default, and the schedule of automatic backups."
     },
     "agents": {
       "allOf": [

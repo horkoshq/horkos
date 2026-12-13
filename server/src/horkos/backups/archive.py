@@ -5,10 +5,15 @@ manifest.sha256. Each member is hashed again as it streams in, and must match th
 it was copied, so a file that changed in between fails the backup rather than hide in it. Every
 member is a regular file, mode 0600, with the manifest's time: nothing in it depends on who made
 it or where.
+
+A name says which of three kinds a backup is, with nothing else read: `acme-<UTC>` is a manual
+backup of acme, `acme-auto-<UTC>` an automatic one (horkos.backups.automatic), and
+`pre-restore-<UTC>` the one a restore makes first.
 """
 
 import hashlib
 import io
+import re
 import tarfile
 from datetime import datetime
 from itertools import count
@@ -21,6 +26,29 @@ from horkos.backups.errors import BackupError
 from horkos.backups.manifest import Manifest, digest_line
 
 SUFFIX = ".horkos-backup"
+AUTOMATIC, PRE_RESTORE = "auto", "pre-restore"
+STAMP = r"[0-9]{8}T[0-9]{6}Z(?:-[0-9]+)?"
+"""The UTC time in a name, and the -2, -3... name_for adds when that name is taken."""
+KINDED = re.compile(rf"(?P<prefix>.+)-{STAMP}{re.escape(SUFFIX)}(?:\.age)?")
+
+
+def automatic_prefix(slug: str) -> str:
+    """What `slug`'s automatic backups' names start with: acme-auto."""
+    return f"{slug}-{AUTOMATIC}"
+
+
+def automatic_name(slug: str) -> re.Pattern[str]:
+    """The exact shape of `slug`'s automatic backups' names, and nothing else's."""
+    return re.compile(rf"{re.escape(automatic_prefix(slug))}-{STAMP}{re.escape(SUFFIX)}(?:\.age)?")
+
+
+def kind_of(name: str) -> str:
+    """manual, automatic or pre-restore, by the file's name alone."""
+    found = KINDED.fullmatch(name)
+    prefix = found["prefix"] if found else ""
+    if prefix == PRE_RESTORE:
+        return "pre-restore"
+    return "automatic" if prefix.endswith(f"-{AUTOMATIC}") else "manual"
 
 
 def name_for(folder: Path, prefix: str, created: datetime, encrypted: bool) -> str:
