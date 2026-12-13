@@ -2,7 +2,7 @@
 then apply it through the config writer."""
 
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from horkos.config import (
@@ -53,13 +53,22 @@ type Summary = Callable[[str], str]
 
 
 def change(
-    out: Console, config: Path | None, edit: Edit, yes: bool, *, done: Summary, unchanged: Summary
+    out: Console,
+    config: Path | None,
+    edit: Edit | Sequence[Edit],
+    yes: bool,
+    *,
+    done: Summary,
+    unchanged: Summary,
+    checks: Callable[[], None] | None = None,
 ) -> None:
-    """Plan `edit`, show its diff and any problems, ask, then write it. `done` ends the output
-    when it was written, and `unchanged` when there was nothing to write."""
+    """Plan `edit`, or several in order, show the diff and any problems, run `checks`, which end
+    the command when the change would fail, then ask and write it. `done` ends the output when it
+    was written, and `unchanged` when there was nothing to write."""
+    edits = tuple(edit) if isinstance(edit, Sequence) else (edit,)
     try:
         file = find_config(config, environ=os.environ, cwd=Path.cwd())
-        plan = plan_change(file, (edit,))
+        plan = plan_change(file, edits)
     except ConfigLoadError as error:
         show_problems(out, error)
     name = shown(plan.config_file)
@@ -82,6 +91,8 @@ def change(
         what = f"with this change, {name} has {count}, so nothing was written."
         fix = "correct each problem, then run the command again."
         stop(out, result, what, fix, ExitCode.CONFIG, error_code="config.change-has-problems")
+    if checks is not None:
+        checks()
     if not yes:
         declined = f"Nothing was written: {name} is unchanged."
         ask(out, result, f"Apply this change to {name}?", declined)

@@ -30,6 +30,8 @@ from horkos.state.projects import PROJECT_FILE
 MANIFEST, DIGEST = "manifest.json", "manifest.sha256"
 LEDGER, PROJECT = f"state/{LEDGER_NAME}", f"state/{PROJECT_FILE}"
 CONFIG, LOGS_PREFIX = "config/", f"{LOGS}/"
+AUTO_STATUS = "automatic-backups.json"
+"""The automatic backups' status file in the state folder (horkos.backups.automatic.status)."""
 MAX_MEMBER = 64 * 1024**3
 """The most bytes one member may hold: 64 GiB, far past any ledger, short of filling a disk."""
 MAX_TOTAL = 128 * 1024**3
@@ -127,6 +129,11 @@ EXCLUDED: tuple[Excluded, ...] = (
         "Old versions of the ledger, kept beside it until you delete them.",
     ),
     Excluded("The backups folder", ("backups",), "A backup never holds other backups."),
+    Excluded(
+        "The automatic backups' status",
+        (AUTO_STATUS,),
+        "It describes this machine's schedule and folder, not the room.",
+    ),
     Excluded(
         "Restore and backup leftovers",
         (".restore-*", ".horkos-work-*"),

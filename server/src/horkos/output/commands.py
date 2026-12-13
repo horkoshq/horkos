@@ -24,16 +24,17 @@ from horkos.output.terminal import ColorMode
 SETTINGS_KEY = "horkos.output.settings"
 ROOT_NAME = "horkos"
 
-# The home screen's groups, in the order the design system gives. Groups registered later follow.
+# The home screen's groups, in the order the design system gives, then Try and test and History,
+# whichever module happens to be imported first. Groups registered later follow.
 GET_STARTED = "Get started"
 EVERY_DAY = "Every day"
 CHECKS = "Checks"
-GROUP_ORDER = (GET_STARTED, EVERY_DAY, CHECKS)
 # Commands that look at what happened in the room, such as the ledger's. Shown after the others.
 HISTORY = "History"
 # Commands for trying Horkos with no account, and for writing and testing scripts, such as
 # horkos fake run. Shown after the others.
 TRY_AND_TEST = "Try and test"
+GROUP_ORDER = (GET_STARTED, EVERY_DAY, CHECKS, TRY_AND_TEST, HISTORY)
 
 ColorOption = Annotated[
     ColorMode | None,

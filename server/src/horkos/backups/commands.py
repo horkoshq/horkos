@@ -23,7 +23,7 @@ from horkos.backups.options import (
     StdinOption,
     ToOption,
 )
-from horkos.backups.settings import project_facts, resolve, sources
+from horkos.backups.settings import project_facts, resolve, slug_of, sources
 from horkos.backups.verify import Verified
 from horkos.ledger import iso_time
 from horkos.ledger.commands.stats import file_size
@@ -107,7 +107,7 @@ def backup_command(
             target = Target(
                 folder.absolute(),
                 name,
-                where.folder.name if project.id is None else project.id.rsplit("-", 1)[0],
+                slug_of(project, where.folder),
                 sys.stdout.buffer if to_stdout else None,
             )
             made = create_backup(

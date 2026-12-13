@@ -2,13 +2,16 @@
 
 It puts the context, the credentials (Sessions), the refusal log and the WebSocket registry on the
 app, runs the middleware chain in its fixed order, adds the routes, ends every browser session
-when the server stops, and closes the ledger at cleanup, after requests in progress end. Tests
+when the server stops, and closes the ledger at cleanup, after requests in progress end. With
+backups.automatic.enabled, and a state folder, it runs the automatic backups' scheduler too
+(horkos.backups.automatic.scheduler), so tests that build apps with it off see no task. Tests
 build apps freely, around any context and Sessions, and add test-only routes before they start one.
 """
 
 from aiohttp import web
 
 from horkos.access import RefusalLog, Sessions
+from horkos.backups.automatic import install, job_for
 from horkos.server.context import (
     CONTEXT,
     REFUSALS,
@@ -56,6 +59,9 @@ def create_app(context: ServerContext, sessions: Sessions) -> web.Application:
     app.on_shutdown.append(_end_sessions)
     app.on_cleanup.append(_close_ledger)
     add_routes(app)
+    if context.state is not None and context.config.config.backups.automatic.enabled:
+        job = job_for(context.config, context.state, context.ledger.path)
+        install(app, job, server.shutdown_timeout)
     return app
 
 

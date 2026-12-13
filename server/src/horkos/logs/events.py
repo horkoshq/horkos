@@ -15,6 +15,8 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from horkos.logs.backup_events import AUTO_BACKUP_EVENTS
+
 type Level = Literal["debug", "info", "warning", "error", "critical"]
 
 LEVEL_MEANINGS: dict[Level, str] = {
@@ -125,6 +127,8 @@ r("restore.recovered", "warning", BACKUPS, "A restore the machine stopped part w
   "when the state lock was next taken: the backup, what was put back, the pre-restore backup.")
 r("restore.undone", "info", BACKUPS, "horkos restore --undo put back the state before the last "
   "restore: the pre-restore backup used, its events, and the new pre-restore backup.")
+for name, level, text in AUTO_BACKUP_EVENTS:
+    r(name, level, BACKUPS, text)
 AUTH = "horkos.auth"
 r("auth.token_created", "info", AUTH, "The server made its access token and wrote the token "
   "file: the file's path, never the token.")

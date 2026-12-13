@@ -10,9 +10,9 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from horkos.backups import contents as c
-from horkos.backups.create import LOCK as BACKUP_LOCK
 from horkos.backups.disk import work_folder
 from horkos.backups.journal import PREFIX as RESTORE_PREFIX
+from horkos.backups.lock import LOCK as BACKUP_LOCK
 from horkos.backups.readers import READERS
 from horkos.state import LEDGER_NAME
 from horkos.state.holder import HOLDER_NAME
@@ -97,6 +97,7 @@ def test_secrets_top_the_excluded_list_with_where_they_live_instead() -> None:
         f"{LEDGER_NAME}.v1-2.bak",
         "backups",
         f"{RESTORE_PREFIX}abc123",
+        c.AUTO_STATUS,
     ],
 )
 def test_every_file_of_the_state_folder_no_backup_holds_is_named_excluded(name: str) -> None:

@@ -129,6 +129,7 @@ def _item(each: dict[str, JsonValue]) -> Item:
         ToneName.NEUTRAL if check is None else passed,
         when,
         str(each["project"]),
+        str(each["kind"]),
         events,
         size,
         marks,

@@ -10,14 +10,16 @@
 
 No partial backup ever has a final name: on any failure the temporary file and the work folder
 are removed, and the error says nothing was changed. It takes no state lock, so it runs beside a
-running server; backup.lock in the state folder serializes backups, so a manual one and an
-automatic one (P1.1-8) never collide. --output - writes the verified archive to stdout.
+running server; backup.lock in the state folder serializes backups (lock.py), so a manual one and
+an automatic one never collide. --output - writes the verified archive to stdout.
+
+`cancelled`, when given, is asked between the stages: after the snapshot, after the archive,
+after encryption, and before the rename. When it says yes, the backup stops there, cleans up as
+on any failure, and raises BackupCancelled: how a stopping server ends an automatic backup.
 """
 
-import os
 import time
-from collections.abc import Generator
-from contextlib import contextmanager
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -25,19 +27,19 @@ from typing import BinaryIO
 
 from horkos import __version__
 from horkos.backups import disk
-from horkos.backups.archive import name_for, send, write_archive
+from horkos.backups.archive import kind_of, name_for, send, write_archive
 from horkos.backups.contents import CONFIG, INCLUDED, LEDGER, LOGS_PREFIX, Member, Sources
 from horkos.backups.encrypt import Keys, encrypt
-from horkos.backups.errors import BackupError
+from horkos.backups.errors import BackupCancelled, BackupError
+from horkos.backups.lock import backup_lock
 from horkos.backups.manifest import FORMAT, FileEntry, Manifest, ProjectFacts
 from horkos.backups.readers import READERS
 from horkos.backups.snapshot import read_facts
 from horkos.backups.verify import Verified, verify_backup
 from horkos.ledger import LedgerError
 from horkos.logs import event
-from horkos.state.lock import open_lock_file, try_lock, unlock
 
-LOCK, WAIT_SECONDS = "backup.lock", 600.0
+type Cancelled = Callable[[], bool]
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,16 +53,31 @@ class Target:
     stdout: BinaryIO | None = None
 
 
+def utc_now() -> datetime:
+    """The time a backup is made, and named by: replaced by the tests' fake clocks."""
+    return datetime.now(UTC).replace(microsecond=0)
+
+
 def create_backup(
-    sources: Sources, project: ProjectFacts, target: Target, keys: Keys | None = None
+    sources: Sources,
+    project: ProjectFacts,
+    target: Target,
+    keys: Keys | None = None,
+    cancelled: Cancelled | None = None,
 ) -> Verified:
     """Make, verify and name one backup, as the module docstring says."""
     started = time.monotonic()
-    with _serialized(sources.state):
+
+    def stage(after: str) -> None:
+        if cancelled is not None and cancelled():
+            raise BackupCancelled(after)
+
+    with backup_lock(sources.state):
         work = disk.work_folder(sources.state)
         partial: Path | None = None
         try:
             members = [member for each in INCLUDED for member in READERS[each.name](sources, work)]
+            stage("the snapshot")
             manifest = _manifest(project, members)
             name = target.name or name_for(
                 target.folder, target.prefix, manifest.created, keys is not None
@@ -71,11 +88,14 @@ def create_backup(
             with disk.new_private(plain) as file:
                 write_archive(file, manifest, members)
                 disk.sync_file(file)
+            stage("the archive")
             checking = keys
             if keys is not None:
                 checking = encrypt(plain, partial if target.stdout is None else work / "age", keys)
+                stage("encryption")
             done = partial if target.stdout is None else (work / "age" if keys else plain)
             verified = verify_backup(done, checking, disk.work_folder(work))
+            stage("verification, before the rename")
             if target.stdout is not None:
                 send(done, target.stdout)
             elif (folder / name).exists():
@@ -108,28 +128,9 @@ def _created(verified: Verified, to_stdout: bool, took: float) -> None:
         events=facts.events,
         last_seq=facts.last_seq,
         encrypted=verified.encrypted,
+        kind="manual" if to_stdout else kind_of(verified.path.name),
         duration_s=round(took, 3),
     )
-
-
-@contextmanager
-def _serialized(state: Path) -> Generator[None]:
-    """Hold backup.lock while the block runs, waiting for another backup to finish."""
-    fd = open_lock_file(state, create=True, name=LOCK)
-    try:
-        deadline = time.monotonic() + WAIT_SECONDS
-        while not try_lock(fd):
-            if time.monotonic() >= deadline:  # pragma: no cover - a backup ten minutes long
-                raise BackupError(
-                    "Another backup of this project has run for ten minutes.",
-                    "wait for it to finish, then try again.",
-                    code="backup.busy",
-                )
-            time.sleep(0.1)
-        yield
-    finally:
-        unlock(fd)
-        os.close(fd)
 
 
 def _manifest(project: ProjectFacts, members: list[Member]) -> Manifest:
@@ -139,7 +140,7 @@ def _manifest(project: ProjectFacts, members: list[Member]) -> Manifest:
     return Manifest(
         FORMAT,
         __version__,
-        datetime.now(UTC).replace(microsecond=0),
+        utc_now(),
         project,
         facts,
         any(n.startswith(CONFIG) for n in names),

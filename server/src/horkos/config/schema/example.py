@@ -39,6 +39,16 @@ def full_example() -> dict[str, Any]:
         "backups": {
             "destination": "/mnt/backup-disk/horkos",
             "encrypt_to": ["age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p"],
+            "automatic": {
+                "enabled": True,
+                "every": "1d",
+                "at": "03:30",
+                "folder": "/mnt/backup-disk/horkos",
+                "keep_last": 7,
+                "keep_days": 30,
+                "encrypt": "keys",
+                "with_logs": False,
+            },
         },
         "agents": [
             {

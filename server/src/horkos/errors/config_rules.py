@@ -62,6 +62,15 @@ RULE_ROWS: tuple[tuple[str, str, str, str], ...] = (
      "off.", "name your proxy's address."),
     ("tls-needs-both", "TLS needs both files", "Only one of cert and key is set.",
      "set both, or neither."),
+    ("duration", "A duration isn't valid", "It isn't a whole number of hours or days from 1h to "
+     "30d.", "write one such as 6h, 1d or 7d."),
+    ("clock-time", "A time of day isn't valid", "It isn't HH:MM in 24-hour time.",
+     'write one such as "03:30", in quotes.'),
+    ("at-needs-days", "A time of day needs every in days", "backups.automatic.at is a time of "
+     "day, so every must be whole days.", "write every as 1d or 7d, or remove at."),
+    ("keys-need-recipients", "Automatic backups need a key to encrypt to", "backups.automatic."
+     "encrypt is keys, and backups.encrypt_to is empty.", "add a public key to encrypt_to, or "
+     "pick passphrase or none."),
     ("log-area", "A logging area isn't known", "logging.levels names an area that isn't "
      "horkos.<area> or aiohttp.", "name an area such as horkos.engines."),
     ("log-total-below-file", "The logs folder cap is below one file", "logging.max_total_mb is "

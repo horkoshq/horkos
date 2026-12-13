@@ -14,8 +14,8 @@ import pytest
 from horkos.backups import Keys, Target, create_backup
 from horkos.backups import contents as c
 from horkos.backups.age import kind
-from horkos.backups.create import LOCK
-from horkos.backups.errors import BackupError, VerifyFailed
+from horkos.backups.errors import BackupCancelled, BackupError, VerifyFailed
+from horkos.backups.lock import LOCK
 from horkos.backups.verify import CHECKS, Verified, verify_backup
 from horkos.secrets import SecretValue
 from horkos.state.lock import open_lock_file, try_lock
@@ -184,3 +184,47 @@ def test_a_second_backup_waits_for_the_first(built: Built) -> None:
     assert released.is_set()
     assert made.path.is_file()
     assert time.monotonic() - started >= 0.3  # It waited, rather than running beside it.
+
+
+@pytest.mark.parametrize(
+    ("stage", "calls", "encrypted"),
+    [
+        ("the snapshot", 1, False),
+        ("the archive", 2, False),
+        ("encryption", 3, True),
+        ("verification, before the rename", 3, False),
+        ("verification, before the rename", 4, True),
+    ],
+)
+def test_a_cancelled_backup_stops_at_the_next_stage_and_leaves_no_file(
+    built: Built, tmp_path: Path, stage: str, calls: int, encrypted: bool
+) -> None:
+    """The danger: a stopping server leaving a file with a backup's name that isn't whole, or
+    its temporary files behind (P1.1-8's cancelled)."""
+    keys = None
+    if encrypted:
+        keys = Keys(recipients=(age_key(tmp_path)[1],))
+    asked: list[int] = []
+
+    def cancelled() -> bool:
+        asked.append(1)
+        return len(asked) == calls
+
+    folder = tmp_path / "out"
+    with pytest.raises(BackupCancelled) as raised:
+        create_backup(built.sources(), built.project, Target(folder, prefix="acme"), keys,
+                      cancelled)  # fmt: skip
+    assert raised.value.after == stage
+    assert raised.value.code == "backup.cancelled"
+    assert not folder.exists() or list(folder.iterdir()) == []
+    assert not list(built.state.glob(".horkos-work-*"))
+
+
+def test_a_backup_never_cancelled_asks_at_every_stage_and_is_made(built: Built, tmp_path: Path,
+                                                                 logs: Logs) -> None:  # fmt: skip
+    asked: list[int] = []
+    made = create_backup(built.sources(), built.project, Target(tmp_path, prefix="acme"), None,
+                         lambda: bool(asked.append(1)))  # fmt: skip
+    assert len(asked) == 3
+    assert made.path.exists()
+    assert fields(logs.one("backup.created"))["kind"] == "manual"
