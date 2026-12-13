@@ -10,6 +10,7 @@ from typing import Any
 
 from tests.config.examples import Data, fake_engine, full, minimal
 from tests.config.schema.case_kit import REMOVE, ROLE, Case, agent, agents, bad, ok, setting
+from tests.config.schema.cases_server import SERVER_CASES
 
 __all__ = ["CASES", "Case"]
 
@@ -105,27 +106,7 @@ CASES: list[Case] = [
     ok("state null", "paths.state", setting("paths.state", None)),
     bad("empty state", "paths.state", setting("paths.state", "")),
     bad("state is a number", "paths.state", setting("paths.state", 3)),
-    # server
-    bad("server is a number", "server", setting("server", 8787)),
-    bad("unknown server key", "server", setting("server.address", "::1")),
-    ok("host 127.0.0.1", "server.host", setting("server.host", "127.0.0.1")),
-    ok("host ::1", "server.host", setting("server.host", "::1")),
-    ok("host localhost", "server.host", setting("server.host", "localhost")),
-    bad("host 0.0.0.0", "server.host", setting("server.host", "0.0.0.0")),  # noqa: S104
-    bad("host in capitals", "server.host", setting("server.host", "LOCALHOST")),
-    ok("port 1", "server.port", setting("server.port", 1)),
-    ok("port 65535", "server.port", setting("server.port", 65535)),
-    bad("port 0", "server.port", setting("server.port", 0)),
-    bad("port 65536", "server.port", setting("server.port", 65536)),
-    bad("port as text", "server.port", setting("server.port", "8787")),
-    bad("port true", "server.port", setting("server.port", True)),
-    bad("port 87.5", "server.port", setting("server.port", 87.5)),
-    bad(
-        "port with a point",
-        "server.port",
-        setting("server.port", 8787.0),
-        cant_express="whole-number-with-point",
-    ),
+    *SERVER_CASES,
     # agents
     bad("no agents", "agents", setting("agents", REMOVE)),
     bad("empty agents", "agents", agents()),

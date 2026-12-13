@@ -1,0 +1,54 @@
+"""create_app(): the room server's app, built and nothing else: no I/O, no listening.
+
+It puts the context and the WebSocket registry on the app, runs the middleware chain in its fixed
+order, adds the routes, and closes the ledger at cleanup, after requests in progress end. Tests
+build apps freely, around any context, and add test-only routes before they start one.
+"""
+
+from aiohttp import web
+
+from horkos.server.context import CONTEXT, WEBSOCKETS, ServerContext, WebSockets
+from horkos.server.middleware.errors import errors
+from horkos.server.middleware.host_check import host_check
+from horkos.server.middleware.limits import limits
+from horkos.server.middleware.origin_check import origin_check
+from horkos.server.middleware.proxy import proxy
+from horkos.server.middleware.request_id import add_request_id, request_id
+from horkos.server.middleware.security_headers import add_security_headers
+from horkos.server.routes import add_routes
+
+
+def create_app(context: ServerContext) -> web.Application:
+    """The app for `context`. Every request passes request_id, proxy, host_check, origin_check
+    and limits, in that order, then the route inside errors; every response gets its request id
+    and the security headers as it is prepared."""
+    server = context.config.config.server
+    app = web.Application(
+        middlewares=[
+            request_id(server),
+            proxy(server),
+            host_check(server),
+            origin_check(server),
+            limits(server),
+            errors,
+        ],
+        client_max_size=server.max_request_bytes,
+    )
+    app[CONTEXT] = context
+    app[WEBSOCKETS] = WebSockets()
+    app.on_response_prepare.append(add_request_id)
+    app.on_response_prepare.append(add_security_headers)
+    app.on_shutdown.append(_close_websockets)
+    app.on_cleanup.append(_close_ledger)
+    add_routes(app)
+    return app
+
+
+async def _close_websockets(app: web.Application) -> None:
+    await app[WEBSOCKETS].close_all()
+
+
+async def _close_ledger(app: web.Application) -> None:
+    ledger = app[CONTEXT].ledger
+    if not ledger.closed:
+        ledger.close()

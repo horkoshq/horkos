@@ -1,0 +1,227 @@
+"""lifecycle.py: the listen plan, the orderly stop, the second signal, and run_server itself."""
+
+import asyncio
+import signal
+import sys
+import tempfile
+import threading
+import urllib.request
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+from aiohttp import ClientSession, ServerDisconnectedError, UnixConnector, WSMsgType
+
+from horkos.config import LoadedConfig, TlsFiles
+from horkos.output import ExitCode
+from horkos.server import ServeOptions, run_server
+from horkos.server.context import CONTEXT, ServerContext, open_context
+from horkos.server.lifecycle import StopSignals, force_exit, listen_plan, serve
+from horkos.server.listeners import ListenPlan
+from tests.server.conftest import Logs
+from tests.server.kit import SLOW_STARTED, add_test_routes, loaded_config, make_app, self_signed
+
+pytestmark = pytest.mark.usefixtures("logs")  # Puts the loggers back after run_server.
+HEALTH = "http://localhost/healthz"
+POSIX_ONLY = pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals and sockets")
+
+
+class Running:
+    """serve() running as a task, with where it listens once it does, and forced exits recorded."""
+
+    def __init__(self, folder: Path, plan: ListenPlan | None = None, **server: object) -> None:
+        self.app = make_app(folder, **server)
+        self.forced: list[int] = []
+        self.signals = StopSignals(force=self.forced.append)
+        self.ready = asyncio.Event()
+        self.url = ""
+        options = ServeOptions(on_ready=self._ready)
+        plan = plan or ListenPlan("127.0.0.1", 0, tcp=True)
+        self.task = asyncio.create_task(serve(self.app, plan, options, self.signals))
+
+    def _ready(self, where: tuple[str, ...]) -> None:
+        self.url = where[0]
+        self.ready.set()
+
+    async def __aenter__(self) -> "Running":
+        await asyncio.wait_for(self.ready.wait(), 10)
+        return self
+
+    async def __aexit__(self, *_: object) -> None:
+        self.signals.stopping.set()
+        await asyncio.wait_for(self.task, 30)
+
+
+# The plan
+
+
+def test_tcp_alone_by_default(tmp_path: Path) -> None:
+    plan = listen_plan(loaded_config(tmp_path), tmp_path)
+    assert (plan.host, plan.port, plan.tcp, plan.socket, plan.tls) == (
+        "127.0.0.1",
+        8787,
+        True,
+        None,
+        None,
+    )
+
+
+def test_a_socket_turns_tcp_off_unless_the_port_is_set(tmp_path: Path) -> None:
+    alone = listen_plan(loaded_config(tmp_path, socket="run/room.sock"), tmp_path)
+    both = listen_plan(loaded_config(tmp_path, socket="~/room.sock", port=8787), tmp_path / "home")
+    assert (alone.tcp, alone.socket) == (False, tmp_path / "run" / "room.sock")
+    assert (both.tcp, both.socket) == (True, tmp_path / "home" / "room.sock")
+
+
+def test_tls_is_loaded_only_for_tcp(tmp_path: Path) -> None:
+    # The TLS files are set on the loaded config, never written into a config file.
+    cert, private = self_signed(tmp_path)
+    files = TlsFiles(cert=str(cert), key=str(private))
+
+    def with_tls(loaded: LoadedConfig) -> LoadedConfig:
+        server = loaded.config.server.model_copy(update={"tls": files})
+        return replace(loaded, config=loaded.config.model_copy(update={"server": server}))
+
+    assert listen_plan(with_tls(loaded_config(tmp_path)), tmp_path).tls is not None
+    socket_only = with_tls(loaded_config(tmp_path, socket="room.sock"))
+    assert listen_plan(socket_only, tmp_path).tls is None
+
+
+# Stopping
+
+
+@pytest.mark.asyncio
+async def test_stop_closes_websockets_with_1001_and_waits_for_a_slow_request(
+    tmp_path: Path, logs: Logs
+) -> None:
+    async with Running(tmp_path, shutdown_timeout=5) as running, ClientSession() as session:
+        ws = await session.ws_connect(f"{running.url}/test/ws")
+        slow = asyncio.create_task(session.get(f"{running.url}/test/slow?seconds=0.3"))
+        await asyncio.wait_for(running.app[SLOW_STARTED].wait(), 10)
+        running.signals.received()
+        closing = await ws.receive()
+        response = await slow
+        assert (closing.type, closing.data) == (WSMsgType.CLOSE, 1001)
+        assert (response.status, await response.text()) == (200, "done")
+        await asyncio.wait_for(running.task, 10)
+    assert running.app[CONTEXT].ledger.closed
+    messages = [line["message"] for line in logs.lines() if line["logger"] == "horkos.server"]
+    assert messages == ["Listening", "Stopping: waiting for requests in progress", "Stopped"]
+    assert running.forced == []
+
+
+@pytest.mark.asyncio
+async def test_stop_cuts_off_a_request_still_running_after_the_timeout(tmp_path: Path) -> None:
+    async with Running(tmp_path, shutdown_timeout=0.2) as running, ClientSession() as session:
+        # A POST, which the client doesn't retry once cut off.
+        slow = asyncio.create_task(session.post(f"{running.url}/test/slow?seconds=30"))
+        await asyncio.wait_for(running.app[SLOW_STARTED].wait(), 10)
+        running.signals.received()
+        with pytest.raises(ServerDisconnectedError):
+            await asyncio.wait_for(slow, 10)
+        await asyncio.wait_for(running.task, 10)
+    assert running.app[CONTEXT].ledger.closed
+
+
+@pytest.mark.asyncio
+async def test_a_second_signal_forces_exit_1(tmp_path: Path, logs: Logs) -> None:
+    async with Running(tmp_path, shutdown_timeout=5) as running, ClientSession() as session:
+        slow = asyncio.create_task(session.get(f"{running.url}/test/slow?seconds=0.3"))
+        await asyncio.wait_for(running.app[SLOW_STARTED].wait(), 10)
+        running.signals.received()
+        running.signals.received()
+        await slow
+    assert running.forced == [ExitCode.FAILED]
+    assert "Stopping now: a second stop signal" in logs.text
+
+
+def test_force_exit_flushes_the_logs_then_exits_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[object] = []
+    monkeypatch.setattr("horkos.server.lifecycle.flush_logs", lambda: calls.append("flush"))
+    monkeypatch.setattr("os._exit", calls.append)
+    force_exit(1)
+    assert calls == ["flush", 1]
+
+
+@POSIX_ONLY
+@pytest.mark.asyncio
+async def test_sigint_and_sigterm_start_the_stop() -> None:
+    for number in (signal.SIGINT, signal.SIGTERM):
+        signals = StopSignals(force=lambda code: None)
+        signals.install()
+        try:
+            signal.raise_signal(number)
+            await asyncio.wait_for(signals.stopping.wait(), 5)
+        finally:
+            signals.remove()
+
+
+# run_server, end to end
+
+
+@pytest.mark.parametrize("log_format", ["json", "text"])
+def test_run_server_serves_until_ctrl_c_then_closes_everything(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch,
+    log_format: str,
+) -> None:  # fmt: skip
+    """The whole path: config, ledger, listeners, a request, Ctrl+C, and the logs on stderr."""
+    monkeypatch.setattr("horkos.server.lifecycle.create_app", _with_test_routes)
+    answers: list[int] = []
+
+    def ready(where: tuple[str, ...]) -> None:
+        def client() -> None:
+            with urllib.request.urlopen(f"{where[0]}/healthz", timeout=10) as response:  # noqa: S310
+                answers.append(response.status)
+            signal.raise_signal(signal.SIGINT)
+
+        threading.Thread(target=client, daemon=True).start()
+
+    loaded = loaded_config(tmp_path, port=0)
+    run_server(loaded, ServeOptions(log_format=log_format, on_ready=ready))  # type: ignore[arg-type]
+    assert answers == [200]
+    logged = capsys.readouterr().err
+    assert "Listening" in logged
+    assert "Stopped" in logged
+    assert "/healthz" in logged
+
+
+def _with_test_routes(context: object) -> object:
+    from horkos.server.app import create_app
+
+    app = create_app(context)  # type: ignore[arg-type]
+    add_test_routes(app)
+    return app
+
+
+@POSIX_ONLY
+@pytest.mark.asyncio
+async def test_stop_removes_the_socket(tmp_path: Path) -> None:
+    path = Path(tempfile.mkdtemp(prefix="hk", dir="/tmp")) / "room.sock"
+    plan = ListenPlan("127.0.0.1", 0, tcp=False, socket=path)
+    async with Running(tmp_path, plan) as running:
+        assert running.url == str(path)
+        connector = UnixConnector(path=str(path))
+        async with ClientSession(connector=connector) as session, session.get(HEALTH) as response:
+            assert response.status == 200
+    assert not path.exists()
+    path.parent.rmdir()
+
+
+def test_run_server_closes_the_ledger_when_serving_fails_to_start(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opened: list[ServerContext] = []
+
+    def open_and_keep(*args: Any) -> ServerContext:
+        opened.append(open_context(*args))
+        return opened[-1]
+
+    async def broken(*args: object) -> None:
+        raise RuntimeError("Acme")
+
+    monkeypatch.setattr("horkos.server.lifecycle.open_context", open_and_keep)
+    monkeypatch.setattr("horkos.server.lifecycle.serve", broken)
+    with pytest.raises(RuntimeError):
+        run_server(loaded_config(tmp_path), ServeOptions(log_format="json"))
+    assert opened[0].ledger.closed

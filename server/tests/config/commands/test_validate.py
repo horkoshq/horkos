@@ -84,7 +84,9 @@ def test_json_when_valid(tmp_path: Path) -> None:
 
 def test_json_lists_every_problem(tmp_path: Path) -> None:
     write(tmp_path, BROKEN)
-    result = runner.invoke(app, ["--json", "config", "validate"], env={"HORKOS_SERVER__PORT": "0"})
+    result = runner.invoke(
+        app, ["--json", "config", "validate"], env={"HORKOS_SERVER__PORT": "70000"}
+    )
     assert result.exit_code == 3
     document = json.loads(result.stdout)
     assert (document["ok"], document["file"]) == (False, "horkos.yaml")

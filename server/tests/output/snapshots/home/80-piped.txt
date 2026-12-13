@@ -13,6 +13,7 @@
      horkos config migrate         Update horkos.yaml to this version's format
      horkos roles check            Check the role files
      horkos roles show <agent>     Show an agent's role, filled in
+     horkos serve                  Start the room server
    Checks
      horkos check lines            Find hand-written files over the line limit
      horkos check generated        Rerun the commands that write generated files

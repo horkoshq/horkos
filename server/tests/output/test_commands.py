@@ -126,6 +126,7 @@ def test_the_checks_are_registered_in_the_checks_group() -> None:
         ("horkos sample create <path>", TRY_AND_TEST),
         ("horkos roles check", GET_STARTED),
         ("horkos roles show <agent>", GET_STARTED),
+        ("horkos serve", GET_STARTED),
     ]
     assert all("hooks" not in entry.usage for entry in home_commands())
 

@@ -58,7 +58,7 @@ FIELDS = [
 def test_the_walk_reaches_every_section() -> None:
     names = {model.__name__ for model in MODELS}
     assert {"HorkosConfig", "Agent", "FakeEngine", "ManagedAgentsEngine"} <= names
-    assert len(MODELS) == 13
+    assert len(MODELS) == 14
 
 
 @pytest.mark.parametrize("model", MODELS, ids=lambda model: model.__name__)
@@ -89,8 +89,17 @@ def test_every_key_is_snake_case_with_no_alias(
     assert field.validation_alias is None
 
 
+# Fields named like a secret that hold the path to a file, never the secret itself, each with a
+# field of the same model that holds a path too.
+SECRET_FILE_PATHS = {("TlsFiles", "key"): "cert"}
+
+
 @pytest.mark.parametrize(("model", "name", "field"), FIELDS)
 def test_no_field_holds_a_secret(model: type[BaseModel], name: str, field: FieldInfo) -> None:
+    if (model.__name__, name) in SECRET_FILE_PATHS:
+        path_field = model.model_fields[SECRET_FILE_PATHS[model.__name__, name]]
+        assert field.annotation == path_field.annotation, "it must hold a path, as its sibling"
+        return
     assert not any(word in name for word in SECRET_WORDS), f"{model.__name__}.{name}"
 
 

@@ -58,6 +58,8 @@ class LedgerStore:
         """What opening with migrate="auto" did, or None when the ledger was up to date."""
         self.reader = LedgerReader.open(path)
         """A read-only connection to the same file."""
+        self.closed = False
+        """Whether close() has run: the room server's health check reads it."""
 
     @classmethod
     def create(
@@ -101,6 +103,7 @@ class LedgerStore:
         with self._lock:
             self.reader.close()
             close_writer(self._writer)
+            self.closed = True
 
     def __enter__(self) -> Self:
         return self

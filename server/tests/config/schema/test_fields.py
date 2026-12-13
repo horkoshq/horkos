@@ -25,6 +25,16 @@ def test_every_key_in_order() -> None:
         "server",
         "server.host",
         "server.port",
+        "server.socket",
+        "server.tls",
+        "server.tls.cert",
+        "server.tls.key",
+        "server.allowed_hosts",
+        "server.allowed_origins",
+        "server.trusted_proxies",
+        "server.trust_socket_proxy",
+        "server.max_request_bytes",
+        "server.shutdown_timeout",
         "agents",
         "agents[].id",
         "agents[].name",
@@ -60,10 +70,13 @@ def test_every_key_in_order() -> None:
 
 def test_a_number_with_a_range_and_a_variable() -> None:
     port = facts("server.port")
-    assert port.description == "The port the server listens on, from 1 to 65535."
+    assert (
+        port.description
+        == "The port the server listens on, from 1 to 65535, or 0 to pick a free one."
+    )
     assert (port.type, port.limits, port.default, port.example) == (
         "whole number",
-        ("1 to 65535",),
+        ("0 to 65535",),
         8787,
         8787,
     )

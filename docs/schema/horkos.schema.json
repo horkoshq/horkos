@@ -672,11 +672,11 @@
     },
     "ServerSection": {
       "additionalProperties": false,
-      "description": "Where the room server listens. It serves this machine only.",
+      "description": "Where the room server listens, and whom it believes. It serves this machine only: to reach it from elsewhere, put it behind your own proxy.",
       "properties": {
         "host": {
           "default": "127.0.0.1",
-          "description": "The address the server listens on: 127.0.0.1, ::1 or localhost.",
+          "description": "The address the server listens on: 127.0.0.1, ::1 or localhost. Each reaches this machine only, so other machines on your network can't connect.",
           "enum": [
             "127.0.0.1",
             "::1",
@@ -691,16 +691,185 @@
         },
         "port": {
           "default": 8787,
-          "description": "The port the server listens on, from 1 to 65535.",
+          "description": "The port the server listens on, from 1 to 65535, or 0 to pick a free one.",
           "examples": [
             8787
           ],
           "maximum": 65535,
-          "minimum": 1,
+          "minimum": 0,
           "type": "integer"
+        },
+        "socket": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A Unix socket to listen on, for a reverse proxy, on Linux and macOS. Only your user can connect to it, so only your proxy and you reach the room. With a socket, the server listens on TCP too only when you set port. Windows refuses it when the server starts.",
+          "examples": [
+            "~/horkos-state/acme/room.sock"
+          ]
+        },
+        "tls": {
+          "$ref": "#/$defs/TlsFiles",
+          "anyOf": [
+            {
+              "properties": {
+                "cert": {
+                  "type": "null"
+                },
+                "key": {
+                  "type": "null"
+                }
+              }
+            },
+            {
+              "properties": {
+                "cert": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "cert",
+                "key"
+              ]
+            }
+          ],
+          "description": "TLS for the TCP listener, TLS 1.2 or later. Most setups leave TLS to the proxy instead."
+        },
+        "allowed_hosts": {
+          "default": [],
+          "description": "Host names the server answers to besides its own, such as your proxy's public name. A name alone matches it on any port. Any other Host is refused, which stops DNS rebinding.",
+          "examples": [
+            [
+              "room.example.org"
+            ]
+          ],
+          "items": {
+            "pattern": "^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|\\[[0-9A-Fa-f:.]+\\])(?::(?:[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?$",
+            "patternErrorMessage": "A host name and an optional port, such as room.example.org, with no scheme, wildcard or path.",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "allowed_origins": {
+          "default": [],
+          "description": "Web origins allowed to change state besides the server's own, such as https://room.example.org behind your proxy. Requests from any other web page are refused.",
+          "examples": [
+            [
+              "https://room.example.org"
+            ]
+          ],
+          "items": {
+            "pattern": "^https?://(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|\\[[0-9A-Fa-f:.]+\\])(?::(?:[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?$",
+            "patternErrorMessage": "A full origin, such as https://room.example.org, with no path or trailing /.",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "trusted_proxies": {
+          "default": [],
+          "description": "Addresses or CIDR ranges of your proxies. Their X-Forwarded-For, X-Forwarded-Proto and X-Forwarded-Host headers are believed; anyone else's are ignored, so no client can fake its address.",
+          "examples": [
+            [
+              "127.0.0.1"
+            ]
+          ],
+          "items": {
+            "allOf": [
+              {
+                "pattern": "^[0-9A-Fa-f:.]+(?:/[0-9]{1,3})?$",
+                "patternErrorMessage": "An IP address or a CIDR range, such as 10.0.0.0/8."
+              },
+              {
+                "not": {
+                  "pattern": "/0+$"
+                },
+                "patternErrorMessage": "A range of /0 trusts everyone: name your proxy."
+              }
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "trust_socket_proxy": {
+          "default": false,
+          "description": "Believe the forwarded headers of whoever connects on the socket. Turn it on when your proxy is what connects there.",
+          "examples": [
+            true
+          ],
+          "type": "boolean"
+        },
+        "max_request_bytes": {
+          "default": 1048576,
+          "description": "The largest request body the server reads, from 1 KiB to 64 MiB. A larger one is refused with 413.",
+          "examples": [
+            1048576
+          ],
+          "maximum": 67108864,
+          "minimum": 1024,
+          "type": "integer"
+        },
+        "shutdown_timeout": {
+          "default": 10,
+          "description": "How long the server waits, in seconds, for requests in progress when it stops, from just over 0 to 300. Requests still running then are cut off.",
+          "examples": [
+            10
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 300,
+          "type": "number"
         }
       },
       "title": "ServerSection",
+      "type": "object"
+    },
+    "TlsFiles": {
+      "additionalProperties": false,
+      "description": "The certificate and private key the server's TCP listener serves TLS with. Set both, or neither for plain HTTP on loopback.",
+      "properties": {
+        "cert": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The certificate file, in PEM, with any intermediate certificates after it. It must be readable when the server starts.",
+          "examples": [
+            "~/horkos-state/acme/tls/cert.pem"
+          ]
+        },
+        "key": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The private key file, in PEM. The server refuses it when other users can read it, and never logs what it holds.",
+          "examples": [
+            "~/horkos-state/acme/tls/key.pem"
+          ]
+        }
+      },
+      "title": "TlsFiles",
       "type": "object"
     }
   },

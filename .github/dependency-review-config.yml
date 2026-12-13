@@ -24,3 +24,13 @@ allow-licenses:
   - Unicode-DFS-2016
   - Unlicense
   - Zlib
+
+# Packages whose licence GitHub's dependency graph misreads, skipped by the licence check only;
+# their vulnerability check still runs. Each is a package URL (purl) with the reason beside it, and
+# `horkos check licenses` still checks its declared licence against the policy above.
+allow-dependencies-licenses:
+  # aiohappyeyeballs declares PSF-2.0, and its LICENSE file is CPython's own: the PSF licence, the
+  # older BeOpen, CNRI and CWI licences and 0BSD for documentation. The graph reads it as also
+  # GPL-1.0-or-later because the history notes and the CNRI governing-law clause mention the GPL;
+  # no part of it is under the GPL.
+  - pkg:pypi/aiohappyeyeballs

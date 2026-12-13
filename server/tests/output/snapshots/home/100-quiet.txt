@@ -13,6 +13,7 @@
      \e[36mhorkos config migrate\e[0m         Update horkos.yaml to this version's format
      \e[36mhorkos roles check\e[0m            Check the role files
      \e[36mhorkos roles show <agent>\e[0m     Show an agent's role, filled in
+     \e[36mhorkos serve\e[0m                  Start the room server
    Checks
      \e[36mhorkos check lines\e[0m            Find hand-written files over the line limit
      \e[36mhorkos check generated\e[0m        Rerun the commands that write generated files

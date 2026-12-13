@@ -133,7 +133,7 @@ Where the room server listens.
 
 ### `server.host`
 
-The address the server listens on: 127.0.0.1, ::1 or localhost.
+The address the server listens on: 127.0.0.1, ::1 or localhost. Each reaches this machine only, so other machines on your network can't connect.
 
 - **Type:** text, one of `127.0.0.1`, `::1`, `localhost`
 - **Default:** `127.0.0.1`
@@ -146,15 +146,126 @@ server:
 
 ### `server.port`
 
-The port the server listens on, from 1 to 65535.
+The port the server listens on, from 1 to 65535, or 0 to pick a free one.
 
-- **Type:** whole number, 1 to 65535
+- **Type:** whole number, 0 to 65535
 - **Default:** `8787`
 - **Environment:** `HORKOS_SERVER__PORT`
 
 ```yaml
 server:
   port: 8787
+```
+
+### `server.socket`
+
+A Unix socket to listen on, for a reverse proxy, on Linux and macOS. Only your user can connect to it, so only your proxy and you reach the room. With a socket, the server listens on TCP too only when you set port. Windows refuses it when the server starts.
+
+- **Type:** text or null, not empty
+- **Default:** `null`
+- **Environment:** `HORKOS_SERVER__SOCKET`
+
+```yaml
+server:
+  socket: ~/horkos-state/acme/room.sock
+```
+
+### `server.tls`
+
+TLS for the TCP listener, TLS 1.2 or later. Most setups leave TLS to the proxy instead.
+
+- **Type:** section
+- **Required:** no
+
+### `server.tls.cert`
+
+The certificate file, in PEM, with any intermediate certificates after it. It must be readable when the server starts.
+
+- **Type:** text or null, not empty
+- **Default:** `null`
+- **Environment:** `HORKOS_SERVER__TLS__CERT`
+
+```yaml
+server:
+  tls:
+    cert: ~/horkos-state/acme/tls/cert.pem
+```
+
+### `server.tls.key`
+
+The private key file, in PEM. The server refuses it when other users can read it, and never logs what it holds.
+
+- **Type:** text or null, not empty
+- **Default:** `null`
+- **Environment:** `HORKOS_SERVER__TLS__KEY`
+
+```yaml
+server:
+  tls:
+    key: ~/horkos-state/acme/tls/key.pem
+```
+
+### `server.allowed_hosts`
+
+Host names the server answers to besides its own, such as your proxy's public name. A name alone matches it on any port. Any other Host is refused, which stops DNS rebinding.
+
+- **Type:** list
+- **Default:** `[]`
+- **Environment:** not settable from the environment
+
+### `server.allowed_origins`
+
+Web origins allowed to change state besides the server's own, such as https://room.example.org behind your proxy. Requests from any other web page are refused.
+
+- **Type:** list
+- **Default:** `[]`
+- **Environment:** not settable from the environment
+
+### `server.trusted_proxies`
+
+Addresses or CIDR ranges of your proxies. Their X-Forwarded-For, X-Forwarded-Proto and X-Forwarded-Host headers are believed; anyone else's are ignored, so no client can fake its address.
+
+- **Type:** list
+- **Default:** `[]`
+- **Environment:** not settable from the environment
+
+### `server.trust_socket_proxy`
+
+Believe the forwarded headers of whoever connects on the socket. Turn it on when your proxy is what connects there.
+
+- **Type:** true or false
+- **Default:** `false`
+- **Environment:** `HORKOS_SERVER__TRUST_SOCKET_PROXY`
+
+```yaml
+server:
+  trust_socket_proxy: true
+```
+
+### `server.max_request_bytes`
+
+The largest request body the server reads, from 1 KiB to 64 MiB. A larger one is refused with 413.
+
+- **Type:** whole number, 1024 to 67108864
+- **Default:** `1048576`
+- **Environment:** `HORKOS_SERVER__MAX_REQUEST_BYTES`
+
+```yaml
+server:
+  max_request_bytes: 1048576
+```
+
+### `server.shutdown_timeout`
+
+How long the server waits, in seconds, for requests in progress when it stops, from just over 0 to 300. Requests still running then are cut off.
+
+- **Type:** number
+- **Default:** `10`
+- **Environment:** `HORKOS_SERVER__SHUTDOWN_TIMEOUT`
+
+```yaml
+server:
+  shutdown_timeout: 10
 ```
 
 ## agents
@@ -626,6 +737,20 @@ paths:
 server:
   host: ::1
   port: 9000
+  socket: ~/horkos-state/acme/room.sock
+  tls:
+    cert: ~/horkos-state/acme/tls/cert.pem
+    key: ~/horkos-state/acme/tls/key.pem
+  allowed_hosts:
+    - room.example.org
+  allowed_origins:
+    - https://room.example.org
+  trusted_proxies:
+    - 127.0.0.1
+    - ::1
+  trust_socket_proxy: true
+  max_request_bytes: 2097152
+  shutdown_timeout: 20
 agents:
   - id: lead
     name: Lead

@@ -114,9 +114,9 @@ def test_the_operator_handle_is_not_an_agent_id() -> None:
 
 def test_the_rules_run_only_once_every_section_is_valid() -> None:
     config = with_agents(agent("all"), agent("all"))
-    config["server"] = {"port": 0}
+    config["server"] = {"port": -1}
     assert errors(HorkosConfig, config) == [
-        ("server.port", "Input should be greater than or equal to 1")
+        ("server.port", "Input should be greater than or equal to 0")
     ]
 
 

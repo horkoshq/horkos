@@ -20,6 +20,13 @@ def test_create_twice_and_open(ledger_file: Path, clock: FakeClock) -> None:
         assert store.append(event(2)).seq == 2
 
 
+def test_closed_says_whether_close_has_run(ledger_file: Path, clock: FakeClock) -> None:
+    store = LedgerStore.create(ledger_file, clock=clock)
+    assert store.closed is False
+    store.close()
+    assert store.closed is True
+
+
 def test_open_needs_a_ledger(tmp_path: Path) -> None:
     with pytest.raises(LedgerError, match="There's no ledger at"):
         LedgerStore.open(tmp_path / "ledger.db")
