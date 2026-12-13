@@ -1,0 +1,16 @@
+# Written by scripts/copy-roles.py from templates/roles/. Don't edit it: run the script.
+nav:
+  - index.md
+  - "Coordinator": coordinator.md
+  - "Builder": builder.md
+  - "Backend builder": backend-builder.md
+  - "Frontend builder": frontend-builder.md
+  - "Data builder": data-builder.md
+  - "Platform engineer": platform.md
+  - "Test engineer": test-engineer.md
+  - "Reviewer": reviewer.md
+  - "Security reviewer": security-reviewer.md
+  - "Accessibility reviewer": accessibility-reviewer.md
+  - "Docs writer": docs-writer.md
+  - "Docs editor": docs-editor.md
+  - "Fact-checker": fact-checker.md

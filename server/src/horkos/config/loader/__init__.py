@@ -11,8 +11,9 @@ from horkos.config.loader.fake_script import read_fake_script
 from horkos.config.loader.find import CONFIG_NAME, CONFIG_VARIABLE, find_config
 from horkos.config.loader.keys import FILE_ONLY, VERSION_KEY
 from horkos.config.loader.load import LoadedConfig, load_config
-from horkos.config.loader.read_yaml import read_value
+from horkos.config.loader.read_yaml import YamlValue, read_value, read_yaml_value
 from horkos.config.loader.resolve import resolve_local_path, resolve_relative_file
+from horkos.config.loader.role_files import FileProblem, file_problem
 from horkos.config.loader.sources import KeyPath, Source
 
 __all__ = [
@@ -22,13 +23,17 @@ __all__ = [
     "VERSION_KEY",
     "ConfigLoadError",
     "ConfigProblem",
+    "FileProblem",
     "KeyPath",
     "LoadedConfig",
     "Source",
+    "YamlValue",
+    "file_problem",
     "find_config",
     "load_config",
     "read_fake_script",
     "read_value",
+    "read_yaml_value",
     "resolve_local_path",
     "resolve_relative_file",
     "variable_for",

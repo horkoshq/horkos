@@ -2,16 +2,18 @@
 
 The commands live here so the library in horkos.config stays free of Typer: they only call its
 public API. cli.py adds config_app to the root app. show_problems() prints a config error's
-problems as validate does, for another command that reads a config file, such as a script.
+problems as validate does, for another command that reads a config file, such as a script, and
+load() loads the config --config names, or prints its problems and exits 3.
 """
 
 from horkos.config.commands.explain import explain_command
 from horkos.config.commands.migrate import migrate_command
 from horkos.config.commands.models import models_command
+from horkos.config.commands.options import ConfigOption
 from horkos.config.commands.schema import schema_command
 from horkos.config.commands.set import set_command
 from horkos.config.commands.unset import unset_command
-from horkos.config.commands.validate import show_problems, validate_command
+from horkos.config.commands.validate import load, show_problems, shown, validate_command
 from horkos.output import GET_STARTED, command, new_app
 
 config_app = new_app(
@@ -78,4 +80,4 @@ command(
     description="Update horkos.yaml to this version's format",
 )(migrate_command)
 
-__all__ = ["config_app", "show_problems"]
+__all__ = ["ConfigOption", "config_app", "load", "show_problems", "shown"]

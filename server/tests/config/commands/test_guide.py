@@ -32,7 +32,8 @@ def write(folder: Path, text: str) -> None:
 
 
 def test_the_guide_is_short() -> None:
-    assert len(TEXT.splitlines()) < 230
+    # 240 since the Role files section (P0.10-2); the details are in reference/role-files.md.
+    assert len(TEXT.splitlines()) < 240
 
 
 def test_the_minimal_example_starts_with_the_editor_comment_and_loads(tmp_path: Path) -> None:
