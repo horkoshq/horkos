@@ -132,6 +132,10 @@ EffortLevel = Annotated[
 """An effort level, such as high: one lowercase word. Which levels are valid, if any, depends on
 the engine and the model."""
 
+LocalPath = Annotated[str, StringConstraints(min_length=1)]
+"""A path on this machine, which may start with ~ for your home folder. Only its shape is checked
+here: the code that opens it resolves it, with resolve_local_path."""
+
 DRIVE_LETTER = re.compile(r"[A-Za-z]:")
 
 

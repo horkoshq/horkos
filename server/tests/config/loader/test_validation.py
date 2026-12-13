@@ -86,7 +86,8 @@ def test_a_missing_key_in_a_list_item_points_at_the_item(tmp_path: Path) -> None
         (
             config(server="server:\n  colour: red\n"),
             "horkos.yaml:13:3: server.colour: server has no key colour. "
-            "Remove it. Its keys are host and port.",
+            "Remove it. Its keys are host, port, socket, tls, allowed_hosts, allowed_origins, "
+            "trusted_proxies, trust_socket_proxy, max_request_bytes and shutdown_timeout.",
         ),
         (
             config(agnets="agnets: []\n"),
@@ -136,7 +137,7 @@ def test_a_project_name_of_the_wrong_kind(tmp_path: Path, value: str, expected: 
         ("eighty", 'Must be a whole number, got the text "eighty".'),
         ("80.5", "Must be a whole number, got the number 80.5."),
         ("true", "Must be a whole number, got true."),
-        ("0", "Must be at least 1, got 0."),
+        ("-1", "Must be at least 0, got -1."),
         ("70000", "Must be at most 65535, got 70000."),
     ],
 )
@@ -245,11 +246,11 @@ def test_a_rule_across_sections_points_at_the_key_at_fault(
 
 
 def test_every_problem_is_reported_at_once(tmp_path: Path) -> None:
-    text = config(project="project:\n  name: 3.10\n", server="server:\n  port: 0\n  hst: x\n")
+    text = config(project="project:\n  name: 3.10\n", server="server:\n  port: -1\n  hst: x\n")
     assert problems(tmp_path, text, environ={"HORKOS_ENGINE__AUTH": "oauth"}) == [
         "horkos.yaml:3:9: project.name: Must be text, got the number 3.10. "
         "Put it in quotes: '3.10'.",
-        "horkos.yaml:13:9: server.port: Must be at least 1, got 0.",
+        "horkos.yaml:13:9: server.port: Must be at least 0, got -1.",
         "horkos.yaml:14:3: server.hst: server has no key hst. "
         "Did you mean host? Rename it, or remove it.",
         'HORKOS_ENGINE__AUTH: engine.auth: Must be subscription or api-key, got the text "oauth".',

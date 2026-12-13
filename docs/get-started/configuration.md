@@ -125,8 +125,9 @@ Each problem gives its place and its key, then what's wrong and, when the messag
 ```text
 $ HORKOS_SERVER__PORT=8800 horkos config explain server.port
 Key           server.port
-Meaning       The port the server listens on, from 1 to 65535.
-Type          whole number, 1 to 65535
+Meaning       The port the server listens on, from 1 to 65535, or 0 to pick a
+              free one.
+Type          whole number, 0 to 65535
 Default       8787
 Value         8800
 Source        HORKOS_SERVER__PORT
@@ -221,6 +222,12 @@ Default: preset balanced. Engine: claude-code.
 Each agent's `role` names a role file: Markdown that tells the agent what its job is, with YAML front matter (`title`, `summary`, `suggested_preset` and `reviews`) and the sections Mission, You own, You never, How you work, Definition of done, Stop and ask the operator when, and Your team. Start from the [role library](../reference/roles/index.md) or an [example](examples/index.md).
 
 The body can hold variables, such as `{{ project.name }}` and `{{ team }}`, filled from `horkos.yaml` for each agent, only outside code: a code block or span reaches the agent as written, and `\{{` writes a literal `{{`. `horkos roles check` checks every role file, exiting 3 on any problem, and `horkos roles show <agent>` prints an agent's role filled in. [Role files](../reference/role-files.md) lists every variable and rule.
+
+## Running the server
+
+`horkos serve` starts the room server with the `server` section and runs it until Ctrl+C. It prints one line, such as `Horkos is listening on http://127.0.0.1:8787`, and logs to stderr: JSON lines, or text on a terminal. `--host`, `--port` and `--socket` set those `server` keys for one run, and `--port 0` picks a free port. Without `--ledger PATH`, the ledger is `ledger.db` in `paths.state`, made if it's missing. `--log-level` and `--log-format json|text` set the logs.
+
+The server listens on this machine only: to reach the room from elsewhere, follow [Behind a proxy](../guides/behind-a-proxy.md). Ctrl+C, or SIGTERM, stops it in order: it takes no new connections, closes WebSockets, waits up to `server.shutdown_timeout` seconds for requests in progress, closes the ledger and removes the socket. A second Ctrl+C stops it at once, with exit code 1. A problem that stops it from starting prints its fix and exits 3, or 1 for a ledger from a newer Horkos.
 
 ## Versions and upgrades
 

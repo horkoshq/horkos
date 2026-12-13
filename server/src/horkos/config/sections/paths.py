@@ -1,14 +1,9 @@
 """The paths section: where the project's code is, and where Horkos keeps its files."""
 
-from typing import Annotated
-
-from pydantic import Field, StringConstraints
+from pydantic import Field
 
 from horkos.config.base import ConfigModel
-
-LocalPath = Annotated[str, StringConstraints(min_length=1)]
-"""A path on this machine, which may start with ~ for your home folder. Only its shape is checked
-here: the loader resolves it."""
+from horkos.config.types import LocalPath
 
 
 class PathsSection(ConfigModel):

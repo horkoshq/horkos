@@ -23,8 +23,8 @@ def test_a_key_set_in_the_file(tmp_path: Path) -> None:
     assert code == 0
     assert out.splitlines() == [
         "Key           server.port",
-        "Meaning       The port the server listens on, from 1 to 65535.",
-        "Type          whole number, 1 to 65535",
+        "Meaning       The port the server listens on, from 1 to 65535, or 0 to pick a free one.",
+        "Type          whole number, 0 to 65535",
         "Default       8787",
         "Value         8800",
         "Source        horkos.yaml:13:3",
@@ -61,12 +61,12 @@ def test_every_key_with_its_value_and_source(tmp_path: Path) -> None:
     code, out, _ = explain(env={"HORKOS_ENGINE__RUNTIME": "docker"})
     assert code == 0
     lines = out.splitlines()
-    assert lines[0] == "version                 1                  horkos.yaml:1:1"
-    assert lines[1] == "project.name            Acme               horkos.yaml:3:3"
-    assert "server.port             8800               horkos.yaml:13:3" in lines
-    assert "agents[0].name          reviewer           default" in lines
-    assert "engine.runtime          docker             HORKOS_ENGINE__RUNTIME" in lines
-    assert lines[-1] == "models.default.effort   null               default"
+    assert lines[0] == "version                     1                  horkos.yaml:1:1"
+    assert lines[1] == "project.name                Acme               horkos.yaml:3:3"
+    assert "server.port                 8800               horkos.yaml:13:3" in lines
+    assert "agents[0].name              reviewer           default" in lines
+    assert "engine.runtime              docker             HORKOS_ENGINE__RUNTIME" in lines
+    assert lines[-1] == "models.default.effort       null               default"
 
 
 def test_a_section_lists_its_values(tmp_path: Path) -> None:
@@ -74,8 +74,15 @@ def test_a_section_lists_its_values(tmp_path: Path) -> None:
     out = explain("server")[1]
     assert out.startswith("Key        server\nMeaning    Where the room server listens.\n")
     assert out.endswith(
-        "\nValues under server\nserver.host   127.0.0.1  default\n"
-        "server.port   8800       horkos.yaml:13:3\n"
+        "\nValues under server\n"
+        "server.host                 127.0.0.1  default\n"
+        "server.port                 8800       horkos.yaml:13:3\n"
+        "server.socket               null       default\n"
+        "server.tls.cert             null       default\n"
+        "server.tls.key              null       default\n"
+        "server.trust_socket_proxy   false      default\n"
+        "server.max_request_bytes    1048576    default\n"
+        "server.shutdown_timeout     10.0       default\n"
     )
     assert "agents[0].id   reviewer  horkos.yaml:10:5" in explain("agents[].id")[1]
     assert "agents[0].role" in explain("agents[0]")[1]
@@ -111,10 +118,10 @@ def test_an_item_the_file_does_not_have(tmp_path: Path) -> None:
 
 
 def test_a_config_that_does_not_load_prints_its_problems(tmp_path: Path) -> None:
-    write(tmp_path, CONFIG.replace("8800", "0"))
+    write(tmp_path, CONFIG.replace("8800", "-1"))
     code, out, err = explain("server.port")
     assert code == 3
-    assert out == "✗ horkos.yaml:13:9   server.port\n    Must be at least 1, got 0.\n"
+    assert out == "✗ horkos.yaml:13:9   server.port\n    Must be at least 0, got -1.\n"
     assert err.startswith("error: 1 problem in horkos.yaml.\n")
 
 
@@ -124,9 +131,9 @@ def test_json_for_one_key(tmp_path: Path) -> None:
     assert document == {
         "ok": True,
         "key": "server.port",
-        "description": "The port the server listens on, from 1 to 65535.",
+        "description": "The port the server listens on, from 1 to 65535, or 0 to pick a free one.",
         "type": "whole number",
-        "limits": ["1 to 65535"],
+        "limits": ["0 to 65535"],
         "allowed": [],
         "rules": [],
         "required": False,
@@ -143,8 +150,17 @@ def test_json_for_every_key_and_for_a_section(tmp_path: Path) -> None:
     document = json.loads(explain("--json")[1])
     assert document["file"] == "horkos.yaml"
     assert document["keys"][0]["key"] == "version"
-    assert len(document["keys"]) == 21
+    assert len(document["keys"]) == 27
     section = json.loads(explain("--json", "server")[1])
-    assert [each["key"] for each in section["keys"]] == ["server.host", "server.port"]
+    assert [each["key"] for each in section["keys"]] == [
+        "server.host",
+        "server.port",
+        "server.socket",
+        "server.tls.cert",
+        "server.tls.key",
+        "server.trust_socket_proxy",
+        "server.max_request_bytes",
+        "server.shutdown_timeout",
+    ]
     defaults = json.loads(explain("--json", "--defaults")[1])
-    assert len(defaults["keys"]) == 30
+    assert len(defaults["keys"]) == 36

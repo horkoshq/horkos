@@ -74,7 +74,7 @@ def test_an_unchanged_plan_writes_nothing(tmp_path: Path, monkeypatch: pytest.Mo
 
 def test_a_plan_with_problems_is_refused(tmp_path: Path) -> None:
     write_config(tmp_path)
-    broken = plan_change(tmp_path / "horkos.yaml", (SetValue(KeyPath.parse("server.port"), 0),))
+    broken = plan_change(tmp_path / "horkos.yaml", (SetValue(KeyPath.parse("server.port"), 70000),))
     with pytest.raises(WriteError) as caught:
         apply_plan(broken)
     assert caught.value.message == "The change to horkos.yaml has problems, so nothing was written."

@@ -44,6 +44,9 @@
      horkos roles show <agent>
        Show an agent's
        role, filled in
+     horkos serve
+       Start the room
+       server
    Checks
      horkos check lines
        Find

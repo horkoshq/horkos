@@ -98,7 +98,7 @@ from horkos.config.sections.models import Choice, ExtraModel, ModelsSection, Pre
 from horkos.config.sections.operator import OperatorSection
 from horkos.config.sections.paths import PathsSection
 from horkos.config.sections.project import ProjectSection
-from horkos.config.sections.server import ServerSection
+from horkos.config.sections.server import LOOPBACK_HOSTS, ServerSection, TlsFiles
 from horkos.config.types import DisplayName, EffortLevel, Identifier, ModelName, PresetName
 from horkos.config.writer import (
     MAX_ROLE_FILE_BYTES,
@@ -122,6 +122,7 @@ __all__ = [
     "CONFIG_NAME",
     "CONFIG_VARIABLE",
     "CURRENT_VERSION",
+    "LOOPBACK_HOSTS",
     "MAX_ROLE_FILE_BYTES",
     "MIGRATIONS",
     "NAME_PART",
@@ -174,6 +175,7 @@ __all__ = [
     "SetBy",
     "SetValue",
     "Source",
+    "TlsFiles",
     "WriteError",
     "WriteRoleFile",
     "YamlValue",

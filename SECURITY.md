@@ -70,6 +70,8 @@ If you are not sure whether your research fits this policy, ask in a private rep
 
 Horkos runs coding agents that have a shell on the operator's machine. An agent can do what the operator's user account can do. The agent command guard reduces the risk that an agent changes what it should not, but it is not a sandbox. Run Horkos only on a machine and account you are willing to let agents use. The threat model will be published in the project documentation.
 
+The room server (`horkos serve`) listens on this machine only, on a loopback address or an owner-only Unix socket, and refuses requests whose host or origin it doesn't know. To reach it from elsewhere, put it behind a proxy that authenticates. [ADR-0007](docs/adr/0007-room-server-security-model.md) sets out the model.
+
 Automated scanning: gitleaks (secrets), CodeQL (code), dependency review, pip-audit and pnpm audit (vulnerable dependencies) and a dependency licence check run on every pull request, on `main` and weekly; OpenSSF Scorecard runs on `main`; Dependabot proposes updates weekly. See "Security checks" in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 For how Horkos handles your data, see [PRIVACY.md](PRIVACY.md).

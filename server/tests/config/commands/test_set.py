@@ -247,7 +247,7 @@ def test_json_reports_the_change_and_that_it_was_applied(tmp_path: Path) -> None
 
 def test_json_reports_the_problems(tmp_path: Path) -> None:
     write_config(tmp_path)
-    result = run("server.port", "0", "--yes", "--json")
+    result = run("server.port", "70000", "--yes", "--json")
     assert result.exit_code == 3
     data = json.loads(result.stdout)
     assert (data["ok"], data["applied"]) == (False, False)

@@ -1,0 +1,41 @@
+"""problems.py: RFC 9457 problem details, with the request id and no exception text."""
+
+import json
+
+from aiohttp import web
+from aiohttp.test_utils import make_mocked_request
+
+from horkos.server.context import REQUEST, RequestFacts
+from horkos.server.problems import DETAILS, MEDIA_TYPE, problem
+
+
+def test_a_problem_has_the_rfc_members_and_the_request_id() -> None:
+    request = make_mocked_request("GET", "/")
+    request[REQUEST] = RequestFacts("abc123")
+    response = problem(request, 405, Allow="GET")
+    assert response.status == 405
+    assert response.content_type == MEDIA_TYPE
+    assert response.headers["Allow"] == "GET"
+    assert isinstance(response.text, str)
+    assert json.loads(response.text) == {
+        "type": "about:blank",
+        "title": "Method Not Allowed",
+        "status": 405,
+        "detail": DETAILS[405],
+        "request_id": "abc123",
+    }
+
+
+def test_a_problem_before_the_request_id_and_with_no_detail_of_its_own() -> None:
+    response = problem(make_mocked_request("GET", "/"), 418, None)
+    assert isinstance(response, web.Response)
+    assert isinstance(response.text, str)
+    body = json.loads(response.text)
+    assert "request_id" not in body
+    assert body["detail"] == "I'm a Teapot."
+
+
+def test_a_given_detail_replaces_the_standard_one() -> None:
+    response = problem(make_mocked_request("GET", "/"), 503, "The ledger is closed.")
+    assert isinstance(response.text, str)
+    assert json.loads(response.text)["detail"] == "The ledger is closed."

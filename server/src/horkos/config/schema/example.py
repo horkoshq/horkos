@@ -11,7 +11,21 @@ def full_example() -> dict[str, Any]:
         "project": {"name": "Acme"},
         "operator": {"name": "Dana Ortiz", "handle": "dana"},
         "paths": {"checkout": "~/code/acme", "state": "~/horkos-state/acme"},
-        "server": {"host": "::1", "port": 9000},
+        "server": {
+            "host": "::1",
+            "port": 9000,
+            "socket": "~/horkos-state/acme/room.sock",
+            "tls": {
+                "cert": "~/horkos-state/acme/tls/cert.pem",
+                "key": "~/horkos-state/acme/tls/key.pem",
+            },
+            "allowed_hosts": ["room.example.org"],
+            "allowed_origins": ["https://room.example.org"],
+            "trusted_proxies": ["127.0.0.1", "::1"],
+            "trust_socket_proxy": True,
+            "max_request_bytes": 2097152,
+            "shutdown_timeout": 20,
+        },
         "agents": [
             {
                 "id": "lead",

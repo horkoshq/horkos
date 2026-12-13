@@ -27,6 +27,7 @@ from horkos.output import (
 )
 from horkos.output.home import show_home
 from horkos.sample.commands import sample_app
+from horkos.server.commands import register as register_serve
 from horkos.templates.commands import roles_app
 
 app = new_app(
@@ -41,6 +42,7 @@ app.add_typer(hooks_app, name="hooks")
 app.add_typer(ledger_app, name="ledger")
 app.add_typer(fake_app, name="fake")
 app.add_typer(sample_app, name="sample")
+register_serve(app)
 
 
 def version_callback(value: bool) -> None:
