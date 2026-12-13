@@ -35,3 +35,10 @@ settings.register_profile(
     suppress_health_check=[HealthCheck.too_slow],
 )
 settings.load_profile("ci")
+
+# The sample repo, Acme Platform: `sample_build` builds it once per session, and `sample_repo`
+# gives each test a fresh copy. See tests/sample/fixtures.py and "The sample repo" in
+# CONTRIBUTING.md. Imported here, below the variables cleared at the top, because it imports Typer.
+from tests.sample.fixtures import sample_build, sample_repo  # noqa: E402
+
+__all__ = ["sample_build", "sample_repo"]

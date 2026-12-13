@@ -1,0 +1,7 @@
+# Architecture
+
+The API is one Python service behind a load balancer. It reads accounts from Postgres, whose
+schema the files in `migrations/` define, in order.
+
+The network root in `infra/terraform/network` owns the VPC. The service root in
+`infra/terraform/service` owns the cluster the API runs on, once per environment.

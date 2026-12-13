@@ -1,0 +1,15 @@
+terraform {
+  required_providers {
+    aws = {
+      source = "hashicorp/aws"
+    }
+  }
+}
+
+variable "environment" {
+  type = string
+}
+
+resource "aws_ecs_cluster" "api" {
+  name = "acme-api-${var.environment}"
+}

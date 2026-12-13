@@ -1,0 +1,15 @@
+terraform {
+  required_providers {
+    aws = {
+      source = "hashicorp/aws"
+    }
+  }
+}
+
+resource "aws_vpc" "main" {
+  cidr_block = "10.40.0.0/16"
+
+  tags = {
+    Name = "acme-platform"
+  }
+}

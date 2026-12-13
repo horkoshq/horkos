@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Deploy the API to one environment: ./scripts/deploy.sh staging
+set -euo pipefail
+
+environment="${1:?usage: deploy.sh <environment>}"
+terraform -chdir=infra/terraform/service apply -var "environment=${environment}"

@@ -1,8 +1,6 @@
 # Contributing to Horkos
 
-Thank you for your interest in Horkos. This guide explains how to propose a change and what a change needs before it can be merged.
-
-Horkos is in early development and has one maintainer. Much of it does not exist yet. Read [ROADMAP.md](ROADMAP.md) to see what is planned and in what order.
+Thank you for your interest in Horkos. This guide explains how to propose a change and what a change needs before it can be merged. Horkos is in early development and has one maintainer. Much of it does not exist yet. Read [ROADMAP.md](ROADMAP.md) to see what is planned and in what order.
 
 ## Ways to help
 
@@ -15,11 +13,7 @@ If you think you have found a security issue, do not open an issue. Follow [SECU
 
 ## Before you start
 
-You can open a pull request directly for a small fix: a typo, a broken link or an obvious one-line bug.
-
-For anything bigger, open an issue or start a Discussion first. To propose a feature, use the [feature request form](https://github.com/horkoshq/horkos/issues/new?template=feature_request.yml). Describe the problem before the solution. A change is agreed when a maintainer confirms the problem and the approach in that issue or Discussion. Changes to the architecture also need an ADR, as described in [GOVERNANCE.md](GOVERNANCE.md): copy [the template](docs/adr/template.md) and follow the steps in the [ADR index](docs/adr/index.md).
-
-A pull request for a large change that was not agreed first may be closed, however good the code is. Asking first saves your time.
+You can open a pull request directly for a small fix: a typo, a broken link or an obvious one-line bug. For anything bigger, open an issue or start a Discussion first. To propose a feature, use the [feature request form](https://github.com/horkoshq/horkos/issues/new?template=feature_request.yml). Describe the problem before the solution. A change is agreed when a maintainer confirms the problem and the approach in that issue or Discussion. Changes to the architecture also need an ADR, as described in [GOVERNANCE.md](GOVERNANCE.md): copy [the template](docs/adr/template.md) and follow the steps in the [ADR index](docs/adr/index.md). A pull request for a large change that was not agreed first may be closed, however good the code is. Asking first saves your time.
 
 Issues and pull requests are labelled by type, area and status. Issues marked `good first issue` or `help wanted` are good places to start. The labels are defined in [`.github/labels.yml`](.github/labels.yml) and a workflow applies that file to the repository, so propose a label change in a pull request to that file.
 
@@ -110,9 +104,7 @@ This repository's own hooks are standard-library Python scripts in `scripts/hook
 
 When you push, the `pre-push` hook scans what the push publishes for private terms. It passes at once unless you keep a private term list: see [Private term scan](#private-term-scan).
 
-When a hook changes a file, the commit stops. Check the change, stage it and commit again. To run every hook on every file, run `just hooks-run`.
-
-To skip a hook for one commit, set `SKIP` to its id, for example `SKIP=pyright git commit -s`. CI runs the same checks, so a check you skip must still pass on the pull request.
+When a hook changes a file, the commit stops. Check the change, stage it and commit again. To run every hook on every file, run `just hooks-run`. To skip a hook for one commit, set `SKIP` to its id, for example `SKIP=pyright git commit -s`. CI runs the same checks, so a check you skip must still pass on the pull request.
 
 ## Continuous integration
 
@@ -126,9 +118,7 @@ The CI workflow, `.github/workflows/ci.yml`, runs on every pull request and ever
 
 On Windows, `just` runs every recipe line with Windows PowerShell 5.1, the shell the `justfile` names, so the Windows legs also prove that the recipes mean the same there as in bash.
 
-Each step runs the same `just` recipe you run locally, with the tool versions pinned in the repository, so passing locally and passing in CI mean the same thing.
-
-The check that matters is **CI passed**. It succeeds only when every job above succeeds on every platform, Windows legs and the Tooling job included, so it is the one to watch on your pull request. [docs/get-started/platforms.md](docs/get-started/platforms.md) lists what each system runs.
+Each step runs the same `just` recipe you run locally, with the tool versions pinned in the repository, so passing locally and passing in CI mean the same thing. The check that matters is **CI passed**. It succeeds only when every job above succeeds on every platform, Windows legs and the Tooling job included, so it is the one to watch on your pull request. [docs/get-started/platforms.md](docs/get-started/platforms.md) lists what each system runs.
 
 ## Security checks
 
@@ -336,6 +326,16 @@ The property tests in `server/tests/ledger/properties/` use [Hypothesis](https:/
 ## Engines
 
 An engine runs an agent's session. `server/src/horkos/engines/` holds the interface every engine implements, standard library only, and `engines/contract/`, the contract suite that tests one; it imports pytest, so only tests may import it. [ADR-0006](docs/adr/0006-engine-interface.md) records the design, and [the engines reference](docs/reference/engines.md) describes each type and rule and how to run the suite against a new engine. A change to the interface or to a rule needs a new ADR, and every existing engine must still pass the whole suite. Each rule is one test whose docstring states it: after changing one, run `uv run --no-project python scripts/engine_rules.py` and commit `docs/reference/engine-rules.md`, which `horkos check generated` checks. A new rule needs a variant in `server/tests/engines/broken_engines.py` that fails it and no other rule.
+
+## The sample repo
+
+Review by Hash is tested on real git history, so `server/src/horkos/sample/` builds one: Acme Platform, a made-up project with an API, Terraform, migrations, binary files, an annotated tag, rebased and amended branches and SSH-signed commits. It is the same byte for byte on every build, on Linux, macOS and Windows, so every commit hash is known in advance: `tests/sample/test_reproducible.py` builds it twice and compares both builds with each other and with the golden file, `server/tests/data/sample_repo_manifest.json`, on all three systems in CI. [The sample repo reference](docs/reference/sample-repo.md) lists what it holds, and `horkos sample create <folder>` builds it for a demo.
+
+**In tests**, ask for the `sample_repo` fixture, from `server/tests/sample/fixtures.py`: each test gets its own fresh copy of one build per session, `sample_repo.repo`, a `SampleRepo`, and the build's manifest, `sample_repo.manifest`, which lists every ref, branch tree and situation. Refer to a situation by its name and read its refs from the manifest, such as `sample_repo.manifest.situation("shifted").after`: never hardcode a SHA. Extend your copy through the builder's methods, such as `repo.commit(...)` or `repo.rebase_onto(...)`, never with git directly, and never change the shared `sample_build`.
+
+**To add a situation**, add a step to `tell_story` in `server/src/horkos/sample/history.py`, with a comment that says why the protocol needs it and a `situation(...)` line naming its before and after branches; make a rewrite on a new branch named after the old one, such as `feature/clean-shifted`, so both stay. Take every input from the package, never from the machine. Then run `just sample-manifest`, which rewrites the golden file and `docs/reference/sample-situations.md`, and review every hash that moved in the diff: a new branch only adds lines, so a changed SHA on an existing ref means the story changed under it. When the reproducibility test fails, it names the first ref whose SHA differs and prints both commits.
+
+**The signing key is test-only.** `server/src/horkos/sample/data/test_signing_key` is published on purpose, so that signed commits are reproducible, and it is never to be trusted: only each sample repo's own `.git/allowed_signers` trusts it, and a test fails if its public key is in any other allowed signers file. gitleaks and the `detect-private-key` hook skip that one path, as `.gitleaks.toml` and `.pre-commit-config.yaml` say.
 
 ## Branches
 

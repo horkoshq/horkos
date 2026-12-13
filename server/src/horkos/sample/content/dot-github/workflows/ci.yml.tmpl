@@ -1,0 +1,16 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the API
+        run: python -m unittest discover api
+      - name: Check the Terraform format
+        run: terraform fmt -check -recursive infra/terraform

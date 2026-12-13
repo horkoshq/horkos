@@ -33,6 +33,8 @@
                                    rules
    Try and test
      horkos fake run <script>      Run a fake engine script and see each event
+     horkos sample create <path>   Create a made-up project repo to try Horkos
+                                   on
    History
      horkos ledger list            List the room's events, newest first
      horkos ledger show <seq>      Show one event in full

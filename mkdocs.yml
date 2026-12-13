@@ -14,11 +14,12 @@ copyright: Copyright 2026 Thomas Bernier and contributors. Apache-2.0.
 
 docs_dir: docs
 site_dir: site
-# Templates and the theme script, and the generated rule list that docs/reference/engines.md
-# includes: not pages of their own.
+# Templates and the theme script, and the generated rule list and situations table that
+# docs/reference/engines.md and docs/reference/sample-repo.md include: not pages of their own.
 exclude_docs: |
   overrides/
   reference/engine-rules.md
+  reference/sample-situations.md
 
 theme:
   name: material

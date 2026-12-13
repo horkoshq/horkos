@@ -167,7 +167,7 @@ def test_a_bad_option_exits_2(tmp_path: Path, option: list[str], message: str) -
 
 def test_it_is_on_the_home_screen() -> None:
     entries = [entry for entry in home_commands() if entry.group == TRY_AND_TEST]
-    assert [entry.usage for entry in entries] == ["horkos fake run <script>"]
+    assert "horkos fake run <script>" in [entry.usage for entry in entries]
 
 
 def test_the_engine_package_imports_only_the_standard_library() -> None:

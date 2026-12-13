@@ -31,6 +31,8 @@
                                    commit rules
    Try and test
      \e[36mhorkos fake run <script>\e[0m      Run a fake engine script and see each event
+     \e[36mhorkos sample create <path>\e[0m   Create a made-up project repo to try Horkos
+                                   on
    History
      \e[36mhorkos ledger list\e[0m            List the room's events, newest first
      \e[36mhorkos ledger show <seq>\e[0m      Show one event in full
