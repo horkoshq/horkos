@@ -8,6 +8,11 @@ nav:
       - Install the CLI: get-started/install.md
       - Configuration: get-started/configuration.md
       - Platforms: get-started/platforms.md
+      - Examples:
+          - get-started/examples/index.md
+          - Solo: get-started/examples/solo.md
+          - Product team: get-started/examples/product-team.md
+          - Docs only: get-started/examples/docs-only.md
   - Concepts:
       - How Horkos works: concepts/how-horkos-works.md
   - Reference:
@@ -17,6 +22,8 @@ nav:
       - Engines: reference/engines.md
       - Fake engine: reference/fake-engine.md
       - Sample repo: reference/sample-repo.md
+      - Role files: reference/role-files.md
+      - Role library: reference/roles
   - Design:
       - design/index.md
       - Foundations:

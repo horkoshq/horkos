@@ -59,31 +59,17 @@ Every task is a `just` recipe. Run `just` on its own to list them. Each recipe r
 | `just fmt` | Runs `server-fmt`, `web-fmt` and `desktop-fmt`. |
 | `just typecheck` | Runs `server-typecheck` and `web-typecheck`. |
 | `just test` | Runs `server-test`, `web-test`, `desktop-test` and `scripts-test`, which includes the hook tests. |
-| `just check` | Runs `check-lines` and `check-hashes`, then `lint`, then `typecheck`, then `test`. |
+| `just check` | Runs `check-lines`, `check-hashes`, `check-adrs`, `docs-build` and `examples-check`, then `lint`, then `typecheck`, then `test`. |
 | `just build` | Runs `server-build`, `web-build` and `desktop-build`. |
 | `just dev` | Starts the web dev server with `web-dev`. |
 | `just hooks-install` | Installs the `pre-commit`, `commit-msg` and `pre-push` git hooks with `pre-commit install`. |
 | `just hooks-run` | Runs every pre-commit hook on every file. |
 | `just hooks-test` | Runs the tests for the git hook scripts in `scripts/hooks/`. |
-| `just server-setup` | Installs the server and its dev tools from `server/uv.lock` with `uv sync --locked`. |
-| `just server-lint` | Runs `ruff check` and `ruff format --check`. It changes no files. |
-| `just server-fmt` | Applies Ruff's lint fixes, then formats the code with `ruff format`. |
-| `just server-typecheck` | Type-checks `src/` and `tests/` with Pyright in strict mode. |
-| `just server-test` | Runs the tests with pytest and fails if branch coverage drops under 90%. |
-| `just server-build` | Builds the wheel and the sdist into `server/dist/`. |
-| `just web-setup` | Installs the web dependencies from `web/pnpm-lock.yaml` with `pnpm install --frozen-lockfile`. |
-| `just web-lint` | Runs `biome ci`, which lints the code and checks its formatting. It changes no files. |
-| `just web-fmt` | Applies Biome's safe lint fixes and formats the code with `biome check --write`. |
-| `just web-typecheck` | Type-checks the web code with `tsc -b` in strict mode. |
-| `just web-test` | Runs the tests with Vitest and fails if coverage drops under 90%. |
-| `just web-build` | Type-checks the web code, then builds it into `web/dist/` with Vite. |
-| `just web-dev` | Starts the Vite dev server. |
-| `just desktop-setup` | Downloads the desktop app's crates from `desktop/src-tauri/Cargo.lock` with `cargo fetch --locked`. |
-| `just desktop-lint` | Runs `cargo fmt --check`, then Clippy with every warning treated as an error. It changes no files. |
-| `just desktop-fmt` | Formats the Rust code with `cargo fmt`. |
-| `just desktop-test` | Runs the Rust tests with `cargo test`. |
-| `just desktop-build` | Builds the app in release and production mode into `desktop/src-tauri/target/release/`. |
-| `just desktop-run` | Builds the app in debug mode and opens its window. |
+| `just server-*` | `server-setup` installs the server and its dev tools from `server/uv.lock` with `uv sync --locked`. `server-lint` runs `ruff check` and `ruff format --check`, changing no files, and `server-fmt` applies Ruff's fixes and formats. `server-typecheck` runs Pyright in strict mode on `src/` and `tests/`. `server-test` runs pytest and fails under 90% branch coverage. `server-build` builds the wheel and the sdist into `server/dist/`. |
+| `just web-*` | `web-setup` installs from `web/pnpm-lock.yaml` with `pnpm install --frozen-lockfile`. `web-lint` runs `biome ci`, changing no files, and `web-fmt` applies Biome's safe fixes and formats. `web-typecheck` runs `tsc -b` in strict mode. `web-test` runs Vitest and fails under 90% coverage. `web-build` type-checks, then builds into `web/dist/` with Vite. `web-dev` starts the Vite dev server. |
+| `just desktop-*` | `desktop-setup` downloads the crates from `desktop/src-tauri/Cargo.lock` with `cargo fetch --locked`. `desktop-lint` runs `cargo fmt --check`, then Clippy with every warning an error, changing no files, and `desktop-fmt` formats. `desktop-test` runs `cargo test`. `desktop-build` builds in release and production mode into `desktop/src-tauri/target/release/`. `desktop-run` builds in debug mode and opens the window. |
+| `just examples-check` | Validates every example in `examples/`, shows its models, checks its role files and renders every agent's role. |
+| `just roles-copy` | Copies the role library into the package and the examples, and writes the Role library pages. |
 
 The `desktop-*` recipes use plain `cargo`, run in `desktop/` so that rustup finds the pinned toolchain, and point cargo at `desktop/src-tauri/Cargo.toml`.
 
@@ -110,7 +96,7 @@ When a hook changes a file, the commit stops. Check the change, stage it and com
 
 The CI workflow, `.github/workflows/ci.yml`, runs on every pull request and every push to `main`. It runs on Linux (`ubuntu-latest`), macOS (`macos-latest`) and Windows (`windows-latest`):
 
-- **Server:** `server-lint`, `server-typecheck`, `server-test`, `scripts-test` and `docs-build`, on Python 3.12 and 3.13 on Linux, and on Python 3.13 on macOS and Windows. One run uploads the coverage report as an artifact.
+- **Server:** `server-lint`, `server-typecheck`, `server-test`, `examples-check`, `scripts-test` and `docs-build`, on Python 3.12 and 3.13 on Linux, and on Python 3.13 on macOS and Windows. One run uploads the coverage report as an artifact.
 - **Web:** `web-setup`, `web-lint`, `web-typecheck`, `web-test` and `web-build`.
 - **Desktop:** `desktop-lint` and `desktop-test`. On Linux, it first installs the system packages in `desktop/linux-packages.txt`, the same list the dev container installs. On Windows, Rust builds with the MSVC toolchain.
 - **Hooks:** `hooks-test`, then every pre-commit hook on every file, on Linux and Windows.
@@ -336,6 +322,16 @@ Review by Hash is tested on real git history, so `server/src/horkos/sample/` bui
 **To add a situation**, add a step to `tell_story` in `server/src/horkos/sample/history.py`, with a comment that says why the protocol needs it and a `situation(...)` line naming its before and after branches; make a rewrite on a new branch named after the old one, such as `feature/clean-shifted`, so both stay. Take every input from the package, never from the machine. Then run `just sample-manifest`, which rewrites the golden file and `docs/reference/sample-situations.md`, and review every hash that moved in the diff: a new branch only adds lines, so a changed SHA on an existing ref means the story changed under it. When the reproducibility test fails, it names the first ref whose SHA differs and prints both commits.
 
 **The signing key is test-only.** `server/src/horkos/sample/data/test_signing_key` is published on purpose, so that signed commits are reproducible, and it is never to be trusted: only each sample repo's own `.git/allowed_signers` trusts it, and a test fails if its public key is in any other allowed signers file. gitleaks and the `detect-private-key` hook skip that one path, as `.gitleaks.toml` and `.pre-commit-config.yaml` say.
+
+## Writing a role
+
+A role file tells an agent what its job is, so the library in `templates/roles/` is held to one bar: each role reads as a job description a strong lead would hand a capable new teammate. Every line changes what the agent does; a line that would fit any role belongs in the room's rules, not here. Roles say what the job is, in the discipline's current practice, and never how to call a tool. [Role files](docs/reference/role-files.md) describes the format: the front matter, the sections in order, one discipline section for a specialist, and the variables. The role lint in `server/src/horkos/templates/lint.py` checks all of it, and the length (60 to 180 lines), filler such as TODO, unfilled placeholders, tool names, call syntax and em dashes; `horkos roles check` runs it. Cite a standard by name and version, such as WCAG 2.2 AA, only after checking its current source.
+
+Edit `templates/roles/` only, then run `just roles-copy`. `scripts/copy-roles.py` copies every role byte for byte into `server/src/horkos/templates/data/roles/`, which the wheel ships, and into each example that uses it, and writes the [Role library](docs/reference/roles/index.md) pages. Each copy is listed in `.horkos/generated.txt`, so `horkos check generated` fails when one drifts. A new role also goes in `ORDER` in the script. `tests/templates/test_library.py` lints every library role and renders it in every example.
+
+## Adding an example
+
+An example is a folder in `examples/` with a `horkos.yaml` at version 1, a `roles/` folder and a `README.md`, for a team someone would really run, with Acme as the project and Dana as the operator. Its README says who it's for, gives the team as a table of agent, role, preset and why, walks one unit through the agents in five or six steps, and shows how to try it and adapt it. List its library roles under `EXAMPLES` in `scripts/copy-roles.py` and in `.horkos/generated.txt`. A role the example writes itself starts its front matter with a comment saying why it differs from the library's: keep those rare. Publish the README with a page in `docs/get-started/examples/`, add it to the nav and to `pages` in `mkdocs.yml`, and run `just examples-check`, which `just check` and CI run on every example.
 
 ## Branches
 

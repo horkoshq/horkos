@@ -146,6 +146,23 @@ markdown_extensions:
         SUPPORT.md: community/support.md
         PRIVACY.md: community/privacy.md
         ROADMAP.md: community/roadmap.md
+        examples/README.md: get-started/examples/index.md
+        examples/solo/README.md: get-started/examples/solo.md
+        examples/product-team/README.md: get-started/examples/product-team.md
+        examples/docs-only/README.md: get-started/examples/docs-only.md
+        templates/roles/coordinator.md: reference/roles/coordinator.md
+        templates/roles/builder.md: reference/roles/builder.md
+        templates/roles/backend-builder.md: reference/roles/backend-builder.md
+        templates/roles/frontend-builder.md: reference/roles/frontend-builder.md
+        templates/roles/data-builder.md: reference/roles/data-builder.md
+        templates/roles/platform.md: reference/roles/platform.md
+        templates/roles/test-engineer.md: reference/roles/test-engineer.md
+        templates/roles/reviewer.md: reference/roles/reviewer.md
+        templates/roles/security-reviewer.md: reference/roles/security-reviewer.md
+        templates/roles/accessibility-reviewer.md: reference/roles/accessibility-reviewer.md
+        templates/roles/docs-writer.md: reference/roles/docs-writer.md
+        templates/roles/docs-editor.md: reference/roles/docs-editor.md
+        templates/roles/fact-checker.md: reference/roles/fact-checker.md
         design/guidelines/overview.md: design/overview.md
         design/guidelines/01-state-vocabulary.md: design/state-vocabulary.md
         design/guidelines/02-accessibility.md: design/accessibility.md

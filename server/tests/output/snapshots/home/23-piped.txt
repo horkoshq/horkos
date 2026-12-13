@@ -38,6 +38,12 @@
        horkos.yaml to
        this version's
        format
+     horkos roles check
+       Check the role
+       files
+     horkos roles show <agent>
+       Show an agent's
+       role, filled in
    Checks
      horkos check lines
        Find

@@ -216,6 +216,12 @@ reviewer   sonnet  medium  model and effort from the default's preset balanced
 Default: preset balanced. Engine: claude-code.
 ```
 
+## Role files
+
+Each agent's `role` names a role file: Markdown that tells the agent what its job is, with YAML front matter (`title`, `summary`, `suggested_preset` and `reviews`) and the sections Mission, You own, You never, How you work, Definition of done, Stop and ask the operator when, and Your team. Start from the [role library](../reference/roles/index.md) or an [example](examples/index.md).
+
+The body can hold variables, such as `{{ project.name }}` and `{{ team }}`, filled from `horkos.yaml` for each agent, only outside code: a code block or span reaches the agent as written, and `\{{` writes a literal `{{`. `horkos roles check` checks every role file, exiting 3 on any problem, and `horkos roles show <agent>` prints an agent's role filled in. [Role files](../reference/role-files.md) lists every variable and rule.
+
 ## Versions and upgrades
 
 `version` is the version of the file's format, not of Horkos. This Horkos reads version 1, the only version so far, and an optional key added with a default never needs a new one. When a release does change the format, it refuses an older file and checks nothing more until you run `horkos config migrate`. That command shows each step and the change, checks the result, then asks before writing it, and keeps the old file beside it as `horkos.yaml.v1.bak`. `--yes` skips the question, and `--check` exits with 1 when the file needs migrating, for CI. A file from a newer Horkos is refused too: update Horkos.

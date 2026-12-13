@@ -54,3 +54,16 @@ docs/reference/engine-rules.md | uv run --no-project python scripts/engine_rules
 # after changing it on purpose, run `just sample-manifest` and review every hash that moved.
 server/tests/data/sample_repo_manifest.json | uv run --project server --locked horkos sample manifest --output server/tests/data/sample_repo_manifest.json --situations docs/reference/sample-situations.md
 docs/reference/sample-situations.md | uv run --project server --locked horkos sample manifest --output server/tests/data/sample_repo_manifest.json --situations docs/reference/sample-situations.md
+
+# The role library in templates/roles/, copied byte for byte into the package (so the wheel ships
+# it) and into the examples that use each role, and the docs site's Role library pages written
+# from it. Edit templates/roles/ only, then run `just roles-copy`; never edit these by hand.
+server/src/horkos/templates/data/roles/*.md | uv run --project server --locked python scripts/copy-roles.py
+examples/solo/roles/coordinator.md | uv run --project server --locked python scripts/copy-roles.py
+examples/solo/roles/builder.md | uv run --project server --locked python scripts/copy-roles.py
+examples/solo/roles/reviewer.md | uv run --project server --locked python scripts/copy-roles.py
+examples/product-team/roles/*.md | uv run --project server --locked python scripts/copy-roles.py
+examples/docs-only/roles/docs-writer.md | uv run --project server --locked python scripts/copy-roles.py
+examples/docs-only/roles/fact-checker.md | uv run --project server --locked python scripts/copy-roles.py
+docs/reference/roles/*.md | uv run --project server --locked python scripts/copy-roles.py
+docs/reference/roles/.nav.yml | uv run --project server --locked python scripts/copy-roles.py

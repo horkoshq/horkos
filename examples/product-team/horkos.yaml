@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=https://horkoshq.github.io/horkos/schema/horkos.schema.json
+# A product team of ten agents on a web shop: a coordinator, five builders, three reviewers and
+# a docs writer. See README.md for who does what and why each runs at its preset.
+version: 1
+project:
+  name: Acme Commerce
+operator:
+  name: Dana Ortiz
+  handle: dana
+paths:
+  # Where your clone of the shop lives. Change it to yours.
+  checkout: ~/src/acme-commerce
+models:
+  default: { preset: balanced }
+  # By role file name. Reviewers are the last check before your GO, so they run deep. Builders
+  # run balanced: their work is checked by the reviewers. Docs run fast.
+  roles:
+    coordinator: { preset: deep }
+    backend-builder: { preset: balanced }
+    frontend-builder: { preset: balanced }
+    data-builder: { preset: balanced }
+    platform: { preset: balanced }
+    test-engineer: { preset: balanced }
+    reviewer: { preset: deep }
+    security-reviewer: { preset: deep }
+    accessibility-reviewer: { preset: deep }
+    docs-writer: { preset: fast }
+agents:
+  - id: coordinator
+    name: Coordinator
+    role: roles/coordinator.md
+    coordinator: true
+  - id: api
+    name: API
+    role: roles/backend-builder.md
+  - id: web
+    name: Web
+    role: roles/frontend-builder.md
+  - id: data
+    name: Data
+    role: roles/data-builder.md
+  - id: platform
+    name: Platform
+    role: roles/platform.md
+  - id: tests
+    name: Tests
+    role: roles/test-engineer.md
+  - id: reviewer
+    name: Reviewer
+    role: roles/reviewer.md
+  - id: security
+    name: Security
+    role: roles/security-reviewer.md
+  - id: a11y
+    name: Accessibility
+    role: roles/accessibility-reviewer.md
+  - id: docs
+    name: Docs
+    role: roles/docs-writer.md

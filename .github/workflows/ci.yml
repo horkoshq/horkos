@@ -109,6 +109,11 @@ jobs:
       - name: Test with coverage
         run: scripts/ci/without-workflow-commands.sh just server-test
 
+      # The example projects a new user copies first: each one validated, its models shown, its
+      # role files checked and every agent's role rendered, with the real CLI on every platform.
+      - name: Check the examples
+        run: scripts/ci/without-workflow-commands.sh just examples-check
+
       # The standard-library scripts in scripts/, such as repo_settings.py, on every platform.
       - name: Test the scripts
         run: scripts/ci/without-workflow-commands.sh just scripts-test

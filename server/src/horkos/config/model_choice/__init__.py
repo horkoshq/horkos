@@ -9,6 +9,7 @@ from horkos.config.model_choice.capabilities import CAPABILITIES
 from horkos.config.model_choice.check import check_choices
 from horkos.config.model_choice.in_use import table_in_use, using_table
 from horkos.config.model_choice.resolve import Layer, Resolved, SetBy, resolve, set_by_words
+from horkos.config.model_choice.roles import role_name
 from horkos.config.model_choice.table import (
     Capabilities,
     EngineFacts,
@@ -31,6 +32,7 @@ __all__ = [
     "engine_facts",
     "has_efforts",
     "resolve",
+    "role_name",
     "set_by_words",
     "table_in_use",
     "using_table",

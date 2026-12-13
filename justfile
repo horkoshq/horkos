@@ -60,8 +60,8 @@ typecheck: server-typecheck web-typecheck
 [parallel]
 test: server-test web-test desktop-test scripts-test
 
-# Check the 500-line rule, the design file hashes and the ADRs, build the docs site, then run lint, typecheck and test for the server, web, desktop and scripts
-check: check-lines check-hashes check-adrs docs-build lint typecheck test
+# Check the 500-line rule, the design file hashes and the ADRs, build the docs site, check the examples, then run lint, typecheck and test for the server, web, desktop and scripts
+check: check-lines check-hashes check-adrs docs-build examples-check lint typecheck test
 
 # Build the server packages, the web bundle and the desktop app
 [parallel]
@@ -97,6 +97,18 @@ config-docs:
 # Write the sample repo's golden manifest and the docs site's situations table from its story
 sample-manifest:
     uv run --project server --locked horkos sample manifest --output server/tests/data/sample_repo_manifest.json --situations docs/reference/sample-situations.md
+
+# The role library in templates/roles/ is copied into the package, into the examples and into the
+# docs site's Role library pages by this command, listed in .horkos/generated.txt, so
+# `check-generated` fails when a copy drifts. See "Writing a role" in CONTRIBUTING.md.
+
+# Copy the role library into the package and the examples, and write its docs pages
+roles-copy:
+    uv run --project server --locked python scripts/copy-roles.py
+
+# Validate every example in examples/, show its models, check its roles and render every agent
+examples-check:
+    uv run --project server --locked python scripts/examples_check.py
 
 # Fail if any hand-written file is over 500 lines
 check-lines:

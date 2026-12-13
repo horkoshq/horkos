@@ -27,6 +27,7 @@ from horkos.output import (
 )
 from horkos.output.home import show_home
 from horkos.sample.commands import sample_app
+from horkos.templates.commands import roles_app
 
 app = new_app(
     "horkos",
@@ -34,6 +35,7 @@ app = new_app(
     invoke_without_command=True,
 )
 app.add_typer(config_app, name="config")
+app.add_typer(roles_app, name="roles")
 app.add_typer(check_app, name="check")
 app.add_typer(hooks_app, name="hooks")
 app.add_typer(ledger_app, name="ledger")
