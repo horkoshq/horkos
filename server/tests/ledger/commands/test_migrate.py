@@ -2,14 +2,19 @@
 backup, a failed step, a newer ledger, --json and the exit codes."""
 
 import json
+import os
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 from typer.testing import CliRunner, Result
 
 from horkos.cli import app
+from horkos.ledger.commands import migrate as migrate_module
 from horkos.ledger.migrations.registry import read_migration
+from horkos.output import ExitCode
+from horkos.state import StateLock, running_server
 from tests.ledger.migrations.fakes import (
     FAKE_MIGRATIONS,
     event_rows,
@@ -203,7 +208,8 @@ def test_a_damaged_ledger_isnt_migrated(old: Path) -> None:
 
 
 def test_migrated_meanwhile_by_another_process(old: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Between reading the version and opening the store, another process migrated it."""
+    """Between reading the version and opening the store, a process that takes no lock, such as
+    an older Horkos, migrated it."""
     assert migrate(old, "--yes").exit_code == 0
 
     def still_old(*_: object) -> int:
@@ -214,3 +220,64 @@ def test_migrated_meanwhile_by_another_process(old: Path, monkeypatch: pytest.Mo
     assert result.exit_code == 0
     document = json.loads(result.stdout)
     assert (document["applied"], document["backup"]) == (True, None)
+
+
+def test_refused_with_exit_4_while_the_server_holds_the_folder(old: Path) -> None:
+    with StateLock.acquire(old.parent, "server") as lock:
+        lock.listening(("http://127.0.0.1:8787",))
+        result = migrate(old, "--yes")
+        document = json.loads(migrate(old, "--check", "--json").stdout)
+    assert result.exit_code == ExitCode.REFUSED
+    lines = result.stderr.splitlines()
+    assert lines[0] == "error: Another Horkos server is already using this state folder."
+    assert lines[1].startswith(f"  Process {os.getpid()} started at ")
+    assert lines[1].endswith(", listening on http://127.0.0.1:8787.")
+    assert lines[2].startswith("fix: stop that server (Ctrl+C in its terminal)")
+    assert result.stdout == ""
+    assert version_of(old) == 1
+    assert backups(old) == []
+    assert document == {
+        "ok": False,
+        "applied": False,
+        "ledger": str(old),
+        "holder": lock.holder.data(),
+        "error": "Another Horkos server is already using this state folder.",
+        "fix": [
+            "stop that server (Ctrl+C in its terminal), or point this one at another state "
+            "folder with paths.state or --ledger."
+        ],
+    }
+    assert migrate(old, "--yes").exit_code == 0  # Once the server has stopped.
+
+
+def test_it_holds_the_lock_for_the_whole_migration(
+    old: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[str | None] = []
+    real = migrate_module._migrate  # pyright: ignore[reportPrivateUsage]
+
+    def migrate_and_check(*args: Any) -> None:
+        holder = running_server(old.parent)
+        seen.append(holder.purpose if holder else None)
+        real(*args)
+
+    monkeypatch.setattr(migrate_module, "_migrate", migrate_and_check)
+    assert migrate(old, "--yes").exit_code == 0
+    assert seen == ["ledger migrate"]
+    assert running_server(old.parent) is None
+    assert not (old.parent / "server.json").exists()
+
+
+def test_a_lock_file_that_cant_be_opened_fails_with_the_fix(
+    old: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def denied(folder: Path, purpose: str) -> None:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(StateLock, "acquire", denied)
+    result = migrate(old, "--yes")
+    assert result.exit_code == 1
+    assert result.stderr == (
+        f"error: Can't lock the state folder {old.parent}: Permission denied.\n"
+        "fix: check that you can write to the ledger's folder.\n"
+    )

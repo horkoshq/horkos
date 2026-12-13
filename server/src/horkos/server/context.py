@@ -10,18 +10,19 @@ under WEBSOCKETS, so any route that upgrades registers its socket for the orderl
 import asyncio
 import logging
 import weakref
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
 from aiohttp import WSCloseCode, web
 
 from horkos import __version__
-from horkos.config import LoadedConfig, resolve_local_path
+from horkos.config import LoadedConfig
+from horkos.json_data import JsonData
 from horkos.ledger import Clock, LedgerError, LedgerStore, system_clock
 from horkos.output import ExitCode
 
 LOG = logging.getLogger("horkos.server")
-LEDGER_NAME = "ledger.db"
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,26 +39,26 @@ class ServerContext:
 
 
 class ServeError(Exception):
-    """Why the server can't start, what to do about it, and the exit code."""
+    """Why the server can't start, what to do about it, and the exit code. `detail` lines go
+    under the error; `data` goes into the --json document."""
 
-    def __init__(self, what: str, fix: str, code: ExitCode = ExitCode.CONFIG) -> None:
+    def __init__(
+        self,
+        what: str,
+        fix: str,
+        code: ExitCode = ExitCode.CONFIG,
+        detail: tuple[str, ...] = (),
+        data: Mapping[str, JsonData] | None = None,
+    ) -> None:
         super().__init__(what)
         self.what, self.fix, self.code = what, fix, code
+        self.detail, self.data = detail, dict(data or {})
 
 
-def open_context(loaded: LoadedConfig, ledger: Path | None, home: Path) -> ServerContext:
-    """The context, with the ledger opened, created or migrated."""
-    if ledger is None:
-        state = loaded.config.paths.state
-        if state is None:
-            raise ServeError(
-                "No state folder for the ledger: paths.state isn't set.",
-                "set paths.state in horkos.yaml, or pass the ledger file with --ledger PATH. "
-                "This version of Horkos has no standard state folder for your system yet.",
-            )
-        ledger = resolve_local_path(state, home=home, folder=loaded.folder) / LEDGER_NAME
+def open_context(loaded: LoadedConfig, ledger: Path) -> ServerContext:
+    """The context, with the ledger at `ledger` opened, created or migrated. The state folder's
+    lock must be held already."""
     try:
-        ledger.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         store = LedgerStore.create(ledger, migrate="auto")
     except (LedgerError, OSError) as error:
         what, fix = (error.what, error.fix) if isinstance(error, LedgerError) else (str(error), "")

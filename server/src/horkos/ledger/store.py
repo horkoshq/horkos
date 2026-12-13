@@ -1,9 +1,9 @@
 """LedgerStore: the ledger's one writer, which appends events and never changes them.
 
 One store object is one writer: its appends take a lock, so threads that share it write one
-transaction at a time. Two processes must not write to the same file; the state folder's lock
-that keeps them apart comes with P1.1-2. Reads go through a read-only connection of their own,
-so they never wait for a write.
+transaction at a time. Two processes must not write to the same file: whoever opens a store
+holds the state folder's lock first (horkos.state), as the room server and horkos ledger migrate
+do. Reads go through a read-only connection of their own, so they never wait for a write.
 
 Opening a ledger to write quick-checks it first, and refuses a damaged one before anything
 writes to it. A ledger of an older schema is refused, or, with migrate="auto", backed up and

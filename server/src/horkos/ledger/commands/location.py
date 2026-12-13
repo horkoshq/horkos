@@ -1,7 +1,9 @@
-"""Which ledger file a command reads: --ledger, or ledger.db in the paths.state folder.
+"""Which ledger file a command uses: --ledger, or ledger.db in the paths.state folder, by the
+one rule in horkos.state that horkos serve uses too. And hold_state, for the command that writes.
 
 A standard state folder for each operating system isn't in this version yet, so with neither
-the command says how to name one.
+the command says how to name one. The commands that only read take no lock, so they work beside
+a running server; horkos ledger migrate takes the state folder's lock through hold_state.
 """
 
 from collections.abc import Generator
@@ -16,12 +18,17 @@ from horkos.config import (
     CONFIG_VARIABLE,
     ConfigLoadError,
     load_config,
-    resolve_local_path,
 )
 from horkos.ledger import LedgerError, LedgerReader
-from horkos.output import Console, ExitCode
-
-LEDGER_NAME = "ledger.db"
+from horkos.output import Console, ExitCode, stop
+from horkos.state import (
+    LEDGER_NAME,
+    NoStateFolder,
+    StateLocation,
+    StateLock,
+    StateLocked,
+    state_folder_for,
+)
 
 LedgerOption = Annotated[
     Path | None,
@@ -54,28 +61,53 @@ def _no_location(out: Console, why: str) -> NoReturn:
     )
 
 
+def ledger_location(out: Console, ledger: Path | None, config: Path | None) -> StateLocation:
+    """The state folder and ledger file: the folder of `ledger`, or paths.state from horkos.yaml,
+    which is read only when there's no `ledger`."""
+    loaded = None
+    if ledger is None:
+        try:
+            loaded = load_config(config)
+        except ConfigLoadError as error:
+            if config is None and any(p.code == "config_not_found" for p in error.problems):
+                _no_location(out, f"no --ledger was given and no {CONFIG_NAME} was found")
+            count = len(error.problems)
+            out.fail(
+                f"{CONFIG_NAME} has {count} problem{'' if count == 1 else 's'}, so the ledger's "
+                "folder isn't known.",
+                f"run horkos config validate to see {'it' if count == 1 else 'them'}, or pass "
+                "--ledger PATH.",
+                ExitCode.CONFIG,
+            )
+    try:
+        return state_folder_for(loaded, ledger, home=Path.home())
+    except NoStateFolder:
+        _no_location(out, f"no --ledger was given and {CONFIG_NAME} doesn't set paths.state")
+
+
 def ledger_path(out: Console, ledger: Path | None, config: Path | None) -> Path:
     """The ledger file to read: `ledger`, or <paths.state>/ledger.db from horkos.yaml."""
-    if ledger is not None:
-        return ledger
+    return ledger_location(out, ledger, config).ledger
+
+
+@contextmanager
+def hold_state(out: Console, where: StateLocation, purpose: str) -> Generator[None]:
+    """Hold the state folder's lock for `purpose`, such as "ledger migrate", until the block
+    ends, however it ends. While a server or another command holds it, stop with who does and
+    exit 4, REFUSED; with --json, the holder's fields are in the document."""
     try:
-        loaded = load_config(config)
-    except ConfigLoadError as error:
-        if config is None and any(p.code == "config_not_found" for p in error.problems):
-            _no_location(out, f"no --ledger was given and no {CONFIG_NAME} was found")
-        count = len(error.problems)
+        lock = StateLock.acquire(where.folder, purpose)
+    except StateLocked as locked:
+        result = {"ok": False, "ledger": str(where.ledger), "holder": locked.holder_data()}
+        detail = [locked.detail] if locked.detail else []
+        stop(out, result, locked.what, locked.fix, ExitCode.REFUSED, detail)
+    except OSError as error:
         out.fail(
-            f"{CONFIG_NAME} has {count} problem{'' if count == 1 else 's'}, so the ledger's "
-            "folder isn't known.",
-            f"run horkos config validate to see {'it' if count == 1 else 'them'}, or pass "
-            "--ledger PATH.",
-            ExitCode.CONFIG,
+            f"Can't lock the state folder {where.folder}: {error.strerror or error}.",
+            "check that you can write to the ledger's folder.",
         )
-    state = loaded.config.paths.state
-    if state is None:
-        _no_location(out, f"no --ledger was given and {CONFIG_NAME} doesn't set paths.state")
-    folder = resolve_local_path(state, home=Path.home(), folder=loaded.folder)
-    return folder / LEDGER_NAME
+    with lock:
+        yield
 
 
 @contextmanager

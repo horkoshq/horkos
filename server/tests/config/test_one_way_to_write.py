@@ -25,6 +25,7 @@ WRITES_OTHER_FILES = {
     CONFIG / "commands" / "schema.py": "the JSON Schema and the reference page, for --output",
     SOURCE / "horkos" / "ledger": "the ledger, through SQLite, and horkos ledger export --output",
     SOURCE / "horkos" / "sample": "the sample repo it builds, and horkos sample manifest --output",
+    SOURCE / "horkos" / "state": "server.lock and server.json, in the state folder",
 }
 WRITE_METHODS = {"write_text", "write_bytes", "touch", "rename", "symlink_to", "hardlink_to"}
 WRITE_FUNCTIONS = {

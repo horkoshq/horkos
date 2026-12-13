@@ -1,8 +1,9 @@
 """horkos ledger migrate: bring an older ledger up to the schema this Horkos uses.
 
 It shows each step, asks, backs the ledger up and checks the backup, then runs each step in a
-transaction of its own. --check only says whether the ledger needs it, for scripts. The room
-server must not be running: the lock that keeps a second writer out comes with P1.1-2.
+transaction of its own. --check only says whether the ledger needs it, for scripts. It holds the
+state folder's lock from start to end, --check and the question included, so it never runs beside
+the room server or another migrate: while one holds the folder, it stops with who does, exit 4.
 """
 
 from pathlib import Path
@@ -18,7 +19,12 @@ from horkos.ledger import (
     layout,
     migrations,
 )
-from horkos.ledger.commands.location import ConfigOption, LedgerOption, ledger_path
+from horkos.ledger.commands.location import (
+    ConfigOption,
+    LedgerOption,
+    hold_state,
+    ledger_location,
+)
 from horkos.ledger.connect import open_reader
 from horkos.output import (
     Console,
@@ -49,7 +55,17 @@ def migrate_command(
     check: CheckOption = False,
     yes: YesOption = False,
 ) -> None:
-    path = ledger_path(out, ledger, config)
+    where = ledger_location(out, ledger, config)
+    if not where.ledger.is_file():
+        out.fail(
+            f"There's no ledger at {where.ledger}.",
+            "check --ledger, or paths.state in horkos.yaml.",
+        )
+    with hold_state(out, where, "ledger migrate"):
+        _run(out, where.ledger, check, yes)
+
+
+def _run(out: Console, path: Path, check: bool, yes: bool) -> None:
     version = _version(out, path)
     current = layout.SCHEMA_VERSION
     steps = migrations.plan_schema(version)
@@ -83,8 +99,6 @@ def migrate_command(
 
 def _version(out: Console, path: Path) -> int:
     """The ledger's schema version, read without migrating or writing."""
-    if not path.is_file():
-        out.fail(f"There's no ledger at {path}.", "check --ledger, or paths.state in horkos.yaml.")
     try:
         connection = open_reader(path)
         try:
@@ -105,7 +119,7 @@ def _migrate(out: Console, path: Path, result: dict[str, JsonValue]) -> None:
         stop(out, result, error.what, error.fix)
     except LedgerError as error:
         stop(out, result, error.what, error.fix or "check the path to the ledger file.")
-    if done is not None:  # None only when another process migrated it first.
+    if done is not None:  # None only when a process that took no lock migrated it first.
         result["backup"] = str(done.backup)
         if not out.json_mode:
             out.heading("Migrated")

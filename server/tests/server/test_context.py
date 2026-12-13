@@ -1,9 +1,8 @@
-"""context.py: opening the ledger for the server, the request facts, and the WebSocket registry."""
+"""context.py: opening the ledger for the server, the request facts, and the WebSocket registry.
+Where the ledger is, and the state folder's lock, are in test_state_folder.py."""
 
 import asyncio
 import sqlite3
-import sys
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -17,31 +16,12 @@ from tests.server.conftest import Logs
 from tests.server.kit import client_for, loaded_config, make_app
 
 
-def test_no_state_folder_and_no_ledger_is_refused(tmp_path: Path) -> None:
-    loaded = loaded_config(tmp_path)
-    paths = loaded.config.paths.model_copy(update={"state": None})
-    stateless = replace(loaded, config=loaded.config.model_copy(update={"paths": paths}))
-    with pytest.raises(ServeError) as caught:
-        open_context(stateless, None, tmp_path)
-    assert caught.value.what == "No state folder for the ledger: paths.state isn't set."
-    assert "--ledger PATH" in caught.value.fix
-
-
-def test_the_ledger_is_made_in_an_owner_only_state_folder(tmp_path: Path) -> None:
-    context = open_context(loaded_config(tmp_path), None, tmp_path)
-    context.ledger.close()
-    ledger = tmp_path / "state" / "ledger.db"
-    assert ledger.is_file()
-    if sys.platform != "win32":
-        assert oct(ledger.parent.stat().st_mode & 0o777) == "0o700"
-
-
 def test_an_older_ledger_is_migrated_and_the_backup_logged(
     tmp_path: Path, logs: Logs, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     use_fake_versions(monkeypatch)
     ledger = make_v1_ledger(tmp_path / "ledger.db", 3)
-    context = open_context(loaded_config(tmp_path), ledger, tmp_path)
+    context = open_context(loaded_config(tmp_path), ledger)
     context.ledger.close()
     (line,) = logs.lines()
     assert line["message"] == "Migrated the ledger"
@@ -52,12 +32,12 @@ def test_an_older_ledger_is_migrated_and_the_backup_logged(
 
 def test_a_newer_ledger_stops_the_server_with_the_fix(tmp_path: Path) -> None:
     ledger = tmp_path / "ledger.db"
-    open_context(loaded_config(tmp_path), ledger, tmp_path).ledger.close()
+    open_context(loaded_config(tmp_path), ledger).ledger.close()
     with sqlite3.connect(ledger) as connection:
         connection.execute("PRAGMA user_version = 99")
     connection.close()
     with pytest.raises(ServeError) as caught:
-        open_context(loaded_config(tmp_path), ledger, tmp_path)
+        open_context(loaded_config(tmp_path), ledger)
     assert "from a newer Horkos" in caught.value.what
     assert caught.value.fix.startswith("update Horkos")
     assert caught.value.code == ExitCode.FAILED
@@ -67,8 +47,21 @@ def test_a_ledger_that_cant_be_made_is_refused(tmp_path: Path) -> None:
     blocker = tmp_path / "file"
     blocker.write_text("", encoding="utf-8")
     with pytest.raises(ServeError) as caught:
-        open_context(loaded_config(tmp_path), blocker / "ledger.db", tmp_path)
-    assert caught.value.fix == "check the ledger's path."
+        open_context(loaded_config(tmp_path), blocker / "ledger.db")
+    assert caught.value.code == ExitCode.FAILED
+    assert caught.value.fix.startswith("check that the file and its folder exist")
+
+
+def test_an_os_error_opening_the_ledger_is_refused_with_a_fix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def denied(*args: object, **kwargs: object) -> None:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr("horkos.server.context.LedgerStore.create", denied)
+    with pytest.raises(ServeError) as caught:
+        open_context(loaded_config(tmp_path), tmp_path / "ledger.db")
+    assert (caught.value.fix, caught.value.code) == ("check the ledger's path.", ExitCode.FAILED)
 
 
 def test_request_facts_start_as_plain_http_with_no_client() -> None:

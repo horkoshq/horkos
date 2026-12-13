@@ -13,13 +13,13 @@ Today, nothing in Horkos writes events yet: rooms are the first writers. The com
 
 ## Where it lives
 
-The ledger is the file `ledger.db` in the state folder that `paths.state` in `horkos.yaml` names. It stays on your machine, as [Privacy](../community/privacy.md) says. This version of Horkos has no standard state folder for your system yet: set `paths.state`, or pass `--ledger PATH` to any `horkos ledger` command.
+The ledger is the file `ledger.db` in the state folder that `paths.state` in `horkos.yaml` names. It stays on your machine, as [Privacy](../community/privacy.md) says. This version of Horkos has no standard state folder for your system yet: set `paths.state`, or pass `--ledger PATH` to any `horkos ledger` command. The [state folder](state-folder.md) page lists every file beside it.
 
 `horkos ledger path` prints the file Horkos reads, to open it in another tool.
 
 ## Read it
 
-Every `horkos ledger` command but `migrate` only reads. It opens the file read-only, so it works while the room server writes, and can't change anything. Each takes `--json`.
+Every `horkos ledger` command but `migrate` only reads. It opens the file read-only and takes no lock, so it works while the room server writes, and can't change anything. Each takes `--json`.
 
 | Command | What it does |
 | --- | --- |
@@ -136,14 +136,14 @@ A newer Horkos may change two things in the ledger: the file's schema, such as a
 
 **The schema** is migrated with `horkos ledger migrate`, and, once the room server writes the ledger, whenever it starts. Either way, Horkos first backs the ledger up beside it as `ledger.db.v<N>.bak`, where `N` is the version it was, checks the backup, then runs each step in a transaction of its own. A step that fails is rolled back, so the ledger stays at the last version that worked, and the backup is there. A second backup of the same version is `ledger.db.v1-2.bak`, then `-3`: no backup is ever overwritten.
 
-`horkos ledger migrate` shows each step, asks, backs up and migrates. Stop the room server first: nothing stops a second writer yet, so the server must not be running.
+`horkos ledger migrate` shows each step, asks, backs up and migrates. It holds the [state folder's lock](state-folder.md#one-server-per-folder) from start to end, `--check` included, so while the room server runs it's refused with exit code 4 and says which process holds the folder: stop the server, then run it again. While it runs, the server can't start either.
 
 | Flag | What it does |
 | --- | --- |
 | `--ledger PATH` | The ledger to migrate, instead of `ledger.db` in the state folder. |
 | `--check` | Only say whether it needs migrating: exit 1 if it does, 0 if not. Writes nothing. |
 | `--yes` | Migrate without asking. Needed without a terminal. |
-| `--json` | Print `from`, `to`, `steps`, `backup` and `applied` as JSON. Needs `--yes` to migrate. |
+| `--json` | Print `from`, `to`, `steps`, `backup` and `applied` as JSON, and `holder` when the folder is held. Needs `--yes` to migrate. |
 
 The commands that only read never migrate: on an older ledger they stop and say to run `horkos ledger migrate`. A ledger from a newer Horkos is always refused, with exit code 3: update Horkos, or restore the backup that newer Horkos made.
 

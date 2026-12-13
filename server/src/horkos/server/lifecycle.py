@@ -1,10 +1,10 @@
-"""run_server(): open the ledger, start the listeners, wait for a stop signal, stop in order.
+"""run_server(): lock the state folder, open the ledger, listen, wait for a stop signal, stop.
 
 SIGINT and SIGTERM on Linux and macOS, through the loop's signal handlers, and Ctrl+C on Windows,
 start one orderly stop: stop accepting connections, close each WebSocket with 1001 (going away),
 wait up to server.shutdown_timeout seconds for requests in progress and cut off the rest, close
-the ledger, remove the Unix socket, flush the logs and exit 0. aiohttp's runner cleanup does the
-first four in that order. A second signal exits at once, with 1. Windows services come with P1.1-3.
+the ledger, remove the Unix socket, release the state folder's lock last, and exit 0. aiohttp's
+runner cleanup does the first four. A second signal exits at once, with 1: the OS drops the lock.
 Source, checked 12 Dec 2026: https://docs.aiohttp.org/en/stable/web_advanced.html#graceful-shutdown
 """
 
@@ -14,7 +14,7 @@ import os
 import signal
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import NoReturn
 
@@ -27,6 +27,7 @@ from horkos.server.context import CONTEXT, open_context
 from horkos.server.listeners import ListenPlan, remove_socket, start_listeners
 from horkos.server.listeners import tls_context as make_tls
 from horkos.server.logs import ACCESS, AccessLogger, LogFormat, configure_logging, flush_logs
+from horkos.server.state_folder import claim_state, locate, recording
 
 LOG = logging.getLogger("horkos.server")
 
@@ -128,18 +129,21 @@ def run_server(loaded: LoadedConfig, options: ServeOptions) -> None:
     configure_logging(options.log_level, options.log_format)
     home = Path.home()
     plan = listen_plan(loaded, home)
-    context = open_context(loaded, options.ledger, home)
+    where = locate(loaded, options.ledger, home)
+    with claim_state(where.folder) as lock:  # Released last, after the ledger is closed.
+        context = open_context(loaded, where.ledger)
+        ready = replace(options, on_ready=recording(lock, options.on_ready))
 
-    async def main() -> None:
-        signals = StopSignals()
-        signals.install()
+        async def main() -> None:
+            signals = StopSignals()
+            signals.install()
+            try:
+                await serve(create_app(context), plan, ready, signals)
+            finally:
+                signals.remove()
+
         try:
-            await serve(create_app(context), plan, options, signals)
+            asyncio.run(main())
         finally:
-            signals.remove()
-
-    try:
-        asyncio.run(main())
-    finally:
-        if not context.ledger.closed:
-            context.ledger.close()
+            if not context.ledger.closed:
+                context.ledger.close()
