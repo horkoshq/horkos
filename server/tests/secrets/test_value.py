@@ -44,12 +44,15 @@ def test_pickle_copy_and_json_raise(text: str) -> None:
     assert json.dumps({"key": secret}, default=str) == '{"key": "SecretValue(****)"}'
 
 
-def test_logging_shows_the_mask(text: str, caplog: pytest.LogCaptureFixture) -> None:
-    with caplog.at_level(logging.INFO):
-        logging.getLogger("acme").info("key is %s", SecretValue(text))
-        logging.getLogger("acme").info(SecretValue(text))
-    assert text not in caplog.text
-    assert caplog.text.count("SecretValue(****)") == 2
+def test_logging_shows_the_mask(text: str) -> None:
+    # The records a logger makes, formatted as a handler would, so nothing is logged for real.
+    formatter = logging.Formatter("%(message)s")
+    masked = SecretValue(text)
+    lines = [
+        formatter.format(logging.makeLogRecord({"msg": "key is %s", "args": (masked,)})),
+        formatter.format(logging.makeLogRecord({"msg": masked})),
+    ]
+    assert lines == ["key is SecretValue(****)", "SecretValue(****)"]
 
 
 def test_a_traceback_shows_the_mask(text: str) -> None:

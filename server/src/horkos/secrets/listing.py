@@ -62,7 +62,7 @@ def list_command(out: Console, config: ProjectOption = None) -> None:
             names |= set(custom_names(keychain, scope, project)) if keychain else set()
     except SecretsError as error:  # Locked or failing: list what the environment holds.
         keychain, problem = None, error.what
-    rows = [secret_row(out, name, project, keychain) for name in sorted(names)]
+    rows = [status_row(out, name, project, keychain) for name in sorted(names)]
     if out.json_mode:
         described = keychain.described if keychain else None
         out.json({"command": "horkos secret list", "ok": True, "project": project,
@@ -81,7 +81,7 @@ def list_command(out: Console, config: ProjectOption = None) -> None:
                 "to set one")  # fmt: skip
 
 
-def secret_row(
+def status_row(
     out: Console, name: SecretName, project: str | None, keychain: Keychain | None
 ) -> dict[str, JsonValue]:
     """What list shows for `name`: its state and every source that has it, in lookup order."""

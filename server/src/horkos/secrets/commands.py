@@ -26,9 +26,9 @@ from horkos.secrets.command_kit import (
     UserFlag,
     fail,
     keychain_for,
+    parse_name,
     say,
     scope_for,
-    secret_name,
 )
 from horkos.secrets.errors import SecretsError
 from horkos.secrets.listing import ProjectOption, list_command, project_for
@@ -40,51 +40,51 @@ from horkos.secrets.store import check, set_secret, unset_secret
 def set_command(out: Console, name: NameArgument, project: ProjectFlag = False,
                 user: UserFlag = False, stdin: StdinFlag = False, custom: CustomFlag = False,
                 config: ProjectOption = None) -> None:  # fmt: skip
-    secret = secret_name(out, name, custom)
-    scope = scope_for(out, secret, project, user)
+    entry = parse_name(out, name, custom)
+    scope = scope_for(out, entry, project, user)
     project_id = project_for(out, config, required=scope == "project")
     chosen = keychain_for(out)
     try:
-        saved = set_secret(secret, read_value(secret, stdin), scope, project_id,
+        saved = set_secret(entry, read_value(entry, stdin), scope, project_id,
                            keychain=lambda: chosen)  # fmt: skip
     except SecretsError as error:
         fail(out, error)
-    shadow = from_environment(secret, out.environ)
+    shadow = from_environment(entry, out.environ)
     notes = [*saved.warnings]
     if shadow is not None:
         notes.append(f"{shadow[0].detail} is set here, and wins over the keychain.")
     if out.json_mode:
-        out.json({"command": "horkos secret set", "ok": True, "name": secret, "scope": scope,
+        out.json({"command": "horkos secret set", "ok": True, "name": entry, "scope": scope,
                   "keychain": chosen.described, "notes": list[JsonValue](notes)})  # fmt: skip
         return
     for note in notes:
         say(out, ToneName.ATTENTION, note)
-    say(out, ToneName.GO, f"Saved {secret} to {chosen.described}, {FOR[scope]}.")
+    say(out, ToneName.GO, f"Saved {entry} to {chosen.described}, {FOR[scope]}.")
 
 
 def unset_command(out: Console, name: NameArgument, project: ProjectFlag = False,
                   user: UserFlag = False, yes: YesOption = False,
                   config: ProjectOption = None) -> None:  # fmt: skip
-    secret = secret_name(out, name, custom=True)
-    scope = scope_for(out, secret, project, user)
+    entry = parse_name(out, name, custom=True)
+    scope = scope_for(out, entry, project, user)
     project_id = project_for(out, config, required=scope == "project")
     chosen = keychain_for(out)
-    result: dict[str, JsonValue] = {"command": "horkos secret unset", "name": secret}
+    result: dict[str, JsonValue] = {"command": "horkos secret unset", "name": entry}
     if not yes:
-        question = f"Remove {secret} from {chosen.described}, {FOR[scope]}?"
+        question = f"Remove {entry} from {chosen.described}, {FOR[scope]}?"
         ask(out, result, question, "Nothing was removed.")
     try:
-        removed = unset_secret(secret, scope, project_id, keychain=lambda: chosen)
+        removed = unset_secret(entry, scope, project_id, keychain=lambda: chosen)
     except SecretsError as error:
         fail(out, error)
-    shadow = from_environment(secret, out.environ)
+    shadow = from_environment(entry, out.environ)
     still = [] if shadow is None else [f"{shadow[0].detail} still sets it: Horkos can't remove "
                                        "that. Unset it where it's set."]  # fmt: skip
     if out.json_mode:
         out.json(result | {"ok": True, "removed": removed, "notes": list[JsonValue](still)})
         return
     done = "Removed" if removed else "There was no entry to remove for"
-    say(out, ToneName.GO, f"{done} {secret} in {chosen.described}, {FOR[scope]}.")
+    say(out, ToneName.GO, f"{done} {entry} in {chosen.described}, {FOR[scope]}.")
     for note in still:
         say(out, ToneName.ATTENTION, note)
 

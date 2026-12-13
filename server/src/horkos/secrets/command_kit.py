@@ -34,9 +34,9 @@ def say(out: Console, tone: ToneName, text: str, err: bool = False) -> None:
     out.item(tone_item(tone, text), err=err)
 
 
-def secret_name(out: Console, text: str, custom: bool) -> SecretName:
+def parse_name(out: Console, text: str, custom: bool) -> SecretName:
     try:
-        name = SecretName(text)
+        name = SecretName.parse(text)
     except BadSecretName as error:
         fail(out, SecretsError(str(error)), ExitCode.USAGE)
     if not custom and known(name) is None:

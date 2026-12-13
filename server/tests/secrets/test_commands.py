@@ -169,12 +169,13 @@ def test_list_shows_sources_and_never_values(
     assert lines[0].split() == ["✓", "set", "acme-key", "keychain", "for", "this", "project",
                                 "custom"]  # fmt: skip
     assert "keychain for this project wins over the keychain for you." in lines[1]
-    assert lines[-1].startswith("2 of 3 secrets set, for project acme-")
+    # Mode bits mean nothing on Windows, where the file's folder keeps it private.
+    count = 3 if sys.platform == "win32" else 2
+    assert lines[-1].startswith(f"{count} of 3 secrets set, for project acme-")
     document = json.loads(run("list", "--json").stdout)
     rows = {row["name"]: row for row in document["secrets"]}
     assert rows["other-key"]["source"] == "environment"
     assert rows["other-key"]["shadowed"] == ["keychain-user"]
-    # Mode bits mean nothing on Windows, where the file's folder keeps it private.
     assert rows["loose-key"]["state"] == ("set" if sys.platform == "win32" else "refused")
     assert_hidden(value, result.stdout, result.stderr, json.dumps(document))
 

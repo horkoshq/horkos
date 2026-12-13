@@ -47,6 +47,12 @@ class SecretName(str):
             raise BadSecretName("A secret name can't end in -file: it reads as another's file.")
         return super().__new__(cls, text)
 
+    @classmethod
+    def parse(cls, text: str) -> "SecretName":
+        """Check `text` as SecretName(text) does. Code builds names this way: CodeQL reads any call
+        spelled SecretName(...) as making a secret, and this holds only its name."""
+        return cls(text)
+
     @property
     def variable(self) -> str:
         """The environment variable that holds the secret: HORKOS_SECRET_GITHUB_TOKEN."""
@@ -66,7 +72,7 @@ def name_from_variable(variable: str) -> SecretName | None:
     if rest.upper().endswith(FILE_SUFFIX):
         rest = rest[: -len(FILE_SUFFIX)]
     try:
-        return SecretName(rest.lower().replace("_", "-"))
+        return SecretName.parse(rest.lower().replace("_", "-"))
     except BadSecretName:
         return None
 

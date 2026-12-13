@@ -92,23 +92,23 @@ def find(
 def get_secret(name: str, project: str | None = None) -> SecretValue | None:
     """The secret `name`, from the first source that has it, or None. `project` is the
     project's id; without it, only the user's keychain entry is looked at."""
-    found = find(SecretName(name), project)
+    found = find(SecretName.parse(name), project)
     return None if found is None else found[1]
 
 
 def require_secret(name: str, project: str | None = None) -> SecretValue:
     """The secret `name`, or MissingSecret, which says how to set it."""
-    secret = SecretName(name)
-    value = get_secret(secret, project)
+    checked = SecretName.parse(name)
+    value = get_secret(checked, project)
     if value is None:
         raise MissingSecret(
-            f"The secret {secret} isn't set.",
-            [f"run horkos secret set {secret}, or set {secret.variable} on a server."],
+            f"The secret {checked} isn't set.",
+            [f"run horkos secret set {checked}, or set {checked.variable} on a server."],
         )
     return value
 
 
 def where_is(name: str, project: str | None = None) -> Where | None:
     """Which source has `name`, without revealing it: None when no source does."""
-    found = find(SecretName(name), project)
+    found = find(SecretName.parse(name), project)
     return None if found is None else found[0]

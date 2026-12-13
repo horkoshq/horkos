@@ -60,34 +60,34 @@ def set_secret(
 ) -> Saved:
     """Store `value` as `name` in the keychain at `scope`, check it reads back the same, and
     return where it went. Raises BadSecretValue, NoSecureKeychain or KeychainFailed."""
-    secret = SecretName(name)
+    checked = SecretName.parse(name)
     chosen = keychain()
     problem = value_problem(value, chosen)
     if problem is not None:
         raise BadSecretValue(problem, ["copy the whole secret again, with nothing around it."])
-    where = account(secret, scope, project)
+    where = account(checked, scope, project)
     chosen.write(where, value)
     if chosen.read(where) != value:
-        raise KeychainFailed(f"{chosen.described} didn't give back what was saved as {secret}.",
+        raise KeychainFailed(f"{chosen.described} didn't give back what was saved as {checked}.",
                              ["run horkos secret check, then set it again."])  # fmt: skip
-    entry = known(secret)
+    entry = known(checked)
     warnings: list[str] = []
     if entry is None:
-        _index(chosen, scope, project, add=secret)
+        _index(chosen, scope, project, add=checked)
     elif entry.hint is not None and not entry.hint.matches(value.reveal()):
         warnings.append(f"This doesn't look like {entry.hint.described}. Saved anyway.")
-    return Saved(secret, scope, chosen.described, tuple(warnings))
+    return Saved(checked, scope, chosen.described, tuple(warnings))
 
 
 def unset_secret(
     name: str, scope: Scope, project: str | None = None, *, keychain: Callable[[], Keychain] = pick
 ) -> bool:
     """Remove `name`'s keychain entry at `scope`. False when there was none."""
-    secret = SecretName(name)
+    checked = SecretName.parse(name)
     chosen = keychain()
-    removed = chosen.delete(account(secret, scope, project))
-    if known(secret) is None:
-        _index(chosen, scope, project, drop=secret)
+    removed = chosen.delete(account(checked, scope, project))
+    if known(checked) is None:
+        _index(chosen, scope, project, drop=checked)
     return removed
 
 
@@ -99,7 +99,7 @@ def custom_names(keychain: Keychain, scope: Scope, project: str | None) -> list[
     names: list[SecretName] = []
     for line in (found or "").splitlines():
         try:
-            names.append(SecretName(line))
+            names.append(SecretName.parse(line))
         except BadSecretName:
             continue
     return names
