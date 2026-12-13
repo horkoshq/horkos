@@ -42,6 +42,14 @@ def test_the_fields_server_json_holds() -> None:
     assert HOLDER.data() == DATA
 
 
+def test_a_windows_server_names_its_stop_event(tmp_path: Path) -> None:
+    """stop_event is written only when there is one, and read back."""
+    named = Holder("server", 48213, STARTED, "0.1.0", "acme-laptop", (), "Local\\horkos-stop-48213")
+    assert named.data()["stop_event"] == "Local\\horkos-stop-48213"
+    write_holder(tmp_path, named)
+    assert read_holder(tmp_path) == named
+
+
 def test_write_then_read_gives_the_same_holder(tmp_path: Path) -> None:
     write_holder(tmp_path, HOLDER)
     assert read_holder(tmp_path) == HOLDER
@@ -130,6 +138,7 @@ def test_a_partial_or_malformed_file_reads_as_none(tmp_path: Path, text: str) ->
         {"host": ["acme"]},
         {"listening": "http://127.0.0.1:8787"},
         {"listening": [8787]},
+        {"stop_event": 1},
     ],
 )
 def test_a_foreign_object_reads_as_none(tmp_path: Path, changes: dict[str, object]) -> None:

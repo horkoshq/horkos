@@ -4,8 +4,8 @@ The lock decides; this file only explains. Whoever takes the lock writes server.
 its purpose ("server", or a command's name such as "ledger migrate"), process id, start time in
 UTC, Horkos version and host name, and, for the server, where it listens once its listeners are
 up. A second start reads it to say who's in the way, and later the CLI and the desktop app read it
-to find the server (P1.1-7, P3.3-2, P4.12-1). It never holds a secret: the access token that comes
-with P1.1-7 lives in a file of its own.
+to find the server (P1.1-7, P3.3-2, P4.12-1); on Windows, horkos stop finds its stop event here. It
+never holds a secret: the access token that comes with P1.1-7 lives in a file of its own.
 
 It's written atomically, so a reader never sees half of it: a temporary file in the same folder,
 owner-only (0600), then os.replace(), which is atomic, "a POSIX requirement" (source, checked 12
@@ -30,6 +30,7 @@ from pathlib import Path
 
 from horkos import __version__
 from horkos.json_data import JsonData
+from horkos.state.paths import state_path
 
 HOLDER_NAME = "server.json"
 SERVER = "server"
@@ -51,6 +52,8 @@ class Holder:
     """The host it runs on."""
     listening: tuple[str, ...] = ()
     """For the server, each URL or socket path it listens on, once it does."""
+    stop_event: str = ""
+    """For the server on Windows, the named event that asks it to stop. Empty elsewhere."""
 
     @classmethod
     def now(cls, purpose: str) -> "Holder":
@@ -67,6 +70,7 @@ class Holder:
             "version": self.version,
             "host": self.host,
             "listening": list(self.listening),
+            **({"stop_event": self.stop_event} if self.stop_event else {}),
         }
 
 
@@ -77,12 +81,11 @@ def parse_holder(data: object) -> Holder | None:
     fields: dict[str, object] = data  # pyright: ignore[reportUnknownVariableType]
     purpose, pid, started = fields.get("purpose"), fields.get("pid"), fields.get("started")
     version, host, listening = fields.get("version"), fields.get("host"), fields.get("listening")
-    texts = (purpose, started, version, host)
+    stop_event = fields.get("stop_event", "")
+    texts = (purpose, started, version, host, stop_event)
     if not all(isinstance(each, str) for each in texts) or type(pid) is not int:
         return None
-    if not isinstance(listening, list):
-        return None
-    where: list[object] = listening  # pyright: ignore[reportUnknownVariableType]
+    where: list[object] = listening if isinstance(listening, list) else [None]  # pyright: ignore
     if not all(isinstance(each, str) for each in where):
         return None
     try:
@@ -92,30 +95,34 @@ def parse_holder(data: object) -> Holder | None:
     if moment.tzinfo is None:
         return None
     return Holder(str(purpose), pid, moment.astimezone(UTC), str(version), str(host),
-                  tuple(str(each) for each in where))  # fmt: skip
+                  tuple(str(each) for each in where), str(stop_event))  # fmt: skip
 
 
 def read_holder(state_folder: Path) -> Holder | None:
     """What server.json in `state_folder` says, or None when it's missing or unreadable."""
     try:
-        text = (state_folder / HOLDER_NAME).read_text(encoding="utf-8")
+        text = state_path(state_folder, HOLDER_NAME).read_text(encoding="utf-8")
         return parse_holder(json.loads(text))
     except (OSError, ValueError, RecursionError):
         return None
 
 
 def write_holder(state_folder: Path, holder: Holder) -> None:
-    """Write `holder` to server.json in `state_folder`, atomically and owner-only. Only the lock's
-    holder calls this, so no two writers ever race."""
-    text = json.dumps(holder.data(), indent=2) + "\n"
+    """Write `holder` to server.json in `state_folder`. Only the lock's holder does: no race."""
+    write_private(state_path(state_folder, HOLDER_NAME), json.dumps(holder.data(), indent=2) + "\n")
+
+
+def write_private(target: Path, text: str) -> None:
+    """Write `text` to `target` atomically and owner-only, as the module docstring says: server.json
+    here, project.json in horkos.state.projects."""
     # mkstemp makes the file 0600 and its descriptor non-inheritable.
-    handle, temporary = tempfile.mkstemp(prefix=".server.json.", suffix=".tmp", dir=state_folder)
+    handle, temporary = tempfile.mkstemp(".tmp", f".{target.name}.", target.parent)
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as file:
             file.write(text)
             file.flush()
             os.fsync(file.fileno())
-        _replace(temporary, state_folder / HOLDER_NAME)
+        _replace(temporary, target)
     except BaseException:
         with contextlib.suppress(OSError):
             os.remove(temporary)
@@ -139,4 +146,4 @@ def remove_holder(state_folder: Path) -> None:
     """Remove server.json, if it's there. A file that can't be removed is left: the next holder
     overwrites it, and nothing trusts it without the lock."""
     with contextlib.suppress(OSError):
-        (state_folder / HOLDER_NAME).unlink()
+        state_path(state_folder, HOLDER_NAME).unlink()

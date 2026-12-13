@@ -3,13 +3,14 @@
 The flags set server keys through the config loader's flag layer, so horkos config explain shows
 where each value came from and the config's checks apply to them: --host takes a loopback address
 only. Once listening, it prints one line, where it listens; the logs go to stderr. A config
-problem, a port in use, a bad TLS file or a missing state folder prints with its fix and exits 3.
+problem, a port in use, a bad TLS file or a state path too long for Windows prints with its fix
+and exits 3. With no --ledger and no paths.state, the ledger is in the project's standard state
+folder (horkos.state), made the first time.
 A state folder another server or command holds is refused with exit 4, naming who holds it; with
 --json, the error, the fix and the holder's fields are one JSON document on stdout.
 """
 
 from enum import StrEnum
-from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -19,6 +20,7 @@ from horkos.config.commands import ConfigOption, show_problems
 from horkos.output import GET_STARTED, Console, command
 from horkos.server.context import ServeError
 from horkos.server.lifecycle import ServeOptions, run_server
+from horkos.state.locate import LedgerOption
 
 
 class LogLevel(StrEnum):
@@ -33,14 +35,6 @@ class LogFormatChoice(StrEnum):
     TEXT = "text"
 
 
-LedgerOption = Annotated[
-    Path | None,
-    typer.Option(
-        "--ledger",
-        help="The ledger file. Without it, ledger.db in the paths.state folder.",
-        show_default=False,
-    ),
-]
 HostOption = Annotated[
     str | None,
     typer.Option(
@@ -80,7 +74,7 @@ def serve_command(
     log_level: LevelOption = LogLevel.INFO,
     log_format: FormatOption = None,
 ) -> None:
-    """Start the room server, and run it until Ctrl+C or a stop signal."""
+    """Start the room server, and run it until Ctrl+C, horkos stop or another stop request."""
     given = {"--host": host, "--port": port, "--socket": socket}
     keys = {"--host": "server.host", "--port": "server.port", "--socket": "server.socket"}
     flags = {keys[flag]: (value, flag) for flag, value in given.items() if value is not None}
@@ -116,7 +110,7 @@ def register(app: typer.Typer) -> None:
     command(
         app,
         "serve",
-        help="Start the room server on this machine, and run it until Ctrl+C.",
+        help="Start the room server on this machine, and run it until Ctrl+C or horkos stop.",
         group=GET_STARTED,
         description="Start the room server",
     )(serve_command)

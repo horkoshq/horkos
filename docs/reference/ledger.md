@@ -13,7 +13,7 @@ Today, nothing in Horkos writes events yet: rooms are the first writers. The com
 
 ## Where it lives
 
-The ledger is the file `ledger.db` in the state folder that `paths.state` in `horkos.yaml` names. It stays on your machine, as [Privacy](../community/privacy.md) says. This version of Horkos has no standard state folder for your system yet: set `paths.state`, or pass `--ledger PATH` to any `horkos ledger` command. The [state folder](state-folder.md) page lists every file beside it.
+The ledger is the file `ledger.db` in the project's state folder: the one `paths.state` in `horkos.yaml` names, or else the project's own folder under the standard root for your system, such as `~/.local/state/horkos/projects/acme-4efcd6` on Linux. `--ledger PATH` names another file for any `horkos ledger` command. It stays on your machine, as [Privacy](../community/privacy.md) says. `horkos state path` prints the folder, and the [state folder](state-folder.md) page explains where it is on each system and lists every file beside it.
 
 `horkos ledger path` prints the file Horkos reads, to open it in another tool.
 

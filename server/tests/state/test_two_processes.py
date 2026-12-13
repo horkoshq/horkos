@@ -64,7 +64,7 @@ def test_a_second_serve_on_the_same_folder_is_refused_and_never_opens_the_ledger
     detail = lines[lines.index(REFUSAL) + 1]
     assert detail.startswith(f"  Process {first.pid} started at ")
     assert detail.endswith(f", listening on {url}.")
-    assert "fix: stop that server (Ctrl+C in its terminal)" in second.stderr
+    assert "fix: stop that server (horkos stop, or Ctrl+C in its terminal)" in second.stderr
     assert "Migrated" not in second.stderr
     assert other.returncode == ExitCode.REFUSED
     assert not (state / "other.db").exists()

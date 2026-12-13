@@ -1,9 +1,10 @@
-"""Which ledger file a command uses: --ledger, or ledger.db in the paths.state folder, by the
+"""Which ledger file a command uses: --ledger, or ledger.db in the project's state folder, by the
 one rule in horkos.state that horkos serve uses too. And hold_state, for the command that writes.
 
-A standard state folder for each operating system isn't in this version yet, so with neither
-the command says how to name one. The commands that only read take no lock, so they work beside
-a running server; horkos ledger migrate takes the state folder's lock through hold_state.
+With no --ledger and no paths.state, the state folder is the project's standard one, found by the
+folder that holds horkos.yaml, and made the first time. The commands that only read take no lock,
+so they work beside a running server; horkos ledger migrate takes the state folder's lock through
+hold_state.
 """
 
 from collections.abc import Generator
@@ -23,7 +24,7 @@ from horkos.ledger import LedgerError, LedgerReader
 from horkos.output import Console, ExitCode, stop
 from horkos.state import (
     LEDGER_NAME,
-    NoStateFolder,
+    PathTooLong,
     StateLocation,
     StateLock,
     StateLocked,
@@ -34,8 +35,8 @@ LedgerOption = Annotated[
     Path | None,
     typer.Option(
         "--ledger",
-        help=f"The ledger file to read. Without it, {LEDGER_NAME} in the paths.state folder "
-        f"that {CONFIG_NAME} sets.",
+        help=f"The ledger file to read. Without it, {LEDGER_NAME} in the project's state folder: "
+        "paths.state, or the standard state folder for this system.",
         show_default=False,
     ),
 ]
@@ -45,8 +46,8 @@ ConfigOption = Annotated[
     Path | None,
     typer.Option(
         "--config",
-        help=f"The {CONFIG_NAME} that sets paths.state. Without it, the file {CONFIG_VARIABLE} "
-        f"names, or else the first {CONFIG_NAME} in the current folder or a folder above it.",
+        help=f"The project's {CONFIG_NAME}. Without it, the file {CONFIG_VARIABLE} names, or "
+        f"else the first {CONFIG_NAME} in the current folder or a folder above it.",
         show_default=False,
     ),
 ]
@@ -55,8 +56,8 @@ ConfigOption = Annotated[
 def _no_location(out: Console, why: str) -> NoReturn:
     out.fail(
         f"No ledger to read: {why}.",
-        f"pass the ledger file with --ledger PATH, or set paths.state in {CONFIG_NAME}. This "
-        "version of Horkos has no standard state folder for your system yet.",
+        f"pass the ledger file with --ledger PATH, or run the command in your project's folder, "
+        f"or name its {CONFIG_NAME} with --config.",
         ExitCode.USAGE,
     )
 
@@ -81,12 +82,17 @@ def ledger_location(out: Console, ledger: Path | None, config: Path | None) -> S
             )
     try:
         return state_folder_for(loaded, ledger, home=Path.home())
-    except NoStateFolder:
-        _no_location(out, f"no --ledger was given and {CONFIG_NAME} doesn't set paths.state")
+    except PathTooLong as error:
+        out.fail(error.what, error.fix, ExitCode.CONFIG)
+    except OSError as error:
+        out.fail(
+            f"Can't make the project's state folder: {error.strerror or error}.",
+            f"check that you can write to its folder, or set paths.state in {CONFIG_NAME}.",
+        )
 
 
 def ledger_path(out: Console, ledger: Path | None, config: Path | None) -> Path:
-    """The ledger file to read: `ledger`, or <paths.state>/ledger.db from horkos.yaml."""
+    """The ledger file to read: `ledger`, or ledger.db in the project's state folder."""
     return ledger_location(out, ledger, config).ledger
 
 
@@ -118,8 +124,8 @@ def open_ledger(out: Console, ledger: Path | None, config: Path | None) -> Gener
     if not path.is_file():
         out.fail(
             f"There's no ledger at {path}.",
-            f"check --ledger, or paths.state in {CONFIG_NAME}. Run horkos ledger path to see "
-            "which file Horkos reads.",
+            f"check --ledger, or paths.state in {CONFIG_NAME}. Run horkos state path to see "
+            "which folder Horkos reads, and why.",
         )
     try:
         with LedgerReader.open(path) as reader:

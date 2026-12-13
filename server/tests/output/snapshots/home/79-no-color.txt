@@ -7,42 +7,47 @@
    Every verdict is bound to the commit it was sworn on.
 
    Get started
-     horkos config validate        Check horkos.yaml and list every problem
-     horkos config explain [key]   Explain a key and where its value was set
-     horkos config models          Show each agent's model and effort, and
-                                   where they came from
-     horkos config set             Change one setting in horkos.yaml
-     horkos config unset           Remove a setting from horkos.yaml, so its
-                                   default applies
-     horkos config schema          Print the JSON Schema for editors
-     horkos config migrate         Update horkos.yaml to this version's format
-     horkos roles check            Check the role files
-     horkos roles show <agent>     Show an agent's role, filled in
-     horkos serve                  Start the room server
+     horkos config validate         Check horkos.yaml and list every problem
+     horkos config explain [key]    Explain a key and where its value was set
+     horkos config models           Show each agent's model and effort, and
+                                    where they came from
+     horkos config set              Change one setting in horkos.yaml
+     horkos config unset            Remove a setting from horkos.yaml, so its
+                                    default applies
+     horkos config schema           Print the JSON Schema for editors
+     horkos config migrate          Update horkos.yaml to this version's format
+     horkos roles check             Check the role files
+     horkos roles show <agent>      Show an agent's role, filled in
+     horkos serve                   Start the room server
+     horkos stop                    Stop the room server
    Checks
-     horkos check lines            Find hand-written files over the line limit
-     horkos check generated        Rerun the commands that write generated
-                                   files
-     horkos check licenses         Check dependency licences against the policy
-     horkos check audit            Find dependencies with a fixable
-                                   vulnerability
-     horkos check hashes           Prove exported files match their SHA-256
-                                   manifest
-     horkos check terms            Find private terms before they leave this
-                                   machine
-     horkos check commit-title     Check a commit or PR title against the
-                                   commit rules
+     horkos check lines             Find hand-written files over the line limit
+     horkos check generated         Rerun the commands that write generated
+                                    files
+     horkos check licenses          Check dependency licences against the
+                                    policy
+     horkos check audit             Find dependencies with a fixable
+                                    vulnerability
+     horkos check hashes            Prove exported files match their SHA-256
+                                    manifest
+     horkos check terms             Find private terms before they leave this
+                                    machine
+     horkos check commit-title      Check a commit or PR title against the
+                                    commit rules
    Try and test
-     horkos fake run <script>      Run a fake engine script and see each event
-     horkos sample create <path>   Create a made-up project repo to try Horkos
-                                   on
+     horkos fake run <script>       Run a fake engine script and see each event
+     horkos sample create <path>    Create a made-up project repo to try Horkos
+                                    on
    History
-     horkos ledger list            List the room's events, newest first
-     horkos ledger show <seq>      Show one event in full
-     horkos ledger stats           Count events by type
-     horkos ledger export          Export events as JSON Lines
-     horkos ledger path            Print the ledger file's path
-     horkos ledger check           Check the ledger for damage
-     horkos ledger migrate         Update an older ledger, after a backup
+     horkos ledger list             List the room's events, newest first
+     horkos ledger show <seq>       Show one event in full
+     horkos ledger stats            Count events by type
+     horkos ledger export           Export events as JSON Lines
+     horkos ledger path             Print the ledger file's path
+     horkos ledger check            Check the ledger for damage
+     horkos ledger migrate          Update an older ledger, after a backup
+     horkos state path              Print this project's state folder
+     horkos state list              List every project's state folder
+     horkos state attach <folder>   Attach a state folder to a moved project
 
    Run horkos <command> --help for details.

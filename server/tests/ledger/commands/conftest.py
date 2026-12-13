@@ -1,5 +1,5 @@
 """Run the ledger commands in a folder of their own, beside a horkos.yaml whose paths.state
-holds a small ledger, with no HORKOS_ variable from outside."""
+holds a small ledger, with no HORKOS_ variable from outside but the test's own state root."""
 
 import os
 from pathlib import Path
@@ -17,7 +17,8 @@ STATE = "état"
 @pytest.fixture(autouse=True)
 def in_tmp_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     for name in list(os.environ):
-        if name.upper().startswith("HORKOS_"):
+        # HORKOS_STATE_HOME stays: tests/conftest.py points it at the test's own state root.
+        if name.upper().startswith("HORKOS_") and name.upper() != "HORKOS_STATE_HOME":
             monkeypatch.delenv(name)
     monkeypatch.setenv("COLUMNS", "120")
     monkeypatch.chdir(tmp_path)

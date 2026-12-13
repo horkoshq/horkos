@@ -13,5 +13,8 @@ class PathsSection(ConfigModel):
     """The project's git checkout: the folder the agents work in."""
 
     state: LocalPath | None = Field(default=None, examples=["~/horkos-state/acme"])
-    """The folder where Horkos keeps this project's state. When it's unset, Horkos uses the
-    standard state folder for your operating system."""
+    """The folder where Horkos keeps this project's state: its ledger and its lock. When it's
+    unset, the project has a folder of its own under the standard state root for your system,
+    found by the folder holding horkos.yaml: ~/.local/state/horkos on Linux, ~/Library/Application
+    Support/Horkos on macOS, %LOCALAPPDATA%\\Horkos\\State on Windows. horkos state path prints
+    which folder a project uses."""

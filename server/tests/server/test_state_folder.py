@@ -7,24 +7,52 @@ from pathlib import Path
 
 import pytest
 
+from horkos.config import LoadedConfig
 from horkos.output import ExitCode
 from horkos.server import ServeError
 from horkos.server.state_folder import claim_state, locate, recording
-from horkos.state import SERVER, StateLock, read_holder
+from horkos.state import SERVER, PathTooLong, StateLock, read_holder
 from horkos.state.holder import HOLDER_NAME
+from horkos.state.projects import PROJECTS
 from tests.server.conftest import Logs
 from tests.server.kit import loaded_config
 
 
-def test_no_state_folder_and_no_ledger_is_refused(tmp_path: Path) -> None:
-    loaded = loaded_config(tmp_path)
+def _stateless(folder: Path) -> LoadedConfig:
+    loaded = loaded_config(folder)
     paths = loaded.config.paths.model_copy(update={"state": None})
-    stateless = replace(loaded, config=loaded.config.model_copy(update={"paths": paths}))
+    return replace(loaded, config=loaded.config.model_copy(update={"paths": paths}))
+
+
+def test_no_paths_state_and_no_ledger_is_the_standard_folder(
+    tmp_path: Path, state_home: Path
+) -> None:
+    found = locate(_stateless(tmp_path), None, tmp_path)
+    assert (found.chosen_by, found.folder.parent) == ("standard", state_home / PROJECTS)
+
+
+def test_a_path_too_long_stops_the_start(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    too_long = PathTooLong(tmp_path / "state", 300, 259)
+
+    def refuse(folder: Path, ledger: Path) -> PathTooLong:
+        return too_long
+
+    monkeypatch.setattr("horkos.state.location.long_path_problem", refuse)
     with pytest.raises(ServeError) as caught:
-        locate(stateless, None, tmp_path)
-    assert caught.value.what == "No state folder for the ledger: paths.state isn't set."
-    assert "--ledger PATH" in caught.value.fix
+        locate(loaded_config(tmp_path), None, tmp_path)
+    assert (caught.value.what, caught.value.fix) == (too_long.what, too_long.fix)
     assert caught.value.code == ExitCode.CONFIG
+
+
+def test_a_standard_folder_that_cant_be_made(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "taken").write_text("Acme", encoding="utf-8")
+    monkeypatch.setenv("HORKOS_STATE_HOME", str(tmp_path / "taken"))
+    with pytest.raises(ServeError) as caught:
+        locate(_stateless(tmp_path), None, tmp_path)
+    assert caught.value.what.startswith("Can't make the project's state folder: ")
+    assert caught.value.code == ExitCode.FAILED
 
 
 def test_locate_uses_the_ledgers_folder_or_paths_state(tmp_path: Path) -> None:
@@ -100,12 +128,12 @@ def test_recording_writes_where_the_server_listens_then_calls_on_ready(tmp_path:
 def test_a_failed_write_of_server_json_is_logged_and_the_server_goes_on(
     tmp_path: Path, logs: Logs, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def full(self: StateLock, where: tuple[str, ...]) -> None:
+    def full(self: StateLock, **changes: object) -> None:
         raise OSError(28, "No space left on device")
 
     called: list[tuple[str, ...]] = []
     with StateLock.acquire(tmp_path, SERVER) as lock:
-        monkeypatch.setattr(StateLock, "listening", full)
+        monkeypatch.setattr(StateLock, "record", full)
         recording(lock, called.append)(("http://127.0.0.1:8787",))
     assert called == [("http://127.0.0.1:8787",)]
     (line,) = logs.lines()
