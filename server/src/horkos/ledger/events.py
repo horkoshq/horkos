@@ -25,9 +25,14 @@ EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 def check_name(what: str, value: str) -> None:
     """A name is non-empty, short, and has no whitespace or control characters."""
     if not value or len(value) > MAX_NAME:
-        raise LedgerError(f"The {what} must have 1 to {MAX_NAME} characters, got {len(value)}.")
+        raise LedgerError(
+            f"The {what} must have 1 to {MAX_NAME} characters, got {len(value)}.",
+            code="ledger.bad-write",
+        )
     if any(char.isspace() or not char.isprintable() for char in value):
-        raise LedgerError(f"The {what} {value!r} has whitespace or a control character.")
+        raise LedgerError(
+            f"The {what} {value!r} has whitespace or a control character.", code="ledger.bad-write"
+        )
 
 
 def encode(data: Mapping[str, JsonData]) -> str:
@@ -38,17 +43,22 @@ def encode(data: Mapping[str, JsonData]) -> str:
 def encode_payload(payload: Mapping[str, JsonData]) -> str:
     """Check that `payload` is a JSON object of plain data, at most 1 MiB, and encode it."""
     if not isinstance(payload, dict):
-        raise LedgerError(f"The payload must be a dict, got a {type(payload).__name__}.")
+        raise LedgerError(
+            f"The payload must be a dict, got a {type(payload).__name__}.", code="ledger.bad-write"
+        )
     if problem := json_problem(payload, "payload"):
-        raise LedgerError(problem)
+        raise LedgerError(problem, code="ledger.bad-write")
     text = encode(payload)
     try:
         size = len(text.encode("utf-8"))
     except UnicodeEncodeError as error:
-        raise LedgerError("The payload holds text that isn't valid Unicode.") from error
+        raise LedgerError(
+            "The payload holds text that isn't valid Unicode.", code="ledger.bad-write"
+        ) from error
     if size > MAX_PAYLOAD:
         raise LedgerError(
-            f"The payload takes {size} bytes once encoded; the most is {MAX_PAYLOAD}."
+            f"The payload takes {size} bytes once encoded; the most is {MAX_PAYLOAD}.",
+            code="ledger.bad-write",
         )
     return text
 
@@ -83,13 +93,17 @@ class NewEvent:
             raise LedgerError(
                 f"The type {self.type!r} isn't a dotted lowercase name.",
                 "name it like ask.created or unit.go_given.",
+                code="ledger.bad-write",
             )
         check_name("actor", self.actor)
         if self.key is not None:
             check_name("key", self.key)
         version = cast(object, self.version)  # Callers may pass anything.
         if isinstance(version, bool) or not isinstance(version, int) or version < 1:
-            raise LedgerError(f"The version must be a whole number from 1, got {version!r}.")
+            raise LedgerError(
+                f"The version must be a whole number from 1, got {version!r}.",
+                code="ledger.bad-write",
+            )
         object.__setattr__(self, "encoded", encode_payload(self.payload))
 
 

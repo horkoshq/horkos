@@ -1,7 +1,8 @@
 """Problem details (RFC 9457): the one shape of every error response.
 
-An error is `application/problem+json` with type, title, status and detail, plus the request id
-as an extension member, so an operator can find the matching log line. The type is about:blank,
+An error is `application/problem+json` with type, title, status and detail, plus extension
+members: its code from the error catalogue, the request id and, for a 500, the error id, so an
+operator can find the matching record with `horkos logs --error <id>`. The type is about:blank,
 the RFC's default for errors that mean no more than their status, and the title is then the
 status's own phrase, as the RFC asks. The detail is written here or by the route, never taken from
 an exception: an exception's text can hold paths, versions or input, and a response must never.
@@ -29,12 +30,30 @@ DETAILS = {
 }
 """The detail for each status when the code that refuses gives none."""
 
+CODES = {
+    400: "request.bad",
+    403: "request.refused-origin",
+    404: "request.not-found",
+    405: "request.method-not-allowed",
+    413: "request.too-large",
+    421: "request.wrong-host",
+    500: "internal.unexpected",
+    503: "server.not-ready",
+}
+"""The catalogue code each status carries (horkos.errors), as the `code` extension member."""
+
 
 def problem(
-    request: web.BaseRequest, status: int, detail: str | None = None, **headers: str
+    request: web.BaseRequest,
+    status: int,
+    detail: str | None = None,
+    *,
+    error_id: str = "",
+    **headers: str,
 ) -> web.Response:
-    """A problem detail response for `status`, with `detail` or the status's standard one, and
-    the request's id. `headers` adds headers such as Allow, written with underscores."""
+    """A problem detail response for `status`, with `detail` or the status's standard one, its
+    catalogue code, the request's id and, for a logged error, the error's id for `horkos logs
+    --error`. `headers` adds headers such as Allow, written with underscores."""
     phrase = HTTPStatus(status).phrase
     facts = request.get(REQUEST)
     body: dict[str, object] = {
@@ -42,9 +61,12 @@ def problem(
         "title": phrase,
         "status": status,
         "detail": detail or DETAILS.get(status, phrase + "."),
+        "code": CODES.get(status, "request.bad" if status < 500 else "internal.unexpected"),
     }
     if facts is not None:
         body["request_id"] = facts.request_id
+    if error_id:
+        body["error_id"] = error_id
     return web.Response(
         status=status,
         text=json.dumps(body, ensure_ascii=True),

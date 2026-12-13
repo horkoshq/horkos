@@ -67,3 +67,9 @@ examples/docs-only/roles/docs-writer.md | uv run --project server --locked pytho
 examples/docs-only/roles/fact-checker.md | uv run --project server --locked python scripts/copy-roles.py
 docs/reference/roles/*.md | uv run --project server --locked python scripts/copy-roles.py
 docs/reference/roles/.nav.yml | uv run --project server --locked python scripts/copy-roles.py
+
+# The errors reference and the log events reference, written from the error catalogue in
+# server/src/horkos/errors/ and the event registry in server/src/horkos/logs/events.py. Regenerate
+# both after adding a code or an event; never edit them by hand.
+docs/reference/errors.md | uv run --project server --locked python -m horkos.errors.docs
+docs/reference/log-events.md | uv run --project server --locked python -m horkos.errors.docs

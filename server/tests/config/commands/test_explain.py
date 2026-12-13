@@ -106,6 +106,7 @@ def test_an_unknown_key_is_a_usage_error_with_the_closest_key() -> None:
     assert err == (
         "error: horkos.yaml has no key server.prot.\n"
         "fix: did you mean server.port? Run horkos config explain --defaults to list every key.\n"
+        + "code: config.no-such-key\n"
     )
     assert "did you mean" not in explain("zzz")[2]
 
@@ -150,7 +151,7 @@ def test_json_for_every_key_and_for_a_section(tmp_path: Path) -> None:
     document = json.loads(explain("--json")[1])
     assert document["file"] == "horkos.yaml"
     assert document["keys"][0]["key"] == "version"
-    assert len(document["keys"]) == 27
+    assert len(document["keys"]) == 33
     section = json.loads(explain("--json", "server")[1])
     assert [each["key"] for each in section["keys"]] == [
         "server.host",
@@ -163,4 +164,4 @@ def test_json_for_every_key_and_for_a_section(tmp_path: Path) -> None:
         "server.shutdown_timeout",
     ]
     defaults = json.loads(explain("--json", "--defaults")[1])
-    assert len(defaults["keys"]) == 36
+    assert len(defaults["keys"]) == 42

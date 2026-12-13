@@ -33,7 +33,8 @@ STDIN_FIX = (
 class Refused(SecretsError):  # noqa: N818 (named for what happened)
     """The value can't be taken safely this way. Exit code 4: refused by a gate."""
 
-    code = ExitCode.REFUSED
+    code = "secrets.input-refused"
+    exit_code = ExitCode.REFUSED
 
 
 def read_value(

@@ -23,6 +23,8 @@ TOOL_SETTINGS = {
     "HORKOS_BENCHMARK": "runs the ledger benchmark in the tests",
     "HORKOS_STATE_HOME": "moves the root of the standard state folders",
     "HORKOS_KEYCHAIN_TESTS": "set to require, makes the real keychain tests fail, not skip",
+    "HORKOS_LOG_LEVEL": "sets the files' and the console's log level for one run",
+    "HORKOS_LOG_STRICT": "set to 1 by the tests, makes a logging mistake raise",
 }
 """Every HORKOS_ variable that is one of the tool's settings, not a key of horkos.yaml."""
 

@@ -62,6 +62,11 @@
      \e[36mhorkos stop\e[0m
        Stop the room
        server
+   Every day
+     \e[36mhorkos logs\e[0m
+       Read the logs,
+       or one error in
+       full
    Checks
      \e[36mhorkos check lines\e[0m
        Find

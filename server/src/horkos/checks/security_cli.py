@@ -42,6 +42,7 @@ def refuse_json_with_github(out: Console, output_format: OutputFormat) -> None:
             "--json and --format github can't be used together.",
             "give one of them.",
             ExitCode.USAGE,
+            error_code="check.bad-argument",
         )
 
 
@@ -118,7 +119,7 @@ def licenses_command(
             if source.name in names:
                 packages.extend(collect(root, source, policy.aliases, timeout))
     except CheckError as error:
-        out.fail(str(error), error.fix, error.exit_code)
+        out.fail(str(error), error.fix, error.exit_code, error_code=error.code)
     report = licenses.judge(packages, policy)
     # With --source, an exception for a package in another source is expected to match nothing.
     if sources:
@@ -235,6 +236,7 @@ def audit_command(
             "no audit report given.",
             "give --pip-audit, --pnpm-audit or both, each with a JSON report.",
             ExitCode.USAGE,
+            error_code="check.bad-argument",
         )
     report = audit.AuditReport()
     try:
@@ -243,7 +245,7 @@ def audit_command(
         if pnpm_audit is not None:
             audit.add_pnpm_audit(report, audit.read_report(pnpm_audit))
     except CheckError as error:
-        out.fail(str(error), error.fix, error.exit_code)
+        out.fail(str(error), error.fix, error.exit_code, error_code=error.code)
     if output_format is OutputFormat.GITHUB:
         _audit_github(out, report)
         return

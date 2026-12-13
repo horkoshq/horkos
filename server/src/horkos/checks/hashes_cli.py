@@ -117,7 +117,7 @@ def hashes_command(
             folder = "" if folder == "." else folder
             problems += find_unlisted(list_files(root), folder, manifest_path, entries)
     except CheckError as error:
-        out.fail(str(error), error.fix, error.exit_code)
+        out.fail(str(error), error.fix, error.exit_code, error_code=error.code)
     matched = len(entries) - sum(1 for p in problems if p.kind is not ProblemKind.UNLISTED)
     checked = f"{_files(len(entries))} listed, {matched} match"
     scope = f", no unlisted file under {folder or complete}" if complete is not None else ""

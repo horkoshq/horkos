@@ -24,6 +24,8 @@ from horkos.ledger.migrations.registry import SchemaMigration
 class MigrationError(LedgerError):
     """A step failed and was rolled back: the ledger is at `version`, as before that step."""
 
+    code = "ledger.migration-failed"
+
     def __init__(self, step: SchemaMigration, version: int, error: Exception) -> None:
         super().__init__(
             f"The migration {step.file} failed: {error}. The ledger was left at version {version}.",

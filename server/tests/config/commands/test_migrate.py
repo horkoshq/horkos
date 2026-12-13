@@ -94,7 +94,7 @@ def test_without_a_terminal_it_refuses_and_names_yes(tmp_path: Path) -> None:
     assert result.stderr == (
         "error: this needs an answer from a terminal: Apply these changes to horkos.yaml?\n"
         "fix: pass --yes to answer yes without a terminal, or run the command again in an "
-        "interactive terminal.\n"
+        "interactive terminal.\n" + "code: input.needs-terminal\n"
     )
     assert folder(tmp_path) == ["horkos.yaml"]
 
@@ -217,6 +217,7 @@ def test_a_step_that_fails_is_a_bug_and_nothing_is_written(
     assert result.stderr == (
         "error: a migration step failed: horkos.yaml has no nothing.here. Nothing was written.\n"
         f"fix: it's a bug in Horkos: please report it at {command.REPORT_URL} with this output.\n"
+        + "code: config.migration-failed\n"
     )
     assert folder(tmp_path) == ["horkos.yaml"]
 
@@ -232,6 +233,7 @@ def test_a_read_only_file_is_left_alone_with_the_fix(tmp_path: Path) -> None:
     assert result.stderr == (
         "error: horkos.yaml is read-only, so it wasn't changed.\n"
         "fix: Make horkos.yaml writable, then run the command again.\n"
+        + "code: config.write-failed\n"
     )
     assert (tmp_path / "horkos.yaml").read_text(encoding="utf-8") == V1
 

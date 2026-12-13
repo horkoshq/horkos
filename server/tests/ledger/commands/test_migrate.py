@@ -22,6 +22,7 @@ from tests.ledger.migrations.fakes import (
     use_fake_versions,
     version_of,
 )
+from tests.log_kit import LOGGED, logged_ids
 
 runner = CliRunner()
 STEPS = [
@@ -66,10 +67,13 @@ def test_check_shows_the_steps_and_writes_nothing(old: Path) -> None:
         "",
         *STEPS,
     ]
-    assert result.stderr == (
+    assert result.stderr.startswith(
         "error: The ledger is version 1 and needs migrating to 3.\n"
         "fix: run horkos ledger migrate to update it.\n"
     )
+    ((code, error_id),) = LOGGED.findall(result.stderr)
+    assert code == "ledger.older-version"
+    assert logged_ids(old.parent / "logs") == [error_id]
     assert version_of(old) == 1
     assert backups(old) == []
 
@@ -134,10 +138,13 @@ def test_a_newer_ledger_is_refused(old: Path, monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setattr("horkos.ledger.migrations.SCHEMA_MIGRATIONS", ())
     result = migrate(old, "--yes")
     assert result.exit_code == 3
-    assert result.stderr == (
+    assert result.stderr.startswith(
         f"error: This ledger is version 3, from a newer Horkos: {old}. This one reads version 1.\n"
         f"fix: update Horkos, or restore the backup it made: {old}.v1.bak.\n"
     )
+    ((code, error_id),) = LOGGED.findall(result.stderr)
+    assert code == "ledger.newer-version"
+    assert logged_ids(old.parent / "logs") == [error_id]
 
 
 def test_a_failed_step(old: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -246,6 +253,8 @@ def test_refused_with_exit_4_while_the_server_holds_the_folder(old: Path) -> Non
             "stop that server (horkos stop, or Ctrl+C in its terminal), or point this one at "
             "another state folder with paths.state or --ledger."
         ],
+        "code": "state.locked",
+        "error_id": None,  # Refused before the command's log starts: nothing to look up.
     }
     assert migrate(old, "--yes").exit_code == 0  # Once the server has stopped.
 
@@ -279,5 +288,5 @@ def test_a_lock_file_that_cant_be_opened_fails_with_the_fix(
     assert result.exit_code == 1
     assert result.stderr == (
         f"error: Can't lock the state folder {old.parent}: Permission denied.\n"
-        "fix: check that you can write to the ledger's folder.\n"
+        "fix: check that you can write to the ledger's folder.\n" + "code: state.cant-lock\n"
     )

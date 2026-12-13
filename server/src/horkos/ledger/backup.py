@@ -37,7 +37,11 @@ def _new_file(path: Path, version: int) -> Path:
         try:  # Every name made in a state folder works on every system: horkos.state.paths.
             target = state_path(path.parent, backup_path(path, version).name)
         except BadName as error:
-            raise LedgerError(str(error), "rename the ledger file, then run this again.") from None
+            raise LedgerError(
+                str(error),
+                "rename the ledger file, then run this again.",
+                code="ledger.backup-failed",
+            ) from error
         try:
             os.close(os.open(target, flags, PRIVATE))
         except FileExistsError:  # Taken since backup_path looked: try the next number.
@@ -64,7 +68,10 @@ def _verify(target: Path, version: int) -> None:
     finally:
         connection.close()
     if found != version:
-        raise LedgerError(f"The backup at {target} is version {found}, not {version}.")
+        raise LedgerError(
+            f"The backup at {target} is version {found}, not {version}.",
+            code="ledger.backup-failed",
+        )
 
 
 def backup_ledger(path: Path, version: int) -> Path:
@@ -89,6 +96,7 @@ def backup_ledger(path: Path, version: int) -> Path:
             f"Couldn't back up the ledger at {path}: {_reason(error)}",
             f"check that you can write to {path.parent} and that the disk has room, then try "
             "again. The ledger wasn't changed.",
+            code="ledger.backup-failed",
         ) from error
     finally:
         source.close()

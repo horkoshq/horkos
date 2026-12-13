@@ -73,7 +73,11 @@ These safeguards are planned and not built yet:
 - retention settings for stored data
 - export and delete of a room
 
-Until redaction exists, a secret that shows up in an agent's output or in a command's output can end up in a transcript or log. The [roadmap](ROADMAP.md) sets out the phases in which Horkos is being built.
+Until redaction exists, a secret that shows up in an agent's output or in a command's output can end up in a transcript. The [roadmap](ROADMAP.md) sets out the phases in which Horkos is being built.
+
+## Logs
+
+Horkos's logs stay in the state folder on your machine, readable by you alone, and are never sent anywhere. They never hold a secret: no API key or token, no request body, header, query string or cookie, and any value read from the secrets store, or in a known token format, is written as `[secret]`. They do hold paths, such as your home folder, and your project's and agents' names, so read them before you attach them to a bug report. The server deletes old files itself, as [Logs](docs/guides/logs.md) explains.
 
 ## The docs site
 

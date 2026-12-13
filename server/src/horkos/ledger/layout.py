@@ -43,11 +43,14 @@ def ledger_version(connection: sqlite3.Connection, path: Path) -> int:
         version = user_version(connection)
         tables: tuple[int] = connection.execute(HAS_EVENTS).fetchone()
     except sqlite3.DatabaseError as error:
-        raise LedgerError(f"{path} isn't a ledger: {error}.", "check the path.") from error
+        raise LedgerError(
+            f"{path} isn't a ledger: {error}.", "check the path.", code="ledger.not-a-ledger"
+        ) from error
     if version < 1 or not tables[0]:
         raise LedgerError(
             f"{path} isn't a ledger: it's an SQLite file without the ledger's tables.",
             "check the path.",
+            code="ledger.not-a-ledger",
         )
     return version
 
@@ -58,8 +61,10 @@ def newer_error(path: Path, version: int) -> LedgerError:
     return LedgerError(
         f"This ledger is version {version}, from a newer Horkos: {path}. This one reads "
         f"version {SCHEMA_VERSION}.",
-        "update Horkos, or restore the backup it made"
-        + (f": {backup}." if backup is not None else "."),
+        f"update Horkos, or restore the backup it made: {backup}."
+        if backup is not None
+        else f"update Horkos to a version that reads ledger version {version}.",
+        code="ledger.newer-version",
     )
 
 
@@ -69,6 +74,7 @@ def older_error(path: Path, version: int, *, reader: bool) -> LedgerError:
         f"This ledger is version {version}, and this Horkos reads version {SCHEMA_VERSION}: "
         f"{path}.",
         f"{MIGRATE_FIX} {SERVER_MIGRATES}" if reader else MIGRATE_FIX,
+        code="ledger.older-version",
     )
 
 

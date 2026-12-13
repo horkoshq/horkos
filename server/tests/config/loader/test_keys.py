@@ -33,6 +33,15 @@ def test_the_keys_are_read_from_the_models() -> None:
             "max_request_bytes": None,
             "shutdown_timeout": None,
         },
+        "logging": {
+            "level": None,
+            "console_level": None,
+            "levels": MapOf(None),
+            "file": None,
+            "max_file_mb": None,
+            "max_total_mb": None,
+            "keep_days": None,
+        },
         "agents": ListOf(
             {
                 "id": None,
@@ -102,6 +111,12 @@ def test_single_values_leave_lists_out() -> None:
         "server.trust_socket_proxy",
         "server.max_request_bytes",
         "server.shutdown_timeout",
+        "logging.level",
+        "logging.console_level",
+        "logging.file",
+        "logging.max_file_mb",
+        "logging.max_total_mb",
+        "logging.keep_days",
         "engine.kind",
         "engine.script",
         "engine.time_scale",

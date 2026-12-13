@@ -61,7 +61,7 @@ def test_a_list_item_is_a_usage_error(tmp_path: Path) -> None:
     assert result.exit_code == 2
     assert result.stderr == (
         "error: agents[0] is an item of a list, and unset removes keys only.\n"
-        "fix: edit horkos.yaml to remove it.\n"
+        "fix: edit horkos.yaml to remove it.\n" + "code: config.cant-set-here\n"
     )
 
 
@@ -69,7 +69,11 @@ def test_version_is_a_usage_error(tmp_path: Path) -> None:
     write_config(tmp_path)
     result = run("version", "--yes")
     assert result.exit_code == 2
-    assert result.stderr == "error: version changes only through horkos config migrate.\n"
+    assert (
+        result.stderr
+        == "error: version changes only through horkos config migrate.\n"
+        + "code: config.cant-edit\n"
+    )
 
 
 def test_json_reports_the_change(tmp_path: Path) -> None:

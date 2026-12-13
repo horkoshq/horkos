@@ -4,17 +4,15 @@ What it protects against: leaks. An error page that echoes an exception can show
 versions, configuration or a client's own input back to a page that reads it. So every HTTP error,
 404 and 405 included, becomes an RFC 9457 problem detail whose text is written in problems.py,
 never taken from the exception. Any other exception becomes a 500 that says "Something went wrong
-on the server." with the request id; its traceback goes to the log only, under that id.
+on the server." with the request id and an error id; it's logged once, here, as request.failed,
+its traceback in the log only, under that error id.
 """
-
-import logging
 
 from aiohttp import web
 from aiohttp.typedefs import Handler
 
+from horkos.logs import log_error, one_line
 from horkos.server.problems import problem
-
-LOG = logging.getLogger("horkos.server")
 
 
 @web.middleware
@@ -27,6 +25,14 @@ async def errors(request: web.Request, handler: Handler) -> web.StreamResponse:
             raise  # A redirect, or a response a route raised on purpose.
         allow = {"Allow": error.headers["Allow"]} if "Allow" in error.headers else {}
         return problem(request, error.status, **allow)
-    except Exception:  # CancelledError isn't one: a cancelled request stays cancelled.
-        LOG.exception("A request failed")
-        return problem(request, 500)
+    except Exception as error:  # CancelledError isn't one: a cancelled request stays cancelled.
+        method, path = one_line(request.method), one_line(request.rel_url.path)
+        error_id = log_error(
+            error,
+            event="request.failed",
+            affected=f"the request {method} {path}",
+            action="answered 500 with the error id; the server goes on",
+            method=method,
+            path=path,
+        )
+        return problem(request, 500, error_id=error_id)

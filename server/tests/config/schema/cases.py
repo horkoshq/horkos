@@ -10,6 +10,7 @@ from typing import Any
 
 from tests.config.examples import Data, fake_engine, full, minimal
 from tests.config.schema.case_kit import REMOVE, ROLE, Case, agent, agents, bad, ok, setting
+from tests.config.schema.cases_logging import LOGGING_CASES
 from tests.config.schema.cases_server import SERVER_CASES
 
 __all__ = ["CASES", "Case"]
@@ -107,6 +108,7 @@ CASES: list[Case] = [
     bad("empty state", "paths.state", setting("paths.state", "")),
     bad("state is a number", "paths.state", setting("paths.state", 3)),
     *SERVER_CASES,
+    *LOGGING_CASES,
     # agents
     bad("no agents", "agents", setting("agents", REMOVE)),
     bad("empty agents", "agents", agents()),

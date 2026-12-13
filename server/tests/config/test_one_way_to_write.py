@@ -26,6 +26,8 @@ WRITES_OTHER_FILES = {
     SOURCE / "horkos" / "ledger": "the ledger, through SQLite, and horkos ledger export --output",
     SOURCE / "horkos" / "sample": "the sample repo it builds, and horkos sample manifest --output",
     SOURCE / "horkos" / "state": "server.lock and server.json, in the state folder",
+    SOURCE / "horkos" / "logs" / "files.py": "the log files, in the state folder's logs folder",
+    SOURCE / "horkos" / "errors" / "docs.py": "the generated errors and log events pages in docs/",
 }
 WRITE_METHODS = {"write_text", "write_bytes", "touch", "rename", "symlink_to", "hardlink_to"}
 WRITE_FUNCTIONS = {

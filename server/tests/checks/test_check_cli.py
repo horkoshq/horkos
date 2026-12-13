@@ -159,6 +159,7 @@ def test_lines_with_a_malformed_list_exits_3(repo: Repo) -> None:
         "error: .horkos/generated.txt:1: expected '<glob> | <command>'",
         "fix: correct that line of .horkos/generated.txt: each entry is '<glob> | [in "
         "<directory>:] <program> <argument>...', one glob per line, with no shell operators.",
+        "code: check.bad-config",
     ]
 
 
@@ -173,6 +174,7 @@ def test_lines_outside_a_repository_exits_1(
     assert err.splitlines() == [
         f"error: not inside a git repository: {outside}",
         "fix: run the check from inside a git checkout of the project.",
+        "code: check.not-a-repository",
     ]
 
 

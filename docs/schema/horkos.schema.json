@@ -405,6 +405,106 @@
       "title": "FakeEngine",
       "type": "object"
     },
+    "LoggingSection": {
+      "additionalProperties": false,
+      "description": "How much Horkos logs, and how long it keeps the log files in the state folder's logs folder. HORKOS_LOG_LEVEL and --log-level override level and console_level.",
+      "properties": {
+        "level": {
+          "default": "info",
+          "description": "The lowest level written to the log files: debug, info, warning, error or critical.",
+          "enum": [
+            "debug",
+            "info",
+            "warning",
+            "error",
+            "critical"
+          ],
+          "examples": [
+            "info",
+            "debug"
+          ],
+          "type": "string"
+        },
+        "console_level": {
+          "default": "info",
+          "description": "The lowest level horkos serve prints on standard error. The files keep their own level.",
+          "enum": [
+            "debug",
+            "info",
+            "warning",
+            "error",
+            "critical"
+          ],
+          "examples": [
+            "warning"
+          ],
+          "type": "string"
+        },
+        "levels": {
+          "additionalProperties": {
+            "enum": [
+              "debug",
+              "info",
+              "warning",
+              "error",
+              "critical"
+            ],
+            "type": "string"
+          },
+          "description": "A level for one area, written to the files, to debug one part without the noise of the rest, such as horkos.engines: debug. An area here takes its level over level.",
+          "examples": [
+            {
+              "horkos.engines": "debug"
+            }
+          ],
+          "propertyNames": {
+            "pattern": "^(?:horkos(?:\\.[a-z][a-z0-9_]*)+|aiohttp)$",
+            "patternErrorMessage": "An area under horkos., such as horkos.engines, or aiohttp."
+          },
+          "type": "object"
+        },
+        "file": {
+          "default": true,
+          "description": "Whether Horkos writes log files at all. Turn it off in a container that collects standard error instead.",
+          "examples": [
+            false
+          ],
+          "type": "boolean"
+        },
+        "max_file_mb": {
+          "default": 10,
+          "description": "How large one log file grows, in MiB, before Horkos starts the next.",
+          "examples": [
+            10
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1024,
+          "type": "number"
+        },
+        "max_total_mb": {
+          "default": 100,
+          "description": "How large the logs folder grows, in MiB, before Horkos deletes the oldest files. At least max_file_mb.",
+          "examples": [
+            100
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1024,
+          "type": "number"
+        },
+        "keep_days": {
+          "default": 14,
+          "description": "How many days a log file is kept after its last record, from 1 to 3650.",
+          "examples": [
+            14
+          ],
+          "maximum": 3650,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "title": "LoggingSection",
+      "type": "object"
+    },
     "ManagedAgentsEngine": {
       "additionalProperties": false,
       "description": "Runs each agent as a hosted Claude Managed Agents session, not on this machine.",
@@ -896,6 +996,10 @@
     "server": {
       "$ref": "#/$defs/ServerSection",
       "description": "Where the room server listens."
+    },
+    "logging": {
+      "$ref": "#/$defs/LoggingSection",
+      "description": "How much Horkos logs, and how long it keeps the log files."
     },
     "agents": {
       "allOf": [

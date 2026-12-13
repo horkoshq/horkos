@@ -45,4 +45,5 @@ def test_no_such_event(ledger: Path) -> None:
     assert result.stderr == (
         f"error: There's no event 99 in {ledger}.\n"
         "fix: run horkos ledger list to see the events and their seqs.\n"
+        + "code: ledger.no-such-event\n"
     )

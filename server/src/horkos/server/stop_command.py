@@ -87,7 +87,7 @@ def stop_command(
     try:
         result = ask_to_stop(where.folder, wait)
     except CantAsk as error:
-        fail(out, error.what, error.fix, ExitCode.REFUSED)
+        fail(out, error.what, error.fix, ExitCode.REFUSED, error_code=error.code)
     pid = result.holder.pid if result.holder is not None else None
     words = {"not running": "No server is running for this project.", "stopped": "Stopped.",
              "asked": f"Asked the server, process {pid}, to stop.",

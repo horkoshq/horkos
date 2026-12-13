@@ -94,6 +94,7 @@ from horkos.config.sections.engine import (
     FakeEngine,
     ManagedAgentsEngine,
 )
+from horkos.config.sections.logging import LoggingSection
 from horkos.config.sections.models import Choice, ExtraModel, ModelsSection, Preset
 from horkos.config.sections.operator import OperatorSection
 from horkos.config.sections.paths import PathsSection
@@ -156,6 +157,7 @@ __all__ = [
     "KeyPath",
     "Layout",
     "LoadedConfig",
+    "LoggingSection",
     "ManagedAgentsEngine",
     "Migration",
     "ModelFacts",

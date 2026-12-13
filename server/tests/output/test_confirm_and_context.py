@@ -52,6 +52,7 @@ def test_typed_confirmation_refuses_without_a_terminal(stream: StreamFactory) ->
         "error: confirmation needs a terminal: type a3f9c21e0 to give GO.",
         "fix: run the command again in an interactive terminal. It can't be confirmed from a "
         "script or a pipe.",
+        "code: input.needs-terminal",
     ]
 
 
@@ -144,4 +145,5 @@ def test_a_question_refuses_without_a_terminal(stream: StreamFactory) -> None:
         f"error: this needs an answer from a terminal: {QUESTION}",
         "fix: pass --yes to answer yes without a terminal, or run the command again in an "
         "interactive terminal.",
+        "code: input.needs-terminal",
     ]

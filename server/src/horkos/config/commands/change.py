@@ -11,16 +11,20 @@ from horkos.config import (
     EditError,
     KeyFacts,
     KeyPath,
+    LoadedConfig,
     WriteError,
     apply_plan,
     config_facts,
     find_config,
+    load_config,
     plan_change,
 )
 from horkos.config.commands.key_names import facts_for, fail_unknown_key
 from horkos.config.commands.validate import show_problems, shown
 from horkos.config.commands.writing import list_problems
+from horkos.logs import event
 from horkos.output import Console, ExitCode, JsonValue, ask, stop
+from horkos.state.logged import existing_state, logged
 
 
 def setting(out: Console, key: str) -> tuple[KeyPath, KeyFacts]:
@@ -41,7 +45,7 @@ def edit_or_fail(out: Console, make: Callable[[], Edit]) -> Edit:
     try:
         return make()
     except EditError as error:
-        out.fail(str(error), (), ExitCode.USAGE)
+        out.fail(str(error), (), ExitCode.USAGE, error_code=error.code)
 
 
 type Summary = Callable[[str], str]
@@ -77,15 +81,28 @@ def change(
         count = f"{len(plan.problems)} problem{'' if len(plan.problems) == 1 else 's'}"
         what = f"with this change, {name} has {count}, so nothing was written."
         fix = "correct each problem, then run the command again."
-        stop(out, result, what, fix, ExitCode.CONFIG)
+        stop(out, result, what, fix, ExitCode.CONFIG, error_code="config.change-has-problems")
     if not yes:
         declined = f"Nothing was written: {name} is unchanged."
         ask(out, result, f"Apply this change to {name}?", declined)
-    try:
-        apply_plan(plan)
-    except WriteError as error:
-        stop(out, result, error.message, error.fix, ExitCode.FAILED)
+    loaded = _current(plan.config_file)
+    with logged(out, existing_state(loaded), loaded):
+        try:
+            apply_plan(plan)
+        except WriteError as error:
+            stop(out, result, error.message, error.fix, ExitCode.FAILED, error_code=error.code)
+        keys = [str(each.to_json()["key"]) for each in plan.edits]
+        event("config.changed", f"Changed {', '.join(keys)} in {plan.config_file}.",
+              file=plan.config_file, keys=keys)  # fmt: skip
     _end(out, result | {"applied": True}, done(name))
+
+
+def _current(file: Path) -> LoadedConfig | None:
+    """The config as it is before the change, for where to log it; None when it doesn't load."""
+    try:
+        return load_config(file)
+    except ConfigLoadError:
+        return None
 
 
 def _end(out: Console, result: dict[str, JsonValue], summary: str) -> None:

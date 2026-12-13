@@ -135,7 +135,9 @@ class LedgerReader:
     ) -> Page:
         """Up to `limit` events that `where` matches, newest or oldest first."""
         if not 1 <= limit <= MAX_PAGE:
-            raise LedgerError(f"A page holds 1 to {MAX_PAGE} events, not {limit}.")
+            raise LedgerError(
+                f"A page holds 1 to {MAX_PAGE} events, not {limit}.", code="ledger.bad-write"
+            )
         where = where or EventFilter()
         after, before = self.seq_bounds(where)
         if after >= before - 1:

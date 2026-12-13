@@ -72,13 +72,16 @@ def read_error(path: Path, error: sqlite3.DatabaseError) -> LedgerError:
     I/O error, a lock held elsewhere or a full disk can pass, so it says to try again."""
     code: int = getattr(error, "sqlite_errorcode", -1)
     if code & 0xFF == sqlite3.SQLITE_NOTADB:
-        return LedgerError(f"{path} isn't a ledger: {error}.", "check the path.")
+        return LedgerError(
+            f"{path} isn't a ledger: {error}.", "check the path.", code="ledger.not-a-ledger"
+        )
     if code & 0xFF == sqlite3.SQLITE_CORRUPT:
         return damaged(path, f"SQLite can't read it: {error}.")
     name: str = getattr(error, "sqlite_errorname", "no SQLite error code")
     return LedgerError(
         f"Can't read the ledger at {path}: {error} ({name}).",
         "check that no other program holds it open and that the disk is sound, then try again.",
+        code="ledger.cant-open",
     )
 
 

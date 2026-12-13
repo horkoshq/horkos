@@ -27,23 +27,29 @@ class CheckError(Exception):
 
     exit_code: ExitCode = ExitCode.FAILED
     fix: str = "correct the problem above, then run the check again."
+    code: str
+    """Its code in horkos.errors: fixed by each subclass, given where the base class is raised."""
 
-    def __init__(self, message: str, fix: str | None = None) -> None:
+    def __init__(self, message: str, fix: str | None = None, *, code: str | None = None) -> None:
         super().__init__(message)
         if fix is not None:
             self.fix = fix
+        if code is not None:
+            self.code = code
 
 
 class ConfigError(CheckError):
     """A config, policy or manifest file that is missing or malformed. It exits 3."""
 
     exit_code = ExitCode.CONFIG
+    code = "check.bad-config"
 
 
 class UsageError(CheckError):
     """An argument the check can't use, such as a path outside the repository. It exits 2."""
 
     exit_code = ExitCode.USAGE
+    code = "check.bad-argument"
 
 
 def without_bom(data: bytes) -> bytes:
@@ -65,7 +71,9 @@ def read_file(path: Path, shown: str) -> bytes:
     try:
         return path.read_bytes()
     except OSError as error:
-        raise CheckError(f"can't read {shown}: {error.strerror or error}", READ_FIX) from error
+        raise CheckError(
+            f"can't read {shown}: {error.strerror or error}", READ_FIX, code="check.cant-read"
+        ) from error
 
 
 def _git(cwd: Path, args: Sequence[str]) -> subprocess.CompletedProcess[bytes]:
@@ -81,13 +89,15 @@ def _git(cwd: Path, args: Sequence[str]) -> subprocess.CompletedProcess[bytes]:
         )
     except FileNotFoundError as error:
         raise CheckError(
-            "git is not installed or not on PATH", "install git, then run the check again."
+            "git is not installed or not on PATH",
+            "install git, then run the check again.",
+            code="check.git-missing",
         ) from error
 
 
 def _failed(args: Sequence[str], completed: subprocess.CompletedProcess[bytes]) -> CheckError:
     message = completed.stderr.decode(errors="replace").strip()
-    return CheckError(f"git {' '.join(args)} failed: {message}")
+    return CheckError(f"git {' '.join(args)} failed: {message}", code="check.git-failed")
 
 
 def run_git(cwd: Path, *args: str) -> bytes:
@@ -124,6 +134,7 @@ def repo_root(cwd: Path | None = None) -> Path:
         raise CheckError(
             f"not inside a git repository: {start}",
             "run the check from inside a git checkout of the project.",
+            code="check.not-a-repository",
         ) from error
     return Path(output.decode().strip())
 

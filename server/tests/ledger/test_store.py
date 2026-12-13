@@ -46,7 +46,7 @@ def test_a_newer_schema_is_refused(store: LedgerStore, ledger_file: Path) -> Non
     connection.close()
     with pytest.raises(LedgerError, match="version 2, from a newer Horkos") as caught:
         LedgerStore.open(ledger_file)
-    assert caught.value.fix == "update Horkos, or restore the backup it made."
+    assert caught.value.fix == "update Horkos to a version that reads ledger version 2."
     backup = ledger_file.with_name("ledger.db.v1.bak")
     backup.write_bytes(b"")
     with pytest.raises(LedgerError) as caught:

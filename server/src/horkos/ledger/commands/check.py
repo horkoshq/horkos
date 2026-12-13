@@ -14,11 +14,17 @@ from horkos.output import Console, Item, ToneName, tone_item
 def check_command(out: Console, ledger: LedgerOption = None, config: ConfigOption = None) -> None:
     path = ledger_path(out, ledger, config)
     if not path.is_file():
-        out.fail(f"There's no ledger at {path}.", "check --ledger, or paths.state in horkos.yaml.")
+        out.fail(
+            f"There's no ledger at {path}.",
+            "check --ledger, or paths.state in horkos.yaml.",
+            error_code="ledger.missing",
+        )
     try:
         findings = full_check(path)
     except LedgerError as error:
-        out.fail(error.what, error.fix or "check the path to the ledger file.")
+        out.fail(
+            error.what, error.fix or "check the path to the ledger file.", error_code=error.code
+        )
     out.items([_item(finding) for finding in findings])
     count = len(findings)
     if not count:

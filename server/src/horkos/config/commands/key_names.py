@@ -31,4 +31,5 @@ def fail_unknown_key(out: Console, key: str, facts: tuple[KeyFacts, ...]) -> NoR
         f"{CONFIG_NAME} has no key {key}.",
         f"{hint}Run horkos config explain --defaults to list every key.",
         ExitCode.USAGE,
+        error_code="config.no-such-key",
     )

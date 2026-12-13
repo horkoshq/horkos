@@ -31,6 +31,8 @@ class BadSecretName(ValueError):  # noqa: N818 (named for what happened)
     """A name that isn't lowercase words joined by hyphens. It never repeats the name given: a
     value pasted where the name goes would otherwise be printed in the error."""
 
+    code = "secrets.bad-name"
+
 
 class SecretName(str):
     """A secret's name, checked: lowercase words joined by hyphens, such as anthropic-api-key."""

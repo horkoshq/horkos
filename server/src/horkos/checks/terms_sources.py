@@ -146,7 +146,10 @@ def _read_blobs(root: Path, shas: list[str]) -> Iterator[tuple[str, bytes]]:
                 if process.poll() is None:
                     process.kill()
     if process.returncode != 0:
-        raise CheckError(f"git cat-file --batch failed with exit code {process.returncode}")
+        raise CheckError(
+            f"git cat-file --batch failed with exit code {process.returncode}",
+            code="check.git-failed",
+        )
 
 
 def _parse_batch(stream: IO[bytes]) -> Iterator[tuple[str, bytes]]:

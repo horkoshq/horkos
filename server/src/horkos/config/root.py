@@ -11,6 +11,7 @@ from horkos.config.base import ConfigModel
 from horkos.config.model_choice import check_choices
 from horkos.config.sections.agents import Agent, Agents
 from horkos.config.sections.engine import ClaudeCodeEngine, Engine
+from horkos.config.sections.logging import LoggingSection
 from horkos.config.sections.models import ModelsSection
 from horkos.config.sections.operator import OperatorSection
 from horkos.config.sections.paths import PathsSection
@@ -127,6 +128,9 @@ class HorkosConfig(ConfigModel):
 
     server: ServerSection = Field(default_factory=ServerSection)
     """Where the room server listens."""
+
+    logging: LoggingSection = Field(default_factory=LoggingSection)
+    """How much Horkos logs, and how long it keeps the log files."""
 
     agents: Agents = Field(json_schema_extra=AGENT_RULES_SCHEMA)
     """The agents in the room, each with the role file it follows."""

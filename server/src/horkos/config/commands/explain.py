@@ -59,6 +59,7 @@ def explain_command(
             f"{shown(loaded.file)} has no {key}.",
             "run horkos config explain to list every key it has.",
             ExitCode.USAGE,
+            error_code="config.no-such-key",
         )
     document: dict[str, JsonValue] = {"ok": True, **_facts_data(found)}
     value_lines: list[tuple[str, str]] = []

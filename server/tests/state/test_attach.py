@@ -114,7 +114,7 @@ def test_refused_while_a_server_runs_on_this_projects_folder(
     assert result.exit_code == 4
     assert result.stderr == (
         f"error: A server is running for this project, on {current}.\n"
-        "fix: stop it with horkos stop, then attach.\n"
+        "fix: stop it with horkos stop, then attach.\n" + "code: state.locked\n"
     )
 
 

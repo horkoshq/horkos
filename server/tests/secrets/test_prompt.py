@@ -65,7 +65,7 @@ def test_echo_that_cant_be_hidden_is_refused_before_reading() -> None:
         read_value(NAME, False, stdin=Terminal(), ask=echoing)
     assert read == []
     assert "--stdin" in caught.value.fixes[0]
-    assert caught.value.code == 4
+    assert (caught.value.exit_code, caught.value.code) == (4, "secrets.input-refused")
 
 
 def test_closed_input_saves_nothing() -> None:

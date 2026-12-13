@@ -26,6 +26,7 @@ from horkos.ledger.commands.location import (
     ledger_location,
 )
 from horkos.ledger.connect import open_reader
+from horkos.logs import event
 from horkos.output import (
     Console,
     ExitCode,
@@ -37,6 +38,7 @@ from horkos.output import (
     stop,
     tone_item,
 )
+from horkos.state.logged import logged
 
 CheckOption = Annotated[
     bool,
@@ -60,8 +62,9 @@ def migrate_command(
         out.fail(
             f"There's no ledger at {where.ledger}.",
             "check --ledger, or paths.state in horkos.yaml.",
+            error_code="ledger.missing",
         )
-    with hold_state(out, where, "ledger migrate"):
+    with hold_state(out, where, "ledger migrate"), logged(out, where):
         _run(out, where.ledger, check, yes)
 
 
@@ -80,7 +83,7 @@ def _run(out: Console, path: Path, check: bool, yes: bool) -> None:
     }
     if version > current:
         error = layout.newer_error(path, version)
-        stop(out, result, error.what, error.fix, ExitCode.CONFIG)
+        stop(out, result, error.what, error.fix, ExitCode.CONFIG, error_code=error.code)
     if version == current:
         _end(out, result, f"The ledger is already version {current}.")
         return
@@ -90,7 +93,13 @@ def _run(out: Console, path: Path, check: bool, yes: bool) -> None:
         out.items([_step_item(each) for each in steps])
     if check:
         what = f"The ledger is version {version} and needs migrating to {current}."
-        stop(out, result, what, "run horkos ledger migrate to update it.")
+        stop(
+            out,
+            result,
+            what,
+            "run horkos ledger migrate to update it.",
+            error_code="ledger.older-version",
+        )
     if not yes:
         declined = f"Nothing was changed: the ledger is still version {version}."
         ask(out, result, "Back up the ledger and migrate it?", declined)
@@ -106,7 +115,9 @@ def _version(out: Console, path: Path) -> int:
         finally:
             connection.close()
     except LedgerError as error:
-        out.fail(error.what, error.fix or "check the path to the ledger file.")
+        out.fail(
+            error.what, error.fix or "check the path to the ledger file.", error_code=error.code
+        )
 
 
 def _migrate(out: Console, path: Path, result: dict[str, JsonValue]) -> None:
@@ -116,11 +127,20 @@ def _migrate(out: Console, path: Path, result: dict[str, JsonValue]) -> None:
     except MigrationError as error:
         backup = str(error.backup) if error.backup else None
         result |= {"backup": backup, "failed": error.step.file, "version": error.version}
-        stop(out, result, error.what, error.fix)
+        stop(out, result, error.what, error.fix, error_code=error.code)
     except LedgerError as error:
-        stop(out, result, error.what, error.fix or "check the path to the ledger file.")
+        stop(
+            out,
+            result,
+            error.what,
+            error.fix or "check the path to the ledger file.",
+            error_code=error.code,
+        )
     if done is not None:  # None only when a process that took no lock migrated it first.
         result["backup"] = str(done.backup)
+        event("ledger.migrated", f"Migrated the ledger from version {done.from_version} to "
+              f"{done.to_version}; the backup is {done.backup}.", from_version=done.from_version,
+              to_version=done.to_version, backup=done.backup)  # fmt: skip
         if not out.json_mode:
             out.heading("Migrated")
             out.facts([("Backup", str(done.backup))])

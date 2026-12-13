@@ -34,10 +34,14 @@ def test_a_path_too_long_for_windows(tmp_path: Path, monkeypatch: pytest.MonkeyP
     monkeypatch.setattr("horkos.state.location.long_path_problem", refuse)
     result = runner.invoke(app, ["state", "path"])
     assert result.exit_code == 3
-    assert result.stderr == f"error: {too_long.what}\nfix: {too_long.fix}\n"
+    assert (
+        result.stderr
+        == f"error: {too_long.what}\nfix: {too_long.fix}\n" + "code: state.path-too-long\n"
+    )
     document = json.loads(runner.invoke(app, ["state", "path", "--json"]).stdout)
     assert document == {
-        "command": "horkos state path", "ok": False, "error": too_long.what, "fix": [too_long.fix]
+        "command": "horkos state path", "ok": False, "error": too_long.what, "fix": [too_long.fix],
+        "code": "state.path-too-long", "error_id": None,
     }  # fmt: skip
 
 

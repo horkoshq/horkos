@@ -11,23 +11,41 @@ https://docs.aiohttp.org/en/stable/web_advanced.html#graceful-shutdown
 """
 
 import asyncio
-import logging
+import os
+import sys
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from functools import partial
 from pathlib import Path
+from typing import Any, Literal
 
 from aiohttp import web
 
 from horkos.config import LoadedConfig, resolve_local_path
+from horkos.logs import (
+    FOLDER,
+    LogSettings,
+    event,
+    flush_logs,
+    install_hooks,
+    log_error,
+    loop_handler,
+    resolve,
+    running,
+    start_logging,
+    startup_fields,
+    stop_logging,
+)
 from horkos.server.app import create_app
-from horkos.server.context import CONTEXT, open_context
+from horkos.server.context import CONTEXT, ServeError, open_context
 from horkos.server.listeners import ListenPlan, remove_socket, start_listeners
 from horkos.server.listeners import tls_context as make_tls
-from horkos.server.logs import ACCESS, AccessLogger, LogFormat, configure_logging, flush_logs
+from horkos.server.logs import ACCESS, AccessLogger
 from horkos.server.state_folder import claim_state, locate, record, recording
 from horkos.server.stopping import StopRequest, stops_installed
 
-LOG = logging.getLogger("horkos.server")
+type LogFormat = Literal["json", "text"]
 
 
 @dataclass(frozen=True)
@@ -36,7 +54,9 @@ class ServeOptions:
 
     ledger: Path | None = None
     """The ledger file. Without it, ledger.db in the state folder (horkos.state)."""
-    log_level: str = "info"
+    log_level: str | None = None
+    """--log-level: the files' and the console's level both. Without it, HORKOS_LOG_LEVEL, then
+    the config's logging section."""
     log_format: LogFormat | None = None
     """json or text. Without it, text on a terminal and JSON otherwise."""
     on_ready: Callable[[tuple[str, ...]], None] = field(default=lambda where: None)
@@ -71,43 +91,85 @@ async def serve(
         shutdown_timeout=server.shutdown_timeout,
     )
     await runner.setup()
+    where: tuple[str, ...] = ()  # Stays empty when the server never listened: it didn't start.
     try:
         where = await start_listeners(runner, plan)
-        LOG.info("Listening", extra={"fields": {"on": list(where)}})
+        event("server.listening", f"Listening on {' and '.join(where)}.", on=list(where))
         options.on_ready(where)
         await stop.stopping.wait()
     finally:
         try:
             if not await stop.within_deadline(runner.cleanup()):
-                LOG.warning("Stopping now: out of time, requests in progress were cut off")
+                event("server.stopping_now", "Stopping now: out of time after "
+                      f"{server.shutdown_timeout} s; requests in progress were cut off.",
+                      reason="out of time")  # fmt: skip
         finally:
             if not (ledger := app[CONTEXT].ledger).closed:
                 ledger.close()
             if plan.socket is not None:
                 remove_socket(plan.socket)
-            LOG.info("Stopped")
+            took = round(time.monotonic() - stop.started, 3)
+            if where:  # A failed start is logged as server.start_failed, with its cause.
+                event("server.stopped", f"Stopped in order after {took} s.", duration_s=took)
             flush_logs()
             stop.finished.set()
 
 
 def run_server(loaded: LoadedConfig, options: ServeOptions) -> None:
-    """Run the room server until a stop request. Raises ServeError when it can't start."""
-    configure_logging(options.log_level, options.log_format)
-    home = Path.home()
-    plan = listen_plan(loaded, home)
-    where = locate(loaded, options.ledger, home)
-    with claim_state(where.folder) as lock:  # Released last, after the ledger is closed.
-        context = open_context(loaded, where.ledger)
-        ready = replace(options, on_ready=recording(lock, options.on_ready))
+    """Run the room server until a stop request. Raises ServeError when it can't start, logged
+    once here as server.start_failed, with its id set for the command to show. Raises BadLogLevel
+    for a bad --log-level or HORKOS_LOG_LEVEL."""
+    settings = resolve(loaded.config.logging, flag=options.log_level, environ=os.environ)
+    start = partial(start_logging, settings, console=sys.stderr, log_format=options.log_format)
+    start(None)  # The screen only, until the state folder is known.
+    try:
+        home = Path.home()
+        where = locate(loaded, options.ledger, home)
+        start(where.folder / FOLDER)
+        plan = listen_plan(loaded, home)
+        starting(loaded, settings, where.folder, where.chosen_by, plan)
+        _run(loaded, options, where.folder, where.ledger, plan)
+    except ServeError as error:
+        pipeline = running()
+        if pipeline is not None and pipeline.files is not None:  # An id only for a record kept.
+            action = "stopped before it served any request"
+            facts: dict[str, Any] = {"detail": list(error.detail)} if error.detail else {}
+            facts |= error.data  # Fields of the event: never level, which log_error takes itself.
+            error.error_id = log_error(error, event="server.start_failed", affected="the server",
+                                       action=action, **facts)  # fmt: skip
+        raise
+    finally:
+        stop_logging()
 
+
+def starting(
+    loaded: LoadedConfig, settings: LogSettings, folder: Path, chosen_by: str, plan: ListenPlan
+) -> None:
+    """The start-up record: the first in every log file the server writes."""
+    listeners = [f"{plan.host}:{plan.port}"] if plan.tcp else []
+    listeners += [str(plan.socket)] if plan.socket is not None else []
+    facts = startup_fields(settings, config=loaded.file, state=folder, chosen_by=chosen_by,
+                           engine=loaded.config.engine.kind, listeners=listeners)  # fmt: skip
+    event("server.starting", f"Starting Horkos {facts['version']} for {loaded.file}.", **facts)
+
+
+def _run(loaded: LoadedConfig, options: ServeOptions, folder: Path, ledger: Path,
+         plan: ListenPlan) -> None:  # fmt: skip
+    with claim_state(folder) as lock:  # Released last, after the ledger is closed.
+        context = open_context(loaded, ledger)
+        ready = replace(options, on_ready=recording(lock, options.on_ready))
         stop = StopRequest(loaded.config.server.shutdown_timeout)
+        crash = stop.from_thread  # A crash anywhere stops the server in order.
 
         async def main() -> None:
+            asyncio.get_running_loop().set_exception_handler(loop_handler(crash))
             with stops_installed(stop, lambda name: record(lock, stop_event=name)):
                 await serve(create_app(context), plan, ready, stop)
 
+        remove_hooks = install_hooks(crash)
         try:
             asyncio.run(main())
         finally:
+            remove_hooks()
             if not context.ledger.closed:
                 context.ledger.close()

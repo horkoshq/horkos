@@ -12,6 +12,8 @@ from horkos.config.loader.sources import KeyPath
 class EditError(ValueError):
     """An edit can't be made: the path is missing, or the new key is already there."""
 
+    code = "config.cant-edit"
+
 
 @dataclass(frozen=True)
 class Place:

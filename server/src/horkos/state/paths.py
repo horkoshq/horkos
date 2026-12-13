@@ -68,6 +68,8 @@ class BadName(ValueError):  # noqa: N818 (named for what's wrong)
 class PathTooLong(Exception):  # noqa: N818 (named for what's wrong)
     """A state path over Windows' limit while long paths are off: `what` and `fix` say so."""
 
+    code = "state.path-too-long"
+
     def __init__(self, path: Path, length: int, limit: int) -> None:
         self.path, self.length, self.limit = path, length, limit
         self.what = (

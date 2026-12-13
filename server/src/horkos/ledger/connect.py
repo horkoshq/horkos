@@ -60,6 +60,7 @@ def check_sqlite_version(found: str | None = None) -> None:
         raise LedgerError(
             f"The ledger needs SQLite {needed} or later, and this Python has SQLite {found}.",
             "use a Python built with a newer SQLite, such as one installed by uv or python.org.",
+            code="ledger.sqlite-too-old",
         )
 
 
@@ -86,6 +87,7 @@ def _connect(path: Path, mode: Mode) -> sqlite3.Connection:
         raise LedgerError(
             f"Can't open the ledger at {path}: {error}.",
             "check that the file and its folder exist and that you can read them.",
+            code="ledger.cant-open",
         ) from error
 
 
@@ -98,6 +100,7 @@ def _run(connection: sqlite3.Connection, pragmas: tuple[str, ...], path: Path) -
         raise LedgerError(
             f"Can't open the ledger at {path}: {error}.",
             "check that no other program holds it open, and that the disk is sound.",
+            code="ledger.cant-open",
         ) from error
 
 
@@ -123,6 +126,7 @@ def open_reader(path: Path) -> sqlite3.Connection:
         raise LedgerError(
             f"There's no ledger at {path}.",
             "check the path to the ledger file.",
+            code="ledger.missing",
         )
     connection = _connect(path, "ro")
     _run(connection, READER_PRAGMAS, path)

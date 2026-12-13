@@ -187,9 +187,14 @@ def terms_command(
         texts = [_texts(root, range_spec, all_history, stdin), names(extra_names or ())]
         found = [item for group in texts for item in _scan(group, terms, kinds)]
     except CheckError as error:
-        out.fail(str(error), error.fix, error.exit_code)
+        out.fail(str(error), error.fix, error.exit_code, error_code=error.code)
     except OSError as error:
-        out.fail(f"could not read a file to scan: {error.strerror}", FIXES["tree"], ExitCode.FAILED)
+        out.fail(
+            f"could not read a file to scan: {error.strerror}",
+            FIXES["tree"],
+            ExitCode.FAILED,
+            error_code="check.cant-read",
+        )
     out.items(found)
     places = len({str(row.data["source"]) for row in found})
     matches = "match" if len(found) == 1 else "matches"

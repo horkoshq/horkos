@@ -229,6 +229,19 @@ The body can hold variables, such as `{{ project.name }}` and `{{ team }}`, fill
 
 The server listens on this machine only: to reach the room from elsewhere, follow [Behind a proxy](../guides/behind-a-proxy.md). Ctrl+C (or Ctrl+Break on Windows), `horkos stop` from any terminal, and closing its terminal all stop it the same way: it takes no new connections, closes WebSockets, waits up to `server.shutdown_timeout` seconds for requests in progress, closes the ledger, removes the socket, and logs why it stopped. `horkos stop` asks the server and waits up to `--wait` seconds, 30 by default; it never kills it. Closing the terminal sends SIGHUP on Linux and macOS, unless you started the server with `nohup`; on Windows, closing the console window leaves 5 seconds, so the server waits 3.5 seconds at most before it cuts off requests and closes the ledger. A second stop request stops it at once, with exit code 1. A problem that stops it from starting prints its fix and exits 3, or 1 for a ledger from a newer Horkos. One server runs per state folder: the server locks the folder before it opens the ledger, and the operating system releases the lock when the server stops, however it stops. A second `horkos serve` on the same folder is refused with exit code 4, naming the process that holds it, as [State folder](../reference/state-folder.md) explains.
 
+## Logs
+
+The `logging` section sets how much Horkos logs, and how long it keeps the files in the state folder's `logs` folder. Every key has a default, so write only what you change:
+
+```yaml
+logging:
+  console_level: warning   # What horkos serve prints; the files keep info.
+  levels:
+    horkos.engines: debug  # One area at its own level, in the files.
+```
+
+Two variables set a level, and they differ. `HORKOS_LOGGING__LEVEL` overrides the key `logging.level`, like every other key: the files' level only, shown by `horkos config explain`. `HORKOS_LOG_LEVEL` is the quick switch for one run, like `--log-level`: it sets the files' and the console's level both, over the whole section. So the order is `--log-level`, `HORKOS_LOG_LEVEL`, the `logging` section with its own variables, then `info`. In a container that collects standard error, `file: false` turns the files off. [Logs](../guides/logs.md) shows how to read them.
+
 ## Versions and upgrades
 
 `version` is the version of the file's format, not of Horkos. This Horkos reads version 1, the only version so far, and an optional key added with a default never needs a new one. When a release does change the format, it refuses an older file and checks nothing more until you run `horkos config migrate`. That command shows each step and the change, checks the result, then asks before writing it, and keeps the old file beside it as `horkos.yaml.v1.bak`. `--yes` skips the question, and `--check` exits with 1 when the file needs migrating, for CI. A file from a newer Horkos is refused too: update Horkos.

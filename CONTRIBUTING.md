@@ -125,19 +125,7 @@ All their results show in the repository's code scanning and Dependabot alerts.
 
 Run the licence check and the audit locally with `just security`, or one at a time with `just licenses-check` and `just deps-audit`. They need the network, so `just check` leaves them out. The lowest severity of web advisory the audit shows is `web_audit_level` in the `justfile`.
 
-**When the licence check fails**, its output names the package, its version, the source it came from (`python`, `web` or `desktop`) and the licence string it found. Then:
-
-- If the licence string means a licence that is already allowed, written another way (for example `Apache 2.0`, or a Python licence classifier), add it under `[aliases]` in `.horkos/licenses.toml`.
-- If the package is acceptable for another reason, add an exception that names the package, the exact licence string the check reported, and the reason. Read the package's licence file before you write the reason:
-
-  ```toml
-  [[exceptions]]
-  package = "nodeenv"
-  license = "BSD"
-  reason = "Its LICENSE file is the 3-clause BSD licence (BSD-3-Clause); its metadata says only BSD."
-  ```
-
-- Otherwise, replace the dependency. A new licence goes on the allow list only after it has been agreed in an issue, and it must go on both lists.
+**When the licence check fails**, follow [Licence check](docs/reference/licence-check.md): it says when the licence is one already allowed under another name, when to add an exception with its reason, and when to replace the dependency.
 
 **Tool versions updated by hand.** Dependabot does not update these files, so update them in a pull request of their own: `web/.node-version`, `desktop/rust-toolchain.toml`, `.just-version` with the checksums in `.just-checksums`, and `required-version` in `server/pyproject.toml`.
 
@@ -145,31 +133,7 @@ Run the licence check and the audit locally with `just security`, or one at a ti
 
 Horkos is public, so names, IDs, emails and paths from private work must never reach it: not in files, file names, commit messages, author details, branch names, or pull request titles and bodies. A list of those terms can't live in the repository, because the list itself would leak what it protects. `horkos check terms` scans text against a private list that lives only on a maintainer's machine.
 
-**Keeping a list.** Any maintainer can keep a list anywhere outside the repository and point at it in one of three ways. The first that is set wins:
-
-1. `horkos check terms --list <path>`, for one run;
-2. the `HORKOS_PRIVATE_TERMS` environment variable;
-3. `git config horkos.privateTerms <path>`, in one clone, or with `--global` for every clone. Git config is never stored in the repository.
-
-Give an absolute path, or one starting with `~`: the `just` recipes and the hook run `horkos` in `server/`. A leading `~` or `~/` (also `~\` on Windows) means your home folder as the system reports it, `USERPROFILE` on Windows and `HOME` elsewhere, the same for all three settings. horkos expands it itself, even in git config, because Git Bash sets `HOME` to another folder than `USERPROFILE`. `~user` is not expanded. The variable's and the key's names are set in `.horkos/terms.toml`. A path that is set but missing fails with exit code 2. The check never prints the list's path or any of its entries, in any mode: an error names only the setting and the line number, and a match shows only its first character, followed by asterisks.
-
-**The list format** is plain UTF-8, one entry per line:
-
-- Blank lines, and lines that start with `#`, are skipped. Spaces around an entry are ignored.
-- A plain entry matches as a whole word, ignoring case: no letter, digit or underscore may come just before or after it. It may hold spaces, dots, slashes and hyphens, which match themselves.
-- An entry that starts with `re:` is a Python regular expression, matched ignoring case, such as `re:\bXY-\d+\b` for ticket ids.
-
-A malformed regular expression, or a list with no entries, fails with exit code 3 and names the line.
-
-**What it scans:**
-
-- `horkos check terms` (`just check-terms`): every file that is tracked or untracked and not ignored, at its current content, every file name, and the current branch name.
-- `--range <from>..<to>`: what a push of those commits publishes. That is every blob the push sends, so a term added and removed again inside the range is still found, every file name changed, and every commit message, author and committer name and email. One commit on its own means its whole history.
-- `--all-history` (`just check-terms-history`): every blob, file name, commit message, author, committer and ref name that any ref reaches. Run it before a release.
-- `--stdin`: the text on standard input, such as a pull request's title and body or release notes.
-- `--name <text>` adds a name to scan in any mode.
-
-Binary files are skipped. It exits with 0 when nothing matches and 1 on any match, and supports `--json`.
+**Keeping a list.** Any maintainer can keep a list anywhere outside the repository and point at it with `horkos check terms --list <path>`, the `HORKOS_PRIVATE_TERMS` environment variable or `git config horkos.privateTerms <path>`; the first set wins. [Private term scan](docs/reference/private-terms.md) gives the list's format, how a path is read, and what each mode scans: files, a push's `--range`, `--all-history` and `--stdin`.
 
 **The pre-push hook.** `just hooks-install` installs a `pre-push` hook that runs `horkos check terms --range` on exactly the commits being pushed, and scans the local and remote branch names too. `scripts/hooks/check_terms.py` explains how it reads the refs pre-commit gives it for an update, a new branch, a deleted branch and a first push. pre-commit checks only the first branch of a push that names several, so push one branch at a time when you have a list. **Contributors without a list aren't affected:** with no list set, the hook prints one notice line and passes.
 
@@ -316,6 +280,33 @@ An engine runs an agent's session. `server/src/horkos/engines/` holds the interf
 ## The room server
 
 `server/src/horkos/server/` is the HTTP server that `horkos serve` runs. Its package docstring lists the middleware chain in order, and [ADR-0007](docs/adr/0007-room-server-security-model.md) says what each step stops. Register a route in `routes.py`, inside the chain: never add one that skips a step, and never add a setting that turns a check off. A setting may only widen a check to names the operator lists, as `server.allowed_hosts` does. A route that upgrades to a WebSocket adds the socket to the app's `WEBSOCKETS` registry, so the shutdown closes it with 1001. Each security check has a test in `server/tests/server/test_security.py` that is one attack, named in its docstring. A new check needs one too. Routes that exist only for tests, such as a slow request or one that raises, live in `server/tests/server/kit.py` and are never shipped. The tests run the real app on a loopback port with aiohttp's test client, in `pytest-asyncio`'s strict mode.
+
+## Writing logs
+
+Logs are for the person debugging at 2 a.m. with nothing else to go on: each record says what happened, and an error also why, what it touched, what Horkos did and what to do. Log only through `horkos.logs`; `tests/logs/test_events.py` fails on any other use of `logging`. [Logs](docs/guides/logs.md) is the user's side.
+
+- **Pick the level by what it means.** `debug`: internals, off by default. `info`: something worth knowing happened, such as the server started or an agent started. `warning`: degraded but working, and someone may need to act. `error`: an operation failed and the user sees it. `critical`: Horkos can't go on and is stopping.
+- **Register the event** in `server/src/horkos/logs/events.py`, with its level, its area and one line on when it's written, then run `uv run --project server --locked python -m horkos.errors.docs` for [Log events](docs/reference/log-events.md). Names are dotted and stable, such as `ledger.migrated`: rename one only as you would a public API. In tests, `HORKOS_LOG_STRICT=1` makes an unregistered event, a bad field or a logging mistake raise.
+- **Write the message as one plain sentence with its values in it**, in the voice of `design/guidelines/04-voice-and-content.md`. Pass each value as a field too, `event("ledger.migrated", f"Migrated the ledger from version {old} to {new}.", from_version=old, to_version=new)`, so it can be filtered on: a value only inside the text can't be.
+- **Enter `log_context(...)` where the work starts**, with the request, room, agent, unit, turn or session it's about, and every record inside carries it, across `await` and `run_in_thread_with_context`. Never pass those as fields.
+- **Log an error once, at the boundary that handles it,** never where it's raised and again on the way up: `error_id = log_error(error, event=..., affected="the request GET /rooms", action="answered 500")`, then show the user `error_id`. The error carries its code from `server/src/horkos/errors/catalogue.py`, with what it means, its causes and its fix; add the code with the error that raises it, then regenerate [Errors](docs/reference/errors.md) with the same command. An error with no code is logged as `internal.unexpected`, a bug.
+- **Never log a secret, a request or response body, a header, a query string or a cookie.** The secret filter replaces any value read from the secrets store, and known token formats, with `[secret]`, but it's the last defence, not the first: log the path, not the URL, and a name, not a value.
+- **No `info` in a hot loop.** A record per request is the most a busy path writes at `info`; per-item detail is `debug`.
+- **Test the key events.** The `logs` fixture in `server/tests/conftest.py` captures every record: assert the event, its fields and, for an error, its code, `affected` and `action`. `tests/errors/test_catalogue.py` fails on a code nothing raises, on a user-facing error with no code, and on a catalogue entry that is vague or isn't a plain sentence.
+
+```python
+# Good: logged once where the request is answered, with what, where, why and what next.
+except LedgerError as error:
+    error_id = log_error(error, event="request.failed",
+                         affected=f"the turn {turn} of {agent}",
+                         action="answered 503; the turn stays queued")
+    return problem(request, 503, error.message, error_id=error_id)
+
+# Bad: logged where it's raised, again by every caller, with no code, no fix, and the cause lost.
+except sqlite3.Error as error:
+    logger.error(f"db error: {error}")
+    raise LedgerError("failed") from None
+```
 
 ## The sample repo
 

@@ -162,7 +162,9 @@ def test_a_bad_option_exits_2(tmp_path: Path, option: list[str], message: str) -
     )
     assert result.exit_code == 2
     assert result.stderr.startswith(message)
-    assert result.stderr.endswith("fix: check --agent, --model and --effort.\n")
+    assert result.stderr.endswith(
+        "fix: check --agent, --model and --effort.\ncode: engine.spec-refused\n"
+    )
 
 
 def test_it_is_on_the_home_screen() -> None:

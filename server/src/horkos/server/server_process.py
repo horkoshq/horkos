@@ -47,6 +47,8 @@ CTRL_C = "stop the server with Ctrl+C in its terminal."
 class CantAsk(Exception):  # noqa: N818 (named for what happened)
     """The server can't be asked to stop from here: `what`, and the `fix`."""
 
+    code = "server.cant-ask"
+
     def __init__(self, what: str, fix: str) -> None:
         super().__init__(what)
         self.what, self.fix = what, fix
