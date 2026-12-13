@@ -31,12 +31,16 @@ Sources, checked 13 Dec 2026. Each pattern below covers what the matching gitlea
   https://docs.slack.dev/authentication/using-token-rotation/; xoxo- and xoxs- (legacy),
   https://docs.slack.dev/changelog/2016/05/19/authorship-changing-for-older-tokens/. gitleaks
   also has xoxa- and xoxr- (slack-legacy-workspace-token), kept here to match it.
+- Horkos's own: horkos_local_, horkos_code_ and horkos_session_, the room's access token, sign-in
+  codes and browser sessions (horkos.access.formats).
 """
 
 import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, cast
+
+from horkos.access.formats import PATTERNS as ACCESS_PATTERNS
 
 type Part = str | int
 
@@ -51,6 +55,7 @@ TOKEN_FORMATS: tuple[re.Pattern[str], ...] = tuple(
         r"xoxe\.xox[bp]-[A-Za-z0-9\-]{10,}",  # Slack, rotating
         r"(?:xoxe\.)?xapp-[A-Za-z0-9\-]{10,}",  # Slack app-level
         r"xwfp-[A-Za-z0-9\-]{10,}",  # Slack workflow
+        *ACCESS_PATTERNS,  # The room's access token, sign-in codes and sessions
     )
 )
 SECRET_KEY_WORDS = ("token", "api_key", "apikey", "password", "secret")

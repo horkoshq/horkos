@@ -26,7 +26,14 @@ from horkos.server.listeners import ListenPlan
 from horkos.server.stopping import MARGIN, StopRequest
 from horkos.state import Holder, StateLock, read_holder, running_server
 from tests.log_kit import Logs
-from tests.server.kit import SLOW_STARTED, add_test_routes, loaded_config, make_app, self_signed
+from tests.server.kit import (
+    AUTH,
+    SLOW_STARTED,
+    add_test_routes,
+    loaded_config,
+    make_app,
+    self_signed,
+)
 
 pytestmark = pytest.mark.usefixtures("logs")  # Puts the loggers back after run_server.
 HEALTH = "http://localhost/healthz"
@@ -103,7 +110,10 @@ def test_tls_is_loaded_only_for_tcp(tmp_path: Path) -> None:
 async def test_stop_closes_websockets_with_1001_and_waits_for_a_slow_request(
     tmp_path: Path, logs: Logs
 ) -> None:
-    async with Running(tmp_path, shutdown_timeout=5) as running, ClientSession() as session:
+    async with (
+        Running(tmp_path, shutdown_timeout=5) as running,
+        ClientSession(headers=AUTH) as session,
+    ):
         ws = await session.ws_connect(f"{running.url}/test/ws")
         slow = asyncio.create_task(session.get(f"{running.url}/test/slow?seconds=0.3"))
         await asyncio.wait_for(running.app[SLOW_STARTED].wait(), 10)
@@ -123,7 +133,10 @@ async def test_stop_closes_websockets_with_1001_and_waits_for_a_slow_request(
 
 @pytest.mark.asyncio
 async def test_stop_cuts_off_a_request_still_running_after_the_timeout(tmp_path: Path) -> None:
-    async with Running(tmp_path, shutdown_timeout=0.2) as running, ClientSession() as session:
+    async with (
+        Running(tmp_path, shutdown_timeout=0.2) as running,
+        ClientSession(headers=AUTH) as session,
+    ):
         # A POST, which the client doesn't retry once cut off.
         slow = asyncio.create_task(session.post(f"{running.url}/test/slow?seconds=30"))
         await asyncio.wait_for(running.app[SLOW_STARTED].wait(), 10)
@@ -136,7 +149,10 @@ async def test_stop_cuts_off_a_request_still_running_after_the_timeout(tmp_path:
 
 @pytest.mark.asyncio
 async def test_a_second_signal_forces_exit_1(tmp_path: Path, logs: Logs) -> None:
-    async with Running(tmp_path, shutdown_timeout=5) as running, ClientSession() as session:
+    async with (
+        Running(tmp_path, shutdown_timeout=5) as running,
+        ClientSession(headers=AUTH) as session,
+    ):
         slow = asyncio.create_task(session.get(f"{running.url}/test/slow?seconds=0.3"))
         await asyncio.wait_for(running.app[SLOW_STARTED].wait(), 10)
         running.stop.request_stop("a test")
@@ -158,7 +174,10 @@ async def test_closing_the_console_closes_the_ledger_within_its_deadline(
     end the process, with the request cut off and the ledger closed. Windows' 5 seconds are
     shortened here to keep the test fast; the margin is the real one."""
     monkeypatch.setattr(stopping, "WINDOWS_GRACE", MARGIN + 0.3)
-    async with Running(tmp_path, shutdown_timeout=60) as running, ClientSession() as session:
+    async with (
+        Running(tmp_path, shutdown_timeout=60) as running,
+        ClientSession(headers=AUTH) as session,
+    ):
         slow = asyncio.create_task(session.post(f"{running.url}/test/slow?seconds=30"))
         await asyncio.wait_for(running.app[SLOW_STARTED].wait(), 10)
         started = time.monotonic()
@@ -179,7 +198,10 @@ async def test_closing_the_console_after_ctrl_c_hurries_the_stop_without_forcing
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(stopping, "WINDOWS_GRACE", MARGIN + 0.3)
-    async with Running(tmp_path, shutdown_timeout=60) as running, ClientSession() as session:
+    async with (
+        Running(tmp_path, shutdown_timeout=60) as running,
+        ClientSession(headers=AUTH) as session,
+    ):
         slow = asyncio.create_task(session.post(f"{running.url}/test/slow?seconds=30"))
         await asyncio.wait_for(running.app[SLOW_STARTED].wait(), 10)
         running.stop.request_stop("Ctrl+C")
@@ -225,10 +247,10 @@ def test_run_server_serves_until_ctrl_c_then_closes_everything(
     assert "/healthz" in logged
 
 
-def _with_test_routes(context: object) -> object:
+def _with_test_routes(*args: Any) -> object:
     from horkos.server.app import create_app
 
-    app = create_app(context)  # type: ignore[arg-type]
+    app = create_app(*args)
     add_test_routes(app)
     return app
 
@@ -241,7 +263,10 @@ async def test_stop_removes_the_socket(tmp_path: Path) -> None:
     async with Running(tmp_path, plan) as running:
         assert running.url == str(path)
         connector = UnixConnector(path=str(path))
-        async with ClientSession(connector=connector) as session, session.get(HEALTH) as response:
+        async with (
+            ClientSession(connector=connector, headers=AUTH) as session,
+            session.get(HEALTH) as response,
+        ):
             assert response.status == 200
     assert not path.exists()
     path.parent.rmdir()

@@ -69,6 +69,8 @@ Horkos keeps API keys and tokens out of `horkos.yaml` and out of the event ledge
 
 Your secrets stay in your operating system's keychain or in your environment, and are never sent anywhere except to the service they belong to. See [Secrets](docs/reference/secrets.md).
 
+The room server's access token stays in an owner-only file in the state folder, and a browser's session in that browser's storage for the room's address only. Horkos sets no cookies, and neither value goes in a log, a backup or any request to another site. See [Signing in](docs/guides/signing-in.md).
+
 These safeguards are planned and not built yet:
 
 - redaction of secrets before anything is written to the state folder

@@ -82,3 +82,4 @@ Chosen: loopback only, with remote use through the operator's proxy, because it 
 - [NCC Group: Preventing DNS rebinding attacks](https://github.com/nccgroup/singularity/wiki/Preventing-DNS-Rebinding-Attacks), checked 12 Dec 2026.
 - [aiohttp: graceful shutdown](https://docs.aiohttp.org/en/stable/web_advanced.html#graceful-shutdown), checked 12 Dec 2026.
 - [Behind a proxy](../guides/behind-a-proxy.md), the guide this ADR points to.
+- The access token is added by [ADR-0009](0009-local-access-token.md).

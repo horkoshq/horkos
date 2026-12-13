@@ -21,6 +21,7 @@ small archive that would fill the disk when read.
 from dataclasses import dataclass
 from pathlib import Path
 
+from horkos.access.formats import ACCESS_TOKEN
 from horkos.logs import FOLDER as LOGS
 from horkos.state import LEDGER_NAME
 from horkos.state.paths import name_problem
@@ -105,8 +106,6 @@ INCLUDED: tuple[Included, ...] = (
         "request asks for them on their own.",
     ),
 )
-ACCESS_TOKEN = "access-token"  # noqa: S105 - a file name, never a token
-"""The room's access token, a file of its own from P1.1-7: named here so no backup ever holds it."""
 EXCLUDED: tuple[Excluded, ...] = (
     Excluded(
         "Secrets",

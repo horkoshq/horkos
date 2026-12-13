@@ -75,6 +75,7 @@ def test_every_key_path_has_a_source(tmp_path: Path) -> None:
         "server.trust_socket_proxy": "default",
         "server.max_request_bytes": "default",
         "server.shutdown_timeout": "default",
+        "server.session_idle_hours": "default",
         "logging": "default",
         "logging.level": "default",
         "logging.console_level": "default",

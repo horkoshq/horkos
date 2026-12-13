@@ -143,10 +143,13 @@ async def start_listeners(runner: web.AppRunner, plan: ListenPlan) -> tuple[str,
             await site.start()
         except OSError as error:
             raise _bind_error(plan, error) from error
+        # Each address bound, never the name asked for: localhost may be 127.0.0.1 and ::1, and
+        # the CLI connects to exactly what server.json records (horkos.client), never a name.
         tcp: list[tuple[str, int]] = [each for each in runner.addresses if isinstance(each, tuple)]
-        port = tcp[0][1]
-        host = f"[{plan.host}]" if ":" in plan.host else plan.host
-        where.append(f"{'https' if plan.tls else 'http'}://{host}:{port}")
+        for host, port, *_ in tcp:
+            name = f"[{host}]" if ":" in host else host
+            url = f"{'https' if plan.tls else 'http'}://{name}:{port}"
+            where.extend([url] if url not in where else [])
     return tuple(where)
 
 

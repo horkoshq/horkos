@@ -87,7 +87,8 @@ def test_a_missing_key_in_a_list_item_points_at_the_item(tmp_path: Path) -> None
             config(server="server:\n  colour: red\n"),
             "horkos.yaml:13:3: server.colour: server has no key colour. "
             "Remove it. Its keys are host, port, socket, tls, allowed_hosts, allowed_origins, "
-            "trusted_proxies, trust_socket_proxy, max_request_bytes and shutdown_timeout.",
+            "trusted_proxies, trust_socket_proxy, max_request_bytes, shutdown_timeout and "
+            "session_idle_hours.",
         ),
         (
             config(agnets="agnets: []\n"),

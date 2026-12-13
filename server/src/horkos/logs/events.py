@@ -125,4 +125,20 @@ r("restore.recovered", "warning", BACKUPS, "A restore the machine stopped part w
   "when the state lock was next taken: the backup, what was put back, the pre-restore backup.")
 r("restore.undone", "info", BACKUPS, "horkos restore --undo put back the state before the last "
   "restore: the pre-restore backup used, its events, and the new pre-restore backup.")
+AUTH = "horkos.auth"
+r("auth.token_created", "info", AUTH, "The server made its access token and wrote the token "
+  "file: the file's path, never the token.")
+r("auth.token_rotated", "info", AUTH, "horkos token rotate made a new access token: how many "
+  "browser sessions it ended. Never a value.")
+r("auth.code_issued", "info", AUTH, "horkos open was given a sign-in code: how long it works. "
+  "Never the code.")
+r("auth.session_started", "info", AUTH, "A browser signed in with a sign-in code: the session's "
+  "label, session:<8 hex of its digest>, never its value.")
+r("auth.session_ended", "info", AUTH, "A browser session ended: its label, and the reason: "
+  "signed out, idle, rotated or stopped.")
+r("auth.refused", "warning", AUTH, "A request without a valid credential was refused: the "
+  "reason (missing, unknown, expired, in the URL, token only), method, path and client. The "
+  "first per client and reason only.")
+r("auth.refused_summary", "warning", AUTH, "At most once a minute, how many more requests were "
+  "refused, by reason, after each client's first.")
 # fmt: on

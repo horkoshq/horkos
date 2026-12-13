@@ -21,6 +21,8 @@ The code leads to its section here. The id leads to the error's record in the lo
 | [Input](#input) | 1 |
 | [Server](#server) | 8 |
 | [Requests](#request) | 6 |
+| [Access token](#auth) | 7 |
+| [CLI to server](#client) | 6 |
 | [State folder](#state) | 6 |
 | [Ledger](#ledger) | 13 |
 | [Secrets](#secrets) | 7 |
@@ -242,6 +244,185 @@ Why it happens:
 What to do:
 
 - Add your proxy's public name to server.allowed\_hosts.
+
+## Access token {#auth}
+
+### `auth.cant-write-token` {#auth-cant-write-token}
+
+**The server can't write its access token.** The server stopped before listening: it couldn't write the token file, or the file wouldn't be readable by you alone.
+
+Why it happens:
+
+- The state folder isn't yours, or is read-only.
+- On Windows, the state folder is outside your user profile.
+
+What to do:
+
+- Check the folder the error names, or set paths.state to a folder in your home.
+
+### `auth.code-invalid` {#auth-code-invalid}
+
+**The sign-in link was used or is too old.** A sign-in code works once, within 60 seconds, and this one was spent, expired or never made by this server.
+
+Why it happens:
+
+- The link was opened twice.
+- More than a minute passed.
+- The server restarted after the link was made.
+
+What to do:
+
+- Run horkos open again.
+
+### `auth.in-url` {#auth-in-url}
+
+**A credential was in the address.** The server answered 400: a credential goes in the Authorization header, never in the URL, where logs, history and Referer headers keep it.
+
+Why it happens:
+
+- A script put the token in a query string such as ?access\_token=.
+
+What to do:
+
+- Send it as an Authorization: Bearer header.
+- Run horkos token rotate if the address was shared or logged.
+
+### `auth.invalid` {#auth-invalid}
+
+**The access token or session isn't this server's.** The server answered 401: the credential sent isn't its access token or a live browser session.
+
+Why it happens:
+
+- The server restarted: it makes a new token at each start.
+- Someone ran horkos token rotate.
+- The browser signed out.
+
+What to do:
+
+- Run the command again: the CLI reads the new token itself.
+- Run horkos open to sign the browser in again.
+
+### `auth.missing` {#auth-missing}
+
+**The request has no access token.** The server answered 401: every request but the sign-in page and /healthz needs the room's access token or a browser session, in the Authorization header.
+
+Why it happens:
+
+- A script or tool sent no Authorization: Bearer header.
+- A browser that hasn't signed in.
+
+What to do:
+
+- From a browser, run horkos open.
+- From a script, send -H "Authorization: Bearer $(cat "$(horkos token path)")".
+
+### `auth.session-expired` {#auth-session-expired}
+
+**The browser session ended.** The server answered 401: this browser session went unused for server.session\_idle\_hours, 12 by default.
+
+Why it happens:
+
+- The tab was left unused overnight.
+
+What to do:
+
+- Run horkos open to sign the browser in again.
+- Raise server.session\_idle\_hours, up to 168, for longer sessions.
+
+### `auth.token-only` {#auth-token-only}
+
+**Only the access token can do this.** The server answered 403: making sign-in codes and rotating the token need the access token itself, so a stolen browser session can't make more or lock you out.
+
+Why it happens:
+
+- A browser session asked to make a sign-in code or rotate the token.
+
+What to do:
+
+- Run horkos open or horkos token rotate, which use the access token.
+
+## CLI to server {#client}
+
+### `client.bad-url` {#client-bad-url}
+
+**The sign-in address isn't the room's.** horkos open makes a sign-in link only for the server's own address, or a name in server.allowed\_hosts, so a code is never made for an address the room doesn't answer.
+
+Why it happens:
+
+- A typo in --url.
+- Your proxy's name isn't in server.allowed\_hosts.
+- The server listens on a socket only, so it has no address of its own for a browser.
+
+What to do:
+
+- Pass --url with the address you open the room at.
+- Add your proxy's name to server.allowed\_hosts.
+
+### `client.cant-connect` {#client-cant-connect}
+
+**The CLI can't reach the server.** The server holds the state folder, but its address didn't answer, or answered something that isn't the room.
+
+Why it happens:
+
+- The server is stopping or starting.
+- A firewall or a full system.
+
+What to do:
+
+- Run horkos token check for the address and the reason.
+
+### `client.no-server` {#client-no-server}
+
+**No server runs for this project.** The command needs the room server, and no server holds this project's state folder.
+
+Why it happens:
+
+- The server isn't started.
+- It runs for another project or another --ledger.
+
+What to do:
+
+- Start one with horkos serve.
+
+### `client.refused` {#client-refused}
+
+**The server refused the CLI's token.** The server answered 401 to the token the CLI read: usually a server that restarted while the command ran.
+
+Why it happens:
+
+- The server restarted.
+- Someone ran horkos token rotate at that moment.
+
+What to do:
+
+- Run the command again: the CLI reads the new token itself.
+
+### `client.token-missing` {#client-token-missing}
+
+**The CLI can't read the access token.** The token file is missing, unreadable or doesn't hold a token.
+
+Why it happens:
+
+- A server older than this CLI.
+- You're not the user who started the server.
+- The server crashed and another start is under way.
+
+What to do:
+
+- Restart the server with horkos stop and horkos serve.
+
+### `client.token-unsafe` {#client-token-unsafe}
+
+**The access token file isn't safe.** The token file is a link, belongs to another user, or others can read it, so the CLI refuses to use it.
+
+Why it happens:
+
+- Its permissions were changed.
+- Someone else put a file there.
+
+What to do:
+
+- Stop the server, delete the file or run chmod 600 on it, then start the server.
 
 ## State folder {#state}
 

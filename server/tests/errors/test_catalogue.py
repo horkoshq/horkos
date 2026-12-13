@@ -80,7 +80,8 @@ def test_each_entry_reads_well(entry: ErrorCode) -> None:
 
 
 def test_codes_are_unique_across_both_tables() -> None:
-    source = (SOURCE / "errors" / "catalogue.py").read_text(encoding="utf-8")
+    files = ("catalogue.py", "access_codes.py")
+    source = "".join((SOURCE / "errors" / each).read_text(encoding="utf-8") for each in files)
     written = re.findall(r'entry\("([a-z0-9.-]+)"', source)
     assert len(written) == len(set(written)) == len(ENTRIES)  # dict() would drop a repeat.
     assert not set(ENTRIES) & set(CONFIG_ENTRIES)

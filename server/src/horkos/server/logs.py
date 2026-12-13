@@ -2,7 +2,8 @@
 
 What is logged is never copied from a request whole. The record holds the method, the path
 without its query string, the status, the duration, the client address as the proxy middleware
-worked it out, and the request id in its context. Headers, bodies, query strings, cookies and
+worked it out, which credential acted ("token", "session:<8 hex>" or "none", never its value),
+and the request id in its context. Headers, bodies, query strings, cookies and
 tokens are never logged: a query string or a header can carry a token, and a log file outlives
 the request. A traceback goes to the log only, never to a response. The pipeline itself is
 horkos.logs.
@@ -38,4 +39,5 @@ class AccessLogger(AbstractAccessLogger):
                 status=status,
                 duration_ms=took,
                 client=facts.client if facts else "",
+                auth=facts.auth if facts else "none",
             )

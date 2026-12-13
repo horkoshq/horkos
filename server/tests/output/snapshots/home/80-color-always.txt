@@ -19,6 +19,7 @@
      \e[36mhorkos serve\e[0m                   Start the room server
      \e[36mhorkos stop\e[0m                    Stop the room server
    Every day
+     \e[36mhorkos open\e[0m                    Sign a browser in to the room
      \e[36mhorkos logs\e[0m                    Read the logs, or one error in full
      \e[36mhorkos backup\e[0m                  Make a verified backup
      \e[36mhorkos restore <file>\e[0m          Restore a backup

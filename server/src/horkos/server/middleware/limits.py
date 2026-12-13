@@ -1,4 +1,4 @@
-"""Step 5, limits: no request body larger than server.max_request_bytes, 1 MiB by default.
+"""Step 6, limits: no request body larger than server.max_request_bytes, 1 MiB by default.
 
 What it protects against: a client exhausting the server's memory with one huge body. A request
 whose Content-Length is over the limit is refused with 413 before anything reads it. A body with

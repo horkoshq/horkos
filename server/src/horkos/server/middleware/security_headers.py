@@ -1,4 +1,4 @@
-"""Step 6, security_headers: the headers that tell a browser to lock the room's pages down.
+"""Step 7, security_headers: the headers that tell a browser to lock the room's pages down.
 
 What it protects against: other sites framing the room (clickjacking), loading its responses as
 scripts or styles, reading it through a shared window, or a browser guessing a JSON body is HTML.

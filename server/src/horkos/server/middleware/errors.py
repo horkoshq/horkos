@@ -1,4 +1,4 @@
-"""Step 7, errors: every error is a problem detail, and nothing internal leaves the server.
+"""Step 8, errors: every error is a problem detail, and nothing internal leaves the server.
 
 What it protects against: leaks. An error page that echoes an exception can show file paths,
 versions, configuration or a client's own input back to a page that reads it. So every HTTP error,

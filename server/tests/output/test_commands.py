@@ -100,14 +100,10 @@ def test_an_uncaught_exception_prints_a_standard_traceback_without_locals() -> N
 
 
 def test_the_checks_are_registered_in_the_checks_group() -> None:
-    assert [(entry.usage, entry.group) for entry in home_commands()] == [
-        ("horkos check lines", CHECKS),
-        ("horkos check generated", CHECKS),
-        ("horkos check licenses", CHECKS),
-        ("horkos check audit", CHECKS),
-        ("horkos check hashes", CHECKS),
-        ("horkos check terms", CHECKS),
-        ("horkos check commit-title", CHECKS),
+    """Each group lists its commands in registration order. Groups register as their modules are
+    imported, which a test's own imports can change, so each group is compared on its own."""
+    registered = [(entry.usage, entry.group) for entry in home_commands()]
+    expected = [
         ("horkos config validate", GET_STARTED),
         ("horkos config explain [key]", GET_STARTED),
         ("horkos config models", GET_STARTED),
@@ -115,6 +111,13 @@ def test_the_checks_are_registered_in_the_checks_group() -> None:
         ("horkos config unset", GET_STARTED),
         ("horkos config schema", GET_STARTED),
         ("horkos config migrate", GET_STARTED),
+        ("horkos check lines", CHECKS),
+        ("horkos check generated", CHECKS),
+        ("horkos check licenses", CHECKS),
+        ("horkos check audit", CHECKS),
+        ("horkos check hashes", CHECKS),
+        ("horkos check terms", CHECKS),
+        ("horkos check commit-title", CHECKS),
         ("horkos fake run <script>", TRY_AND_TEST),
         ("horkos ledger list", HISTORY),
         ("horkos ledger show <seq>", HISTORY),
@@ -134,10 +137,15 @@ def test_the_checks_are_registered_in_the_checks_group() -> None:
         ("horkos roles show <agent>", GET_STARTED),
         ("horkos serve", GET_STARTED),
         ("horkos stop", GET_STARTED),
+        ("horkos open", "Every day"),
         ("horkos logs", "Every day"),
         ("horkos backup", "Every day"),
         ("horkos restore <file>", "Every day"),
     ]
+    assert sorted(registered) == sorted(expected)
+    for group in {group for _, group in expected}:
+        mine = [usage for usage, each in registered if each == group]
+        assert mine == [usage for usage, each in expected if each == group]
     assert all("hooks" not in entry.usage for entry in home_commands())
 
 

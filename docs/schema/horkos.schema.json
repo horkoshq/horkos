@@ -966,6 +966,16 @@
           "exclusiveMinimum": 0,
           "maximum": 300,
           "type": "number"
+        },
+        "session_idle_hours": {
+          "default": 12,
+          "description": "How long a browser signed in with horkos open stays signed in while unused, in hours, from 1 to 168. It also ends when you sign out, rotate the token or stop the server. There's no setting to turn the access token off, to keep it past a server start, or to put it in a URL: each would let a web page or another user on this machine drive the room.",
+          "examples": [
+            12
+          ],
+          "maximum": 168,
+          "minimum": 1,
+          "type": "integer"
         }
       },
       "title": "ServerSection",

@@ -4,6 +4,7 @@ Add a code with the error that raises it, never before, unless it names the unit
 never changes meaning: retire it rather than reuse it. Bug entries end with how to report them.
 """
 
+from horkos.errors.access_codes import ACCESS_ENTRIES
 from horkos.errors.entry import REPORT, ErrorCode, entry
 
 BUG = f"report it with the bug report form, {REPORT}, attaching the log files"
@@ -339,6 +340,7 @@ ENTRIES: dict[str, ErrorCode] = dict((
           "horkos restore --undo found no pre-restore backup in the state folder's backups folder.",
           ("No restore has run in this state folder.", "The pre-restore backups were deleted."),
           ("run horkos backup list for the backups there are.",)),
+    *ACCESS_ENTRIES,
 ))
 # fmt: on
 """Every code but the config's, by code."""

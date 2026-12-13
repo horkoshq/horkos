@@ -11,6 +11,7 @@ def test_the_defaults_listen_on_loopback_and_believe_no_one() -> None:
     assert (server.allowed_hosts, server.allowed_origins, server.trusted_proxies) == ((), (), ())
     assert server.trust_socket_proxy is False
     assert (server.max_request_bytes, server.shutdown_timeout) == (1048576, 10)
+    assert server.session_idle_hours == 12
 
 
 @pytest.mark.parametrize("host", ["127.0.0.1", "::1", "localhost"])
@@ -169,6 +170,9 @@ def test_trusting_every_address_is_refused(proxy: str) -> None:
         ("shutdown_timeout", 0, "Input should be greater than 0"),
         ("shutdown_timeout", 301, "Input should be less than or equal to 300"),
         ("shutdown_timeout", True, "Input should be a valid number"),
+        ("session_idle_hours", 0, "Input should be greater than or equal to 1"),
+        ("session_idle_hours", 169, "Input should be less than or equal to 168"),
+        ("session_idle_hours", 1.5, "Input should be a valid integer"),
     ],
 )
 def test_the_limits_are_strict_numbers_in_range(key: str, value: object, message: str) -> None:

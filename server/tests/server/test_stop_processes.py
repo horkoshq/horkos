@@ -24,6 +24,7 @@ from pathlib import Path
 
 import pytest
 
+from horkos.access import ACCESS_TOKEN, read_token
 from horkos.output import ExitCode
 from horkos.state import SERVER, StateLock, running_server
 from horkos.state.holder import HOLDER_NAME
@@ -37,8 +38,8 @@ from tests.server.kit import add_test_routes
 
 real = lifecycle.create_app
 
-def with_test_routes(context):
-    app = real(context)
+def with_test_routes(*args):
+    app = real(*args)
     add_test_routes(app)
     return app
 
@@ -97,6 +98,7 @@ def _stopped_cleanly(process: Process, folder: Path, reason: str) -> None:
     assert not (folder / "ledger.db-wal").exists()  # The ledger was closed.
     assert (folder / "ledger.db").is_file()
     assert not (folder / HOLDER_NAME).exists()
+    assert not (folder / ACCESS_TOKEN).exists()  # Removed after the listeners closed.
     assert running_server(folder) is None
     StateLock.acquire(folder, SERVER).release()
 
@@ -151,7 +153,7 @@ def test_a_second_request_forces_the_exit(tmp_path: Path) -> None:
     """With a slow request in flight the first request waits for it, up to shutdown_timeout; a
     second one exits at once, with 1, and the OS frees the lock."""
     with room(tmp_path, group=True) as (process, url, folder):
-        thread = threading.Thread(target=_slow, args=(url,), daemon=True)
+        thread = threading.Thread(target=_slow, args=(url, read_token(folder)), daemon=True)
         thread.start()
         time.sleep(0.5)  # The request is in flight.
         _ask(process)
@@ -167,8 +169,11 @@ def test_a_second_request_forces_the_exit(tmp_path: Path) -> None:
     assert running_server(folder) is None
 
 
-def _slow(url: str) -> None:
+def _slow(url: str, token: str) -> None:
     """A request to the test's own server that takes 30 seconds, unless the server ends first."""
-    request = urllib.request.Request(f"{url}/test/slow?seconds=30", data=b"", method="POST")  # noqa: S310
+    headers = {"Authorization": f"Bearer {token}"}
+    request = urllib.request.Request(  # noqa: S310
+        f"{url}/test/slow?seconds=30", data=b"", method="POST", headers=headers
+    )
     with contextlib.suppress(OSError):  # Cut off by the forced exit: URLError is an OSError.
         urllib.request.urlopen(request, timeout=60).close()  # noqa: S310

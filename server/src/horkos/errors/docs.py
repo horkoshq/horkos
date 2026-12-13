@@ -21,7 +21,8 @@ ERRORS = Path("docs/reference/errors.md")
 EVENTS_PAGE = Path("docs/reference/log-events.md")
 AREAS = {
     "internal": "Unexpected errors", "input": "Input", "server": "Server",
-    "request": "Requests", "state": "State folder", "ledger": "Ledger", "secrets": "Secrets",
+    "request": "Requests", "auth": "Access token", "client": "CLI to server",
+    "state": "State folder", "ledger": "Ledger", "secrets": "Secrets",
     "config": "Configuration", "check": "Checks", "sample": "Sample repo", "engine": "Engines",
     "logs": "Logs", "backup": "Backups", "restore": "Restores",
 }  # fmt: skip

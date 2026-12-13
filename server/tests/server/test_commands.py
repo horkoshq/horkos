@@ -151,6 +151,7 @@ def test_serve_runs_for_real_until_ctrl_c(tmp_path: Path, monkeypatch: pytest.Mo
     events = [json.loads(line)["event"] for line in err.splitlines()]
     assert events == [
         "server.starting",
+        "auth.token_created",
         "server.listening",
         "request.completed",
         "server.stopping",

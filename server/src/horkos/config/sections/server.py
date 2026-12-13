@@ -2,6 +2,8 @@
 
 Every key here only adds: a listener, a name, an origin, a proxy. None turns a check off, so a
 config can open the room to the proxy you run, never to any web page or any user on the machine.
+None turns the access token off either (docs/adr/0009-local-access-token.md): session_idle_hours
+only sets how long an unused browser session lasts.
 See docs/adr/0007-room-server-security-model.md and docs/guides/behind-a-proxy.md.
 """
 
@@ -159,6 +161,9 @@ RequestBytes = Annotated[int, Strict(), Field(ge=1024, le=64 * 1024 * 1024)]
 Seconds = Annotated[float, Strict(), Field(gt=0, le=300, allow_inf_nan=False)]
 """A number of seconds, more than 0 and up to 300 (5 minutes)."""
 
+IdleHours = Annotated[int, Strict(), Field(ge=1, le=168)]
+"""A whole number of hours, from 1 to 168 (a week)."""
+
 
 class TlsFiles(ConfigModel):
     """The certificate and private key the server's TCP listener serves TLS with. Set both, or
@@ -244,3 +249,9 @@ class ServerSection(ConfigModel):
     shutdown_timeout: Seconds = Field(default=10, examples=[10])
     """How long the server waits, in seconds, for requests in progress when it stops, from just
     over 0 to 300. Requests still running then are cut off."""
+
+    session_idle_hours: IdleHours = Field(default=12, examples=[12])
+    """How long a browser signed in with horkos open stays signed in while unused, in hours, from
+    1 to 168. It also ends when you sign out, rotate the token or stop the server. There's no
+    setting to turn the access token off, to keep it past a server start, or to put it in a URL:
+    each would let a web page or another user on this machine drive the room."""
