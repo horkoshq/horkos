@@ -88,6 +88,7 @@ from horkos.config.schema import (
     value_text,
 )
 from horkos.config.sections.agents import Agent, Agents
+from horkos.config.sections.backups import AgeRecipient, BackupsSection
 from horkos.config.sections.engine import (
     ClaudeCodeEngine,
     Engine,
@@ -129,9 +130,11 @@ __all__ = [
     "NAME_PART",
     "SCHEMA_URL",
     "SECTIONS_BY_NAME",
+    "AgeRecipient",
     "Agent",
     "Agents",
     "Applied",
+    "BackupsSection",
     "Capabilities",
     "Choice",
     "ClaudeCodeEngine",

@@ -7,9 +7,9 @@ with a double underscore, never reads one as an override of horkos.yaml. A name 
 `-file`, which would read as another secret's _FILE variable.
 
 KNOWN_SECRETS holds one entry per secret a feature needs. Each entry arrives with its feature
-(P1.9-1, P3.7, P5.1 to P5.3, P5.13), so today it's empty: `horkos secret` takes any other name
-only with --custom, for plugins. A format hint only ever warns: formats change, and a wrong guess
-must never stop someone storing a real key.
+(P1.9-1, P3.7, P5.1 to P5.3, P5.13); today it holds backup-passphrase, for encrypted backups
+(P1.1-6). `horkos secret` takes any other name only with --custom, for plugins. A format hint
+only ever warns: formats change, and a wrong guess must never stop someone storing a real key.
 """
 
 import re
@@ -107,7 +107,13 @@ class KnownSecret:
     hint: FormatHint | None = None
 
 
-KNOWN_SECRETS: dict[SecretName, KnownSecret] = {}
+BACKUP_PASSPHRASE = KnownSecret(
+    SecretName.parse("backup-passphrase"),
+    "The passphrase horkos backup --encrypt and horkos restore use without asking, for scripts.",
+    "encrypted backups (horkos backup)",
+    "project",
+)
+KNOWN_SECRETS: dict[SecretName, KnownSecret] = {BACKUP_PASSPHRASE.name: BACKUP_PASSPHRASE}
 """Every secret a feature asks for, by name. Each feature's unit adds its own entry."""
 
 

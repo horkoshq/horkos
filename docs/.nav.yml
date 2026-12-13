@@ -17,6 +17,7 @@ nav:
       - How Horkos works: concepts/how-horkos-works.md
   - Guides:
       - Logs: guides/logs.md
+      - Backups: guides/backups.md
       - Behind a proxy: guides/behind-a-proxy.md
   - Reference:
       - Configuration: reference/configuration.md

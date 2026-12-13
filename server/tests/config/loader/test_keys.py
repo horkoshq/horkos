@@ -42,6 +42,7 @@ def test_the_keys_are_read_from_the_models() -> None:
             "max_total_mb": None,
             "keep_days": None,
         },
+        "backups": {"destination": None, "encrypt_to": ListOf(None)},
         "agents": ListOf(
             {
                 "id": None,
@@ -117,6 +118,7 @@ def test_single_values_leave_lists_out() -> None:
         "logging.max_file_mb",
         "logging.max_total_mb",
         "logging.keep_days",
+        "backups.destination",
         "engine.kind",
         "engine.script",
         "engine.time_scale",

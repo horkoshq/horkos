@@ -24,6 +24,8 @@ Horkos keeps these in its state folder, inside your own user account:
 
 The documentation will give the location of the state folder on each operating system.
 
+Backups made with `horkos backup` stay where you put them: Horkos never uploads them. They hold no secrets, and you can encrypt them with a passphrase or an age key.
+
 Treat this folder as sensitive. Transcripts and logs can hold your code, command output and anything else an agent has read.
 
 ## What leaves your machine, and only when you configure it

@@ -35,6 +35,10 @@ def full_example() -> dict[str, Any]:
             "max_total_mb": 100,
             "keep_days": 14,
         },
+        "backups": {
+            "destination": "/mnt/backup-disk/horkos",
+            "encrypt_to": ["age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p"],
+        },
         "agents": [
             {
                 "id": "lead",

@@ -13,3 +13,10 @@ useDefault = true
 # checks that no other allowed signers file does. See server/src/horkos/sample/data/README.md.
 description = "The sample repo's published test signing key, which nothing trusts"
 paths = ['''^server/src/horkos/sample/data/test_signing_key$''']
+
+[[allowlists]]
+# age public keys, such as the one in age's own README that the backups docs and tests use. A
+# public key is public by design: a backup is encrypted to it, and only its private key, an
+# AGE-SECRET-KEY-1... line this pattern never matches, can decrypt one. Bech32, 58 characters.
+description = "age public keys (age1...), which are public by design"
+regexes = ['''^age1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{58}$''']

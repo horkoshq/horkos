@@ -151,7 +151,7 @@ def test_json_for_every_key_and_for_a_section(tmp_path: Path) -> None:
     document = json.loads(explain("--json")[1])
     assert document["file"] == "horkos.yaml"
     assert document["keys"][0]["key"] == "version"
-    assert len(document["keys"]) == 33
+    assert len(document["keys"]) == 34
     section = json.loads(explain("--json", "server")[1])
     assert [each["key"] for each in section["keys"]] == [
         "server.host",
@@ -164,4 +164,4 @@ def test_json_for_every_key_and_for_a_section(tmp_path: Path) -> None:
         "server.shutdown_timeout",
     ]
     defaults = json.loads(explain("--json", "--defaults")[1])
-    assert len(defaults["keys"]) == 42
+    assert len(defaults["keys"]) == 43

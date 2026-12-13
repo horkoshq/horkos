@@ -127,7 +127,7 @@ Run the licence check and the audit locally with `just security`, or one at a ti
 
 **When the licence check fails**, follow [Licence check](docs/reference/licence-check.md): it says when the licence is one already allowed under another name, when to add an exception with its reason, and when to replace the dependency.
 
-**Tool versions updated by hand.** Dependabot does not update these files, so update them in a pull request of their own: `web/.node-version`, `desktop/rust-toolchain.toml`, `.just-version` with the checksums in `.just-checksums`, and `required-version` in `server/pyproject.toml`.
+**Tool versions updated by hand.** Dependabot does not update these files, so update them in a pull request of their own: `web/.node-version`, `desktop/rust-toolchain.toml`, `.just-version` with the checksums in `.just-checksums`, `.age-version` with the checksums in `.age-checksums` (age, which CI installs with `scripts/install-age.py` for the encrypted backup tests), and `required-version` in `server/pyproject.toml`.
 
 ## Private term scan
 

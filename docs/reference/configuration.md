@@ -20,6 +20,7 @@ read [Configuration](../get-started/configuration.md). Editors check the file ag
 | [`paths`](#paths) | yes | Where the project's code is, and where Horkos keeps its own files. |
 | [`server`](#server) | no | Where the room server listens. |
 | [`logging`](#logging) | no | How much Horkos logs, and how long it keeps the log files. |
+| [`backups`](#backups) | no | Where horkos backup writes, and the age keys it encrypts to by default. |
 | [`agents`](#agents) | yes | The agents in the room, each with the role file it follows. |
 | [`engine`](#engine) | no | What runs the agents' sessions. It defaults to claude-code. |
 | [`models`](#models) | no | The model and effort level each agent runs at: a default, presets, and a choice for a role. An agent can override them too. |
@@ -362,6 +363,34 @@ How many days a log file is kept after its last record, from 1 to 3650.
 logging:
   keep_days: 14
 ```
+
+## backups
+
+Where horkos backup writes, and the age keys it encrypts to by default.
+
+- **Type:** section
+- **Required:** no
+
+### `backups.destination`
+
+The folder horkos backup writes to when --output isn't given, read from the folder holding horkos.yaml, with ~ as your home folder. Without it, the backups folder in the project's state folder. Keep copies on another disk too: a backup on the same disk doesn't survive that disk.
+
+- **Type:** text or null, not empty
+- **Default:** `null`
+- **Environment:** `HORKOS_BACKUPS__DESTINATION`
+
+```yaml
+backups:
+  destination: /mnt/backup-disk/horkos
+```
+
+### `backups.encrypt_to`
+
+The age public keys every backup is encrypted to, the one a restore makes first included, so making one needs nothing secret. Keep the matching private key offline: you need it to restore. Empty, backups are encrypted only when you ask with --encrypt or --to.
+
+- **Type:** list
+- **Default:** `[]`
+- **Environment:** not settable from the environment
 
 ## agents
 
@@ -856,6 +885,10 @@ logging:
   max_file_mb: 10
   max_total_mb: 100
   keep_days: 14
+backups:
+  destination: /mnt/backup-disk/horkos
+  encrypt_to:
+    - age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p
 agents:
   - id: lead
     name: Lead

@@ -50,3 +50,10 @@ Each log record's `event` names what kind of thing happened. Names are stable: f
 | `python.unraisable` | error | horkos.process | Python ignored an exception it couldn't raise, such as one in \_\_del\_\_. |
 | `python.warning` | warning | horkos.process | Python issued a warning, such as a deprecation. |
 | `library.logged` | any | aiohttp | A library such as aiohttp logged a record of its own. |
+| `backup.created` | info | horkos.backups | A backup was made and verified: its path, project, event count, last seq, whether it's encrypted and how long it took. Never a key or passphrase. |
+| `backup.verified` | info | horkos.backups | horkos backup verify passed every check on a backup: its path, project, event count and how long it took. |
+| `restore.started` | info | horkos.backups | A restore began, after its preview was confirmed: the backup, its project and events, and the current ledger's events. |
+| `restore.completed` | info | horkos.backups | A restore finished: the backup, its events, the pre-restore backup's path and how long it took. |
+| `restore.rolled_back` | error | horkos.backups | A restore failed part way and was rolled back: the backup, what was put back, and the cause. |
+| `restore.recovered` | warning | horkos.backups | A restore the machine stopped part way was rolled back when the state lock was next taken: the backup, what was put back, the pre-restore backup. |
+| `restore.undone` | info | horkos.backups | horkos restore --undo put back the state before the last restore: the pre-restore backup used, its events, and the new pre-restore backup. |

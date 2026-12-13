@@ -28,6 +28,8 @@ WRITES_OTHER_FILES = {
     SOURCE / "horkos" / "state": "server.lock and server.json, in the state folder",
     SOURCE / "horkos" / "logs" / "files.py": "the log files, in the state folder's logs folder",
     SOURCE / "horkos" / "errors" / "docs.py": "the generated errors and log events pages in docs/",
+    SOURCE / "horkos" / "backups": "backup files, a restore's staging and journal, and show's "
+    "config snapshot, which is written only into an empty folder, never over horkos.yaml",
 }
 WRITE_METHODS = {"write_text", "write_bytes", "touch", "rename", "symlink_to", "hardlink_to"}
 WRITE_FUNCTIONS = {

@@ -1,0 +1,13 @@
+# The SHA-256 of each age release archive that scripts/install-age.py installs, for the version
+# in .age-version. CI installs age with it, so the encrypted backup tests run on every system.
+#
+# Format: `<sha256>  <target>`, one release target per line. The archive is
+# age-<version>-<target>.tar.gz, or .zip for Windows. To move to another version, change
+# .age-version, then copy each archive's digest from that release's assets:
+# https://github.com/FiloSottile/age/releases
+1e85787809b37cd1917f67029f47f47ee9c9940545beb1f60e08ee5feac3fade  darwin-amd64
+4df1e454ac5385da12332df159e74c1c834cd59aac80dc084d0dcac3a9ce4876  darwin-arm64
+63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  linux-amd64
+2d6f8a8c3eb30f365103993601a71fce71e57eeccf6a4c43c42192f899eab436  linux-arm64
+127128b0b996b289f83515cf623665c720260cbfbb3546fbf5954e5f50b7b45f  windows-amd64
+30ba340886f9841ba92b6b53c486356ba80d6f8646894e7397cce73d7b5d22a3  windows-arm64

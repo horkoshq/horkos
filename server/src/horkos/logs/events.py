@@ -110,4 +110,19 @@ r("python.unraisable", "error", "horkos.process", "Python ignored an exception i
   "such as one in __del__.")
 r("python.warning", "warning", "horkos.process", "Python issued a warning, such as a deprecation.")
 r("library.logged", None, "aiohttp", "A library such as aiohttp logged a record of its own.")
+BACKUPS = "horkos.backups"
+r("backup.created", "info", BACKUPS, "A backup was made and verified: its path, project, "
+  "event count, last seq, whether it's encrypted and how long it took. Never a key or passphrase.")
+r("backup.verified", "info", BACKUPS, "horkos backup verify passed every check on a backup: its "
+  "path, project, event count and how long it took.")
+r("restore.started", "info", BACKUPS, "A restore began, after its preview was confirmed: the "
+  "backup, its project and events, and the current ledger's events.")
+r("restore.completed", "info", BACKUPS, "A restore finished: the backup, its events, the "
+  "pre-restore backup's path and how long it took.")
+r("restore.rolled_back", "error", BACKUPS, "A restore failed part way and was rolled back: the "
+  "backup, what was put back, and the cause.")
+r("restore.recovered", "warning", BACKUPS, "A restore the machine stopped part way was rolled back "
+  "when the state lock was next taken: the backup, what was put back, the pre-restore backup.")
+r("restore.undone", "info", BACKUPS, "horkos restore --undo put back the state before the last "
+  "restore: the pre-restore backup used, its events, and the new pre-restore backup.")
 # fmt: on

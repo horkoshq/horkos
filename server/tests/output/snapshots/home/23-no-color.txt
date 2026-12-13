@@ -67,6 +67,11 @@
        Read the logs,
        or one error in
        full
+     horkos backup
+       Make a verified
+       backup
+     horkos restore <file>
+       Restore a backup
    Checks
      horkos check lines
        Find
