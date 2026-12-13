@@ -2,6 +2,7 @@
 nothing written, in words and with --json. horkos config migrate, config set and unset, and
 horkos ledger migrate use them."""
 
+from collections.abc import Sequence
 from typing import Annotated, NoReturn
 
 import typer
@@ -33,10 +34,12 @@ def stop(
     what: str,
     fix: str | list[str],
     code: ExitCode = ExitCode.FAILED,
+    detail: Sequence[str] = (),
 ) -> NoReturn:
-    """End with nothing written: the error and its fix, also in the JSON document."""
+    """End with nothing written: the error, its detail lines and its fix, or with --json, the
+    error and the fix in the JSON document, whose other fields carry the detail."""
     if out.json_mode:
         fixes: list[JsonValue] = [fix] if isinstance(fix, str) else list(fix)
         out.json(result | {"ok": False, "applied": False, "error": what, "fix": fixes})
         raise typer.Exit(code)
-    out.fail(what, fix, code)
+    out.fail(what, fix, code, detail)

@@ -257,17 +257,24 @@ class Console:
             line += f" Run {self.accent(command)}{' ' + clean(purpose) if purpose else ''}."
         self.emit(f"\n{line}" if self._wrote else line)
 
-    def error(self, what: str, fix: str | Sequence[str] = ()) -> None:
-        """`error: <what happened>` on standard error, then each fix on a `fix:` line."""
+    def error(self, what: str, fix: str | Sequence[str] = (), detail: Sequence[str] = ()) -> None:
+        """`error: <what happened>` on standard error, each detail line indented by two spaces
+        under it, then each fix on a `fix:` line."""
         self.emit(f"error: {clean(what)}", err=True)
+        for line in detail:
+            self.emit(f"  {clean(line)}", err=True)
         for line in [fix] if isinstance(fix, str) else fix:
             self.emit(f"fix: {clean(line)}", err=True)
 
     def fail(
-        self, what: str, fix: str | Sequence[str], code: ExitCode = ExitCode.FAILED
+        self,
+        what: str,
+        fix: str | Sequence[str],
+        code: ExitCode = ExitCode.FAILED,
+        detail: Sequence[str] = (),
     ) -> NoReturn:
-        """Print the error and its fix, then exit with `code`."""
-        self.error(what, fix)
+        """Print the error, its detail lines and its fix, then exit with `code`."""
+        self.error(what, fix, detail)
         raise typer.Exit(code)
 
     def json(self, document: Mapping[str, JsonValue]) -> None:

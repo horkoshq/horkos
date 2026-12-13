@@ -1,6 +1,7 @@
 """horkos serve: the flags, the ready line, and the errors with their fixes and exit codes."""
 
 import json
+import os
 import signal
 import socket
 import sqlite3
@@ -16,8 +17,10 @@ from typer.testing import CliRunner
 from horkos.cli import app
 from horkos.config import LoadedConfig
 from horkos.ledger import LedgerStore
+from horkos.output import ExitCode
 from horkos.server import ServeError, ServeOptions
 from horkos.server import lifecycle as real
+from horkos.state import StateLock
 from tests.server.kit import write_config
 
 runner = CliRunner()
@@ -158,3 +161,55 @@ def _request_then_interrupt(url: str, answer: Callable[[int], object]) -> Callab
         signal.raise_signal(signal.SIGINT)
 
     return run
+
+
+def test_a_held_state_folder_is_refused_with_exit_4_and_who_holds_it(tmp_path: Path) -> None:
+    """The whole refusal, word for word, while a server in this process holds the folder."""
+    (tmp_path / "state").mkdir()
+    with StateLock.acquire(tmp_path / "state", "server") as lock:
+        lock.listening(("http://127.0.0.1:8787",))
+        code, out, err = serve(tmp_path, "--port", "0")
+    started = lock.holder.started.astimezone()
+    assert (code, out) == (ExitCode.REFUSED, "")
+    assert err.splitlines() == [
+        "error: Another Horkos server is already using this state folder.",
+        f"  Process {os.getpid()} started at {started:%H:%M} (just now), Horkos "
+        f"{lock.holder.version}, listening on http://127.0.0.1:8787.",
+        "fix: stop that server (Ctrl+C in its terminal), or point this one at another state "
+        "folder with paths.state or --ledger.",
+    ]
+    assert not (tmp_path / "state" / "ledger.db").exists()
+
+
+def test_json_mode_carries_the_holders_fields(tmp_path: Path) -> None:
+    (tmp_path / "state").mkdir()
+    with StateLock.acquire(tmp_path / "state", "ledger migrate") as lock:
+        code, out, _ = serve(tmp_path, "--port", "0", "--json")
+    assert code == ExitCode.REFUSED
+    assert json.loads(out) == {
+        "command": "horkos serve",
+        "ok": False,
+        "error": "The command horkos ledger migrate is already using this state folder.",
+        "fix": [
+            "wait for it to finish, or point this one at another state folder with paths.state "
+            "or --ledger."
+        ],
+        "holder": lock.holder.data(),
+    }
+
+
+def test_json_mode_reports_any_serve_error_as_one_document(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refused(loaded: LoadedConfig, options: ServeOptions) -> None:
+        raise ServeError("Port 8787 on 127.0.0.1 is in use.", "pick another port.")
+
+    monkeypatch.setattr("horkos.server.commands.run_server", refused)
+    code, out, _ = serve(tmp_path, "--json")
+    assert code == ExitCode.CONFIG
+    assert json.loads(out) == {
+        "command": "horkos serve",
+        "ok": False,
+        "error": "Port 8787 on 127.0.0.1 is in use.",
+        "fix": ["pick another port."],
+    }

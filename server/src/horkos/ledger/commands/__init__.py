@@ -1,10 +1,11 @@
 """The `horkos ledger` commands: list, show, stats, export, path and check, which only read,
 and migrate, the one that writes.
 
-The commands that read open the ledger read-only, so they work while the room server writes,
-and can never change it. migrate backs the ledger up before it changes the schema, and needs the
-server stopped. The commands live here so the library in horkos.ledger stays free of Typer.
-cli.py adds ledger_app to the root app.
+The commands that read open the ledger read-only and take no lock, so they work while the room
+server writes, and can never change it. migrate backs the ledger up before it changes the schema,
+holding the state folder's lock (horkos.state), so it's refused while the server runs. The
+commands live here so the library in horkos.ledger stays free of Typer. cli.py adds ledger_app to
+the root app.
 """
 
 from horkos.ledger.commands.check import check_command
@@ -77,8 +78,8 @@ command(
     ledger_app,
     "migrate",
     help="Update an older ledger to the schema this Horkos uses: show the steps, ask, back the "
-    "ledger up and check the backup, then run each step. Stop the room server first: nothing "
-    "keeps it out yet. --check only says whether it's needed.",
+    "ledger up and check the backup, then run each step. It takes the state folder's lock, so "
+    "it's refused while the room server runs. --check only says whether it's needed.",
     group=HISTORY,
     description="Update an older ledger, after a backup",
 )(migrate_command)

@@ -4,6 +4,8 @@ The flags set server keys through the config loader's flag layer, so horkos conf
 where each value came from and the config's checks apply to them: --host takes a loopback address
 only. Once listening, it prints one line, where it listens; the logs go to stderr. A config
 problem, a port in use, a bad TLS file or a missing state folder prints with its fix and exits 3.
+A state folder another server or command holds is refused with exit 4, naming who holds it; with
+--json, the error, the fix and the holder's fields are one JSON document on stdout.
 """
 
 from enum import StrEnum
@@ -102,7 +104,11 @@ def serve_command(
     try:
         run_server(loaded, options)
     except ServeError as error:
-        out.fail(error.what, error.fix, error.code)
+        if out.json_mode:
+            document = {"command": "horkos serve", "ok": False, "error": error.what}
+            out.json(document | {"fix": [error.fix]} | error.data)
+            raise typer.Exit(error.code) from None
+        out.fail(error.what, error.fix, error.code, error.detail)
 
 
 def register(app: typer.Typer) -> None:
