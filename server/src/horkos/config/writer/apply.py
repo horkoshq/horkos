@@ -46,6 +46,7 @@ def apply_plan(plan: Plan) -> Applied:
         raise WriteError(
             f"The change to {name} has problems, so nothing was written.",
             "Correct each problem, then make the change again.",
+            code="config.change-has-problems",
         )
     if plan.unchanged:
         return Applied(plan.edits, ())
@@ -74,7 +75,7 @@ def _refuse_stale(files: tuple[FileChange, ...]) -> None:
             now = None
         if now != change.fingerprint:
             what = f"{change.name} changed since it was read."
-            raise WriteError(what, "Review the change again.")
+            raise WriteError(what, "Review the change again.", code="config.changed-since-read")
 
 
 def _config_mode(plan: Plan) -> int:
@@ -109,6 +110,7 @@ def _put_back(written: list[FileChange], made: list[Path]) -> list[str]:
 
 
 def _failed(change: FileChange, error: WriteError | OSError, left: list[str]) -> WriteError:
+    code = error.code if isinstance(error, WriteError) else WriteError.code
     if isinstance(error, WriteError):
         what, fix = error.message, error.fix
     else:
@@ -118,5 +120,6 @@ def _failed(change: FileChange, error: WriteError | OSError, left: list[str]) ->
         return WriteError(
             f"{what} {', '.join(left)} couldn't be put back, and may hold the new text.",
             f"Check {', '.join(left)}. {fix}",
+            code=code,
         )
-    return WriteError(f"{what} Every file was put back as it was.", fix)
+    return WriteError(f"{what} Every file was put back as it was.", fix, code=code)

@@ -49,6 +49,7 @@ class InventoryError(CheckError):
     """A source's command failed, or its output is not in the expected format."""
 
     fix = "check that the source's command runs on its own from the repository root, then retry."
+    code = "check.tool-failed"
 
 
 @dataclass(frozen=True, slots=True)

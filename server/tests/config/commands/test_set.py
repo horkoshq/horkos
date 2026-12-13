@@ -101,6 +101,7 @@ def test_an_edit_made_while_it_asks_is_never_overwritten(
     assert result.exit_code == 1
     assert result.stderr == (
         "error: horkos.yaml changed since it was read.\nfix: Review the change again.\n"
+        + "code: config.changed-since-read\n"
     )
     assert config_text(tmp_path) == edited
 
@@ -140,6 +141,7 @@ def test_a_value_that_fails_the_checks_shows_the_problems_and_writes_nothing(
     assert result.stderr == (
         "error: with this change, horkos.yaml has 1 problem, so nothing was written.\n"
         "fix: correct each problem, then run the command again.\n"
+        + "code: config.change-has-problems\n"
     )
     assert config_text(tmp_path) == CONFIG
 
@@ -170,48 +172,58 @@ def test_an_item_that_isnt_there_is_a_problem(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("args", "error"),
+    ("args", "error", "code"),
     [
         (
             ("server.prot", "1"),
             "error: horkos.yaml has no key server.prot.\nfix: did you mean server.port? Run "
             "horkos config explain --defaults to list every key.\n",
+            "config.no-such-key",
         ),
         (
             ("Server", "1"),
             "error: horkos.yaml has no key Server.\nfix: did you mean server? Run horkos config "
             "explain --defaults to list every key.\n",
+            "config.no-such-key",
         ),
         (
             ("server", "1"),
             "error: server holds more than one value, and only a single value can be set here.\n"
             "fix: edit horkos.yaml to change server.\n",
+            "config.cant-set-here",
         ),
         (
             ("agents[0]", "1"),
             "error: agents[0] holds more than one value, and only a single value can be set "
             "here.\nfix: edit horkos.yaml to change agents[0].\n",
+            "config.cant-set-here",
         ),
         (
             ("server.port", "[8800]"),
             "error: Lists and mappings can't be set here.\nfix: edit horkos.yaml to change "
             "server.port.\n",
+            "config.cant-set-here",
         ),
         (
             ("server.port", "'8800"),
             "error: '8800 isn't one value: A quote opened here is never closed. Add the closing "
             "quote.\nfix: put the value in quotes.\n",
+            "config.cant-set-here",
         ),
-        (("version", "2"), "error: version changes only through horkos config migrate.\n"),
+        (
+            ("version", "2"),
+            "error: version changes only through horkos config migrate.\n",
+            "config.cant-edit",
+        ),
     ],
 )
 def test_a_setting_that_cant_be_set_here_is_a_usage_error(
-    tmp_path: Path, args: tuple[str, ...], error: str
+    tmp_path: Path, args: tuple[str, ...], error: str, code: str
 ) -> None:
     write_config(tmp_path)
     result = run(*args, "--yes")
     assert result.exit_code == 2
-    assert result.stderr == error
+    assert result.stderr == f"{error}code: {code}\n"
     assert config_text(tmp_path) == CONFIG
 
 

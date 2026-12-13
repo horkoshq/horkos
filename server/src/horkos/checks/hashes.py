@@ -110,7 +110,9 @@ def file_digest(path: Path, shown: str = "") -> str:
             return hashlib.file_digest(handle, "sha256").hexdigest()
     except OSError as error:
         name = shown or path.as_posix()
-        raise CheckError(f"can't read {name}: {error.strerror or error}", READ_FIX) from error
+        raise CheckError(
+            f"can't read {name}: {error.strerror or error}", READ_FIX, code="check.cant-read"
+        ) from error
 
 
 def check_entries(root: Path, entries: Iterable[Entry]) -> list[Problem]:

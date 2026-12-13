@@ -85,6 +85,7 @@ def list_command(
             "--follow shows the newest events, so it takes no --before.",
             "leave out --before, or --follow.",
             ExitCode.USAGE,
+            error_code="ledger.bad-filter",
         )
     where: EventFilter = build_filter(out, stream, type_, actor, since, until, before)
     options: dict[str, object] = {

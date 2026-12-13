@@ -57,6 +57,7 @@ class EventFilter:
             raise LedgerError(
                 f"The type {self.type!r} isn't a type or a prefix of one.",
                 "give a type such as ask.created, or a prefix ending in a dot, such as ask.",
+                code="ledger.bad-filter",
             )
 
     def matches(self, event: StoredEvent) -> bool:

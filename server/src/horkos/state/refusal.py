@@ -18,6 +18,8 @@ ELSEWHERE = "or point this one at another state folder with paths.state or --led
 
 
 class StateLocked(Exception):  # noqa: N818 (named for what happened)
+    code = "state.locked"
+
     """Another process holds the lock on `folder`. `holder` is what its server.json says, or None
     when that can't be read."""
 

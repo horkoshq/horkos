@@ -65,7 +65,7 @@ def test_an_event_newer_than_horkos_knows(monkeypatch: pytest.MonkeyPatch) -> No
     assert shown.exit_code == 1
     assert shown.stderr == (
         "error: Event 8 is ask.created version 2, and this Horkos knows it only up to version 1.\n"
-        "fix: update Horkos: a newer one wrote this event.\n"
+        "fix: update Horkos: a newer one wrote this event.\n" + "code: ledger.event-too-new\n"
     )
     exported = runner.invoke(app, ["ledger", "export", "--current", "--output", "all.jsonl"])
     assert exported.exit_code == 1
@@ -84,5 +84,5 @@ def test_the_viewing_commands_refuse_an_older_ledger(
         assert result.stderr == (
             f"error: This ledger is version 1, and this Horkos reads version 3: {path}.\n"
             "fix: run horkos ledger migrate, which backs it up first. Once the room server "
-            "writes the ledger, it does the same when it starts.\n"
+            "writes the ledger, it does the same when it starts.\n" + "code: ledger.older-version\n"
         )

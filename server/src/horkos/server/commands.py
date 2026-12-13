@@ -17,7 +17,8 @@ import typer
 
 from horkos.config import ConfigLoadError, load_config
 from horkos.config.commands import ConfigOption, show_problems
-from horkos.output import GET_STARTED, Console, command
+from horkos.logs import BadLogLevel
+from horkos.output import GET_STARTED, Console, ExitCode, command
 from horkos.server.context import ServeError
 from horkos.server.lifecycle import ServeOptions, run_server
 from horkos.state.locate import LedgerOption
@@ -28,6 +29,7 @@ class LogLevel(StrEnum):
     INFO = "info"
     WARNING = "warning"
     ERROR = "error"
+    CRITICAL = "critical"
 
 
 class LogFormatChoice(StrEnum):
@@ -53,7 +55,15 @@ SocketOption = Annotated[
         show_default=False,
     ),
 ]
-LevelOption = Annotated[LogLevel, typer.Option("--log-level", help="The lowest level to log.")]
+LevelOption = Annotated[
+    LogLevel | None,
+    typer.Option(
+        "--log-level",
+        help="The lowest level to log, to the files and the screen both. Without it, "
+        "HORKOS_LOG_LEVEL, then logging.level and logging.console_level, then info.",
+        show_default=False,
+    ),
+]
 FormatOption = Annotated[
     LogFormatChoice | None,
     typer.Option(
@@ -71,7 +81,7 @@ def serve_command(
     host: HostOption = None,
     port: PortOption = None,
     socket: SocketOption = None,
-    log_level: LevelOption = LogLevel.INFO,
+    log_level: LevelOption = None,
     log_format: FormatOption = None,
 ) -> None:
     """Start the room server, and run it until Ctrl+C, horkos stop or another stop request."""
@@ -91,18 +101,22 @@ def serve_command(
 
     options = ServeOptions(
         ledger=ledger,
-        log_level=log_level.value,
+        log_level=log_level.value if log_level else None,
         log_format=log_format.value if log_format else None,
         on_ready=ready,
     )
     try:
         run_server(loaded, options)
-    except ServeError as error:
+    except (ServeError, BadLogLevel) as error:
+        exit_code = error.exit_code if isinstance(error, ServeError) else ExitCode.USAGE
+        error_id = error.error_id if isinstance(error, ServeError) else ""
         if out.json_mode:
             document = {"command": "horkos serve", "ok": False, "error": error.what}
-            out.json(document | {"fix": [error.fix]} | error.data)
-            raise typer.Exit(error.code) from None
-        out.fail(error.what, error.fix, error.code, error.detail)
+            document |= {"fix": [error.fix], "code": error.code, "error_id": error_id or None}
+            out.json(document | (error.data if isinstance(error, ServeError) else {}))
+            raise typer.Exit(exit_code) from None
+        detail = error.detail if isinstance(error, ServeError) else ()
+        out.fail(error.what, error.fix, exit_code, detail, error_code=error.code, error_id=error_id)
 
 
 def register(app: typer.Typer) -> None:

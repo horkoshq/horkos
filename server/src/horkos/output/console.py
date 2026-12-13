@@ -20,6 +20,7 @@ from typing import NoReturn, TextIO
 import typer
 
 from horkos.output.exit_codes import ExitCode
+from horkos.output.failures import failure_id
 from horkos.output.states import State
 from horkos.output.terminal import (
     ColorMode,
@@ -257,14 +258,27 @@ class Console:
             line += f" Run {self.accent(command)}{' ' + clean(purpose) if purpose else ''}."
         self.emit(f"\n{line}" if self._wrote else line)
 
-    def error(self, what: str, fix: str | Sequence[str] = (), detail: Sequence[str] = ()) -> None:
+    def error(
+        self,
+        what: str,
+        fix: str | Sequence[str] = (),
+        detail: Sequence[str] = (),
+        *,
+        error_code: str = "",
+        error_id: str = "",
+    ) -> None:
         """`error: <what happened>` on standard error, each detail line indented by two spaces
-        under it, then each fix on a `fix:` line."""
+        under it, then each fix on a `fix:` line, then the error's code from the catalogue and,
+        when it was logged, its id: `code: state.locked · id: 7f3a2c1b`."""
         self.emit(f"error: {clean(what)}", err=True)
         for line in detail:
             self.emit(f"  {clean(line)}", err=True)
         for line in [fix] if isinstance(fix, str) else fix:
             self.emit(f"fix: {clean(line)}", err=True)
+        parts = [f"code: {error_code}"] if error_code else []
+        parts += [f"id: {self.accent(error_id, err=True)}"] if error_id else []
+        if parts:
+            self.emit((" | " if self.ascii(err=True) else " · ").join(parts), err=True)
 
     def fail(
         self,
@@ -272,9 +286,15 @@ class Console:
         fix: str | Sequence[str],
         code: ExitCode = ExitCode.FAILED,
         detail: Sequence[str] = (),
+        *,
+        error_code: str,
+        error_id: str = "",
     ) -> NoReturn:
-        """Print the error, its detail lines and its fix, then exit with `code`."""
-        self.error(what, fix, detail)
+        """Print the error, its detail lines, its fix, its code and id, then exit with `code`.
+        In a logged command, the failure is logged here, once, for its id."""
+        error_id = error_id or failure_id(what, list(fix) if not isinstance(fix, str) else fix,
+                                          error_code)  # fmt: skip
+        self.error(what, fix, detail, error_code=error_code, error_id=error_id)
         raise typer.Exit(code)
 
     def json(self, document: Mapping[str, JsonValue]) -> None:

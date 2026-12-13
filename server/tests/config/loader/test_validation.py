@@ -97,7 +97,7 @@ def test_a_missing_key_in_a_list_item_points_at_the_item(tmp_path: Path) -> None
         (
             config(review="review: {}\n"),
             "horkos.yaml:12:1: review: horkos.yaml has no section review. Remove it. The "
-            "sections are project, operator, paths, server, agents, engine and models.",
+            "sections are project, operator, paths, server, logging, agents, engine and models.",
         ),
         (
             config(agents=AGENTS + "    Role: x\n"),

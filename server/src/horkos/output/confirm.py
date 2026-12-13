@@ -30,6 +30,7 @@ def confirm(out: Console, question: str, *, stdin: TextIO | None = None) -> bool
             "pass --yes to answer yes without a terminal, or run the command again in an "
             "interactive terminal.",
             ExitCode.REFUSED,
+            error_code="input.needs-terminal",
         )
     write(out.stdout, f"{clean(question)} [y/N] ")
     answer = _read(source)
@@ -62,6 +63,7 @@ def confirm_typed(
             "run the command again in an interactive terminal. It can't be confirmed from a "
             "script or a pipe.",
             ExitCode.REFUSED,
+            error_code="input.needs-terminal",
         )
     out.emit(clean(value))
     write(out.stdout, f"Type {out.accent(expected)} to {clean(action)}, or press Enter to cancel: ")

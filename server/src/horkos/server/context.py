@@ -8,7 +8,6 @@ under WEBSOCKETS, so any route that upgrades registers its socket for the orderl
 """
 
 import asyncio
-import logging
 import weakref
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -20,9 +19,8 @@ from horkos import __version__
 from horkos.config import LoadedConfig
 from horkos.json_data import JsonData
 from horkos.ledger import Clock, LedgerError, LedgerStore, system_clock
+from horkos.logs import event
 from horkos.output import ExitCode
-
-LOG = logging.getLogger("horkos.server")
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,20 +37,24 @@ class ServerContext:
 
 
 class ServeError(Exception):
-    """Why the server can't start, what to do about it, and the exit code. `detail` lines go
-    under the error; `data` goes into the --json document."""
+    """Why the server can't start, what to do about it, its code in horkos.errors, and the exit
+    code. `detail` lines go under the error; `data` goes into the --json document. `error_id` is
+    set once run_server has logged it, for the command to show."""
 
     def __init__(
         self,
         what: str,
         fix: str,
-        code: ExitCode = ExitCode.CONFIG,
+        *,
+        code: str,
+        exit_code: ExitCode = ExitCode.CONFIG,
         detail: tuple[str, ...] = (),
         data: Mapping[str, JsonData] | None = None,
     ) -> None:
         super().__init__(what)
-        self.what, self.fix, self.code = what, fix, code
+        self.what, self.fix, self.code, self.exit_code = what, fix, code, exit_code
         self.detail, self.data = detail, dict(data or {})
+        self.error_id = ""
 
 
 def open_context(loaded: LoadedConfig, ledger: Path) -> ServerContext:
@@ -61,18 +63,20 @@ def open_context(loaded: LoadedConfig, ledger: Path) -> ServerContext:
     try:
         store = LedgerStore.create(ledger, migrate="auto")
     except (LedgerError, OSError) as error:
-        what, fix = (error.what, error.fix) if isinstance(error, LedgerError) else (str(error), "")
-        raise ServeError(what, fix or "check the ledger's path.", ExitCode.FAILED) from None
+        if isinstance(error, LedgerError):
+            what, fix, code = error.what, error.fix, error.code
+        else:
+            what, fix, code = f"Can't open the ledger at {ledger}: {error}.", "", "ledger.cant-open"
+        fix = fix or "check the ledger's path."
+        raise ServeError(what, fix, code=code, exit_code=ExitCode.FAILED) from error
     if (done := store.migrated) is not None:
-        LOG.info(
-            "Migrated the ledger",
-            extra={
-                "fields": {
-                    "from_version": done.from_version,
-                    "to_version": done.to_version,
-                    "backup": str(done.backup),
-                }
-            },
+        event(
+            "ledger.migrated",
+            f"Migrated the ledger from version {done.from_version} to {done.to_version}; the "
+            f"backup is {done.backup}.",
+            from_version=done.from_version,
+            to_version=done.to_version,
+            backup=done.backup,
         )
     return ServerContext(loaded, store, system_clock, __version__)
 

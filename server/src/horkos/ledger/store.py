@@ -74,7 +74,11 @@ class LedgerStore:
         """Open the ledger at `path`. Raises LedgerError when there is none, it isn't one, it's
         damaged, or its schema is newer, or older and `migrate` is "refuse"."""
         if not path.is_file():
-            raise LedgerError(f"There's no ledger at {path}.", "check the path to the ledger file.")
+            raise LedgerError(
+                f"There's no ledger at {path}.",
+                "check the path to the ledger file.",
+                code="ledger.missing",
+            )
         writer = open_writer(path, create=False, check=quick_check)
         return cls._ready(path, writer, clock, migrate, create=False)
 
@@ -123,6 +127,7 @@ class LedgerStore:
                 raise LedgerError(
                     "A transaction is open on this store already.",
                     "append through the open transaction instead.",
+                    code="ledger.bad-write",
                 )
             self._writer.execute("BEGIN IMMEDIATE")
             work: Transaction | None = None

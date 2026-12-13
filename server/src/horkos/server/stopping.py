@@ -33,7 +33,6 @@ https://docs.python.org/3/library/asyncio-platforms.html
 
 import asyncio
 import contextlib
-import logging
 import os
 import signal
 import sys
@@ -42,10 +41,9 @@ import time
 from collections.abc import Callable, Coroutine, Generator
 from typing import Any, NoReturn
 
+from horkos.logs import event, flush_logs
 from horkos.output import ExitCode
-from horkos.server.logs import fields, flush_logs
 
-LOG = logging.getLogger("horkos.server")
 CTRL_C_EVENT, CTRL_BREAK_EVENT = 0, 1
 ENDING = {2: "the console window closed", 5: "the user logged off", 6: "Windows is shutting down"}
 """CTRL_CLOSE_EVENT, CTRL_LOGOFF_EVENT and CTRL_SHUTDOWN_EVENT: Windows then ends the process."""
@@ -71,6 +69,8 @@ class StopRequest:
         self.deadline = float("inf")
         """When, by time.monotonic(), the shutdown must be done: Windows will end the process."""
         self.loop: asyncio.AbstractEventLoop | None = None
+        self.started = time.monotonic()
+        """When the server started, by time.monotonic(), for server.stopped's duration."""
 
     def request_stop(self, reason: str, deadline: float | None = None, forces: bool = True) -> None:
         """Start the orderly stop, for `reason`, on the loop. A second request forces an exit
@@ -80,10 +80,12 @@ class StopRequest:
             self.hurry.set()
         if self.stopping.is_set():
             if forces:
-                LOG.warning("Stopping now: a second stop request", extra=fields(reason=reason))
+                event("server.stopping_now", f"Stopping now: a second stop request ({reason}). "
+                      "Requests in progress are cut off.", reason=reason)  # fmt: skip
                 self.force(ExitCode.FAILED)
             return
-        LOG.info("Stopping: waiting for requests in progress", extra=fields(reason=reason))
+        event("server.stopping", f"Stopping ({reason}): waiting for the requests in progress.",
+              reason=reason)  # fmt: skip
         self.stopping.set()
 
     def from_thread(self, reason: str, deadline: float | None = None, forces: bool = True) -> None:

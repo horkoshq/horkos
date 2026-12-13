@@ -72,6 +72,7 @@ def show_command(out: Console, agent: AgentArgument, config: ConfigOption = None
             f"{shown(loaded.file)} has no agent {agent}.",
             f"name one of its agents: {ids}.",
             ExitCode.USAGE,
+            error_code="config.no-such-agent",
         )
     except ConfigLoadError as error:
         show_problems(out, error, what="The role file", check=f"horkos roles show {agent}")

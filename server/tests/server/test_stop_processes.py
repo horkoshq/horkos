@@ -89,7 +89,8 @@ def room(tmp_path: Path, *, group: bool = False) -> Generator[tuple[Process, str
 def _stopped_cleanly(process: Process, folder: Path, reason: str) -> None:
     code = process.popen.wait(60)
     process.stop()  # Only reads its logs and removes its files now.
-    reasons = [json.loads(line).get("reason") for line in process.logged.splitlines() if line]
+    lines = [json.loads(line) for line in process.logged.splitlines() if line.startswith("{")]
+    reasons = [line["fields"].get("reason") for line in lines if line["event"] == "server.stopping"]
     assert code == ExitCode.OK, process.logged
     assert reason in reasons, process.logged
     assert "Stopped" in process.logged

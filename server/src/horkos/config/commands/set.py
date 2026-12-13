@@ -39,13 +39,23 @@ def set_command(
     edit_here = f"edit {CONFIG_NAME} to change {key}."
     if facts.holds_keys:
         what = f"{key} holds more than one value, and only a single value can be set here."
-        out.fail(what, edit_here, ExitCode.USAGE)
+        out.fail(what, edit_here, ExitCode.USAGE, error_code="config.cant-set-here")
     try:
         parsed = read_value(value)
     except ValueError as error:
-        out.fail(f"{value} isn't one value: {error}", "put the value in quotes.", ExitCode.USAGE)
+        out.fail(
+            f"{value} isn't one value: {error}",
+            "put the value in quotes.",
+            ExitCode.USAGE,
+            error_code="config.cant-set-here",
+        )
     if isinstance(parsed, dict | list):
-        out.fail("Lists and mappings can't be set here.", edit_here, ExitCode.USAGE)
+        out.fail(
+            "Lists and mappings can't be set here.",
+            edit_here,
+            ExitCode.USAGE,
+            error_code="config.cant-set-here",
+        )
     text = value_text(parsed)
     change(
         out,

@@ -58,7 +58,7 @@ def _build(out: Console, folder: Path) -> Manifest:
     try:
         return build_sample_repo(folder)
     except SampleError as error:
-        out.fail(error.what, list(error.fix), error.exit_code)
+        out.fail(error.what, list(error.fix), error.exit_code, error_code=error.code)
 
 
 def manifest_text(manifest: Manifest) -> str:

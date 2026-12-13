@@ -28,6 +28,7 @@ def unset_command(
             f"{key} is an item of a list, and unset removes keys only.",
             f"edit {CONFIG_NAME} to remove it.",
             ExitCode.USAGE,
+            error_code="config.cant-set-here",
         )
     change(
         out,

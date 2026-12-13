@@ -1,16 +1,26 @@
 """Settings shared by every test."""
 
 import os
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from hypothesis import HealthCheck, settings
+
+from tests.log_kit import Logs
 
 # Typer forces a color terminal when one of these is set, and GitHub Actions sets GITHUB_ACTIONS.
 # Typer reads them when it is first imported, so they are cleared here, before any test imports it.
 # The CLI's output in the tests is then the same in CI as on a contributor's machine.
 for _name in ("GITHUB_ACTIONS", "FORCE_COLOR", "PY_COLORS"):
     os.environ.pop(_name, None)
+
+# In the tests, an unregistered log event, a field no log can hold, or a failure inside the log
+# writer raises instead of being logged around (horkos.logs.events.strict). Set here, before any
+# test imports Horkos, so the server processes the tests start inherit it too. HORKOS_LOG_LEVEL
+# is cleared, so a contributor's own setting can't change what the tests see.
+os.environ["HORKOS_LOG_STRICT"] = "1"
+os.environ.pop("HORKOS_LOG_LEVEL", None)
 
 # The property tests' profiles, in tests/ledger/properties/. "ci" runs by default, here and in CI:
 # a fixed number of examples, derandomized, with no deadline, since a disk sync's time varies, and
@@ -54,3 +64,11 @@ def state_home(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.Mon
 from tests.sample.fixtures import sample_build, sample_repo  # noqa: E402
 
 __all__ = ["sample_build", "sample_repo"]
+
+
+@pytest.fixture
+def logs(tmp_path: Path) -> Iterator[Logs]:
+    """The log pipeline, at debug level, writing JSON lines to a buffer and files to tmp_path."""
+    found = Logs(tmp_path / "test-logs")
+    yield found
+    found.close()

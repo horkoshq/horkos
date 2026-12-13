@@ -121,6 +121,7 @@ def test_show_an_unknown_agent_exits_2(tmp_path: Path) -> None:
     assert err.splitlines() == [
         "error: horkos.yaml has no agent web.",
         "fix: name one of its agents: coordinator, api, reviewer.",
+        "code: config.no-such-agent",
     ]
 
 

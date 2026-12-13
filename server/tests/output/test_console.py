@@ -137,11 +137,16 @@ def test_quiet_keeps_only_what_needs_attention(stream: StreamFactory) -> None:
 def test_error_and_fix_go_to_stderr_and_fail_exits(stream: StreamFactory) -> None:
     out, stdout, stderr = console(stream)
     with pytest.raises(typer.Exit) as raised:
-        out.fail("1 check failed.", "stop pid 4411 or set server.port in horkos.yaml.")
+        out.fail(
+            "1 check failed.",
+            "stop pid 4411 or set server.port in horkos.yaml.",
+            error_code="server.port-in-use",
+        )
     assert raised.value.exit_code == ExitCode.FAILED
     assert stdout.getvalue() == ""
     assert stderr.getvalue() == (
         "error: 1 check failed.\nfix: stop pid 4411 or set server.port in horkos.yaml.\n"
+        "code: server.port-in-use\n"
     )
     out.error("a\nforged line", ["one", "two"])
     assert stderr.getvalue().splitlines()[-3:] == [
@@ -150,7 +155,7 @@ def test_error_and_fix_go_to_stderr_and_fail_exits(stream: StreamFactory) -> Non
         "fix: two",
     ]
     with pytest.raises(typer.Exit) as raised:
-        out.fail("bad config", "fix it", ExitCode.CONFIG)
+        out.fail("bad config", "fix it", ExitCode.CONFIG, error_code="config.cant-edit")
     assert raised.value.exit_code == 3
 
 

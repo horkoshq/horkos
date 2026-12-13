@@ -208,7 +208,7 @@ def commit_title_command(
         raw = _read_title(title, stdin, message_file, root)
         rules = load_rules(root)
     except CheckError as error:
-        out.fail(str(error), error.fix, error.exit_code)
+        out.fail(str(error), error.fix, error.exit_code, error_code=error.code)
     if message_file is not None and not raw:
         out.finish(ok=True, summary="The message is empty; git refuses an empty message itself.")
         return

@@ -46,7 +46,12 @@ def parse_time(out: Console, option: str, text: str) -> int:
     try:
         moment = datetime.fromisoformat(text).astimezone(UTC)
     except (ValueError, OverflowError):
-        out.fail(f"{option} {text} isn't a date or a time.", TIME_FIX, ExitCode.USAGE)
+        out.fail(
+            f"{option} {text} isn't a date or a time.",
+            TIME_FIX,
+            ExitCode.USAGE,
+            error_code="ledger.bad-filter",
+        )
     return (moment - EPOCH) // timedelta(microseconds=1)
 
 
@@ -76,4 +81,9 @@ def build_filter(
             before_seq=before,
         )
     except LedgerError as error:
-        out.fail(error.what, error.fix or "check the filter options.", ExitCode.USAGE)
+        out.fail(
+            error.what,
+            error.fix or "check the filter options.",
+            ExitCode.USAGE,
+            error_code=error.code,
+        )

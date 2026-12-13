@@ -1,4 +1,4 @@
-"""Step 1, request_id: a random id for each request, in its log lines and its X-Request-Id header.
+"""Step 1, request_id: a random id for each request, in its log context and its X-Request-Id header.
 
 What it protects against: a client choosing its own id, to forge or hide log lines under another
 request's id. Each request gets 128 random bits, as 32 hex digits. An incoming X-Request-Id is
@@ -15,8 +15,8 @@ from aiohttp import web
 from aiohttp.typedefs import Handler, Middleware
 
 from horkos.config import ServerSection
+from horkos.logs import event, log_context, one_line
 from horkos.server.context import REQUEST, RequestFacts
-from horkos.server.logs import REQUEST_ID
 from horkos.server.middleware.proxy import Trust
 
 HEADER = "X-Request-Id"
@@ -38,11 +38,11 @@ def request_id(server: ServerSection) -> Middleware:
         trusted = trust.trusts(request) and PLAIN_ID.fullmatch(given) is not None
         facts = RequestFacts(given if trusted else new_request_id())
         request[REQUEST] = facts
-        token = REQUEST_ID.set(facts.request_id)
-        try:
+        with log_context(request_id=facts.request_id):
+            # Never the query string: it can carry a token.
+            method, path = one_line(request.method), one_line(request.rel_url.path)
+            event("request.started", f"{method} {path} arrived.", method=method, path=path)
             return await handler(request)
-        finally:
-            REQUEST_ID.reset(token)
 
     return middleware
 

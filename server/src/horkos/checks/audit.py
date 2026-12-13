@@ -32,6 +32,8 @@ class AuditReportError(CheckError):
     exits 1, not 3.
     """
 
+    code = "check.tool-failed"
+
     fix = "run the audit tools again so that each writes its JSON report, or run just deps-audit."
 
 

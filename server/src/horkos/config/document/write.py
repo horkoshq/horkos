@@ -21,12 +21,17 @@ which it's given once the text is in."""
 
 
 class WriteError(Exception):
-    """The file couldn't be written. The original is unchanged."""
+    """The file couldn't be written. The original is unchanged. `code` is its code in
+    horkos.errors: config.write-failed unless given."""
 
-    def __init__(self, message: str, fix: str) -> None:
+    code = "config.write-failed"
+
+    def __init__(self, message: str, fix: str, *, code: str | None = None) -> None:
         super().__init__(message)
         self.message = message
         self.fix = fix
+        if code is not None:
+            self.code = code
 
 
 def replace_file(

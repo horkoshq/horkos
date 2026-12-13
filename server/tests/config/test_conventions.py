@@ -58,7 +58,7 @@ FIELDS = [
 def test_the_walk_reaches_every_section() -> None:
     names = {model.__name__ for model in MODELS}
     assert {"HorkosConfig", "Agent", "FakeEngine", "ManagedAgentsEngine"} <= names
-    assert len(MODELS) == 14
+    assert len(MODELS) == 15
 
 
 @pytest.mark.parametrize("model", MODELS, ids=lambda model: model.__name__)

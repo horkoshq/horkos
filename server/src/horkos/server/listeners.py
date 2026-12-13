@@ -46,6 +46,7 @@ def check_loopback(host: str) -> None:
             f"use 127.0.0.1, ::1 or localhost. To reach the room from elsewhere, put it behind "
             f"your own proxy: {PROXY_GUIDE}. Direct network access waits for a decision on "
             "remote access.",
+            code="server.not-loopback",
         )
 
 
@@ -54,21 +55,25 @@ def tls_context(cert: Path, key: Path) -> ssl.SSLContext:
     for name, path in (("certificate", cert), ("private key", key)):
         try:
             path.open("rb").close()
-        except OSError:
-            raise ServeError(f"Can't read the TLS {name} file {path}.", "check the path.") from None
+        except OSError as error:
+            what = f"Can't read the TLS {name} file {path}: {error.strerror or error}."
+            raise ServeError(what, "check the path.", code="server.bad-tls") from error
     if sys.platform != "win32" and stat.S_IMODE(key.stat().st_mode) & 0o077:
         raise ServeError(
-            f"Other users can read the TLS private key {key}.", f"run chmod 600 {key}, then retry."
+            f"Other users can read the TLS private key {key}.",
+            f"run chmod 600 {key}, then retry.",
+            code="server.bad-tls",
         )
     context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     try:
         context.load_cert_chain(cert, key)
-    except (ssl.SSLError, ValueError):
+    except (ssl.SSLError, ValueError) as error:
         raise ServeError(
             "The TLS certificate and private key can't be loaded together.",
             "set server.tls.cert to a PEM certificate and server.tls.key to its PEM private key.",
-        ) from None
+            code="server.bad-tls",
+        ) from error
     return context
 
 
@@ -78,11 +83,13 @@ def prepare_socket(path: Path) -> None:
         raise ServeError(
             "Windows can't serve the room on a Unix socket.",
             "remove server.socket and --socket, and point your proxy at 127.0.0.1 instead.",
+            code="server.bad-socket",
         )
     if len(os.fsencode(path)) > MAX_SOCKET_PATH:
         raise ServeError(
             f"The socket path {path} is too long for a Unix socket.",
             f"choose a path of at most {MAX_SOCKET_PATH} bytes for server.socket.",
+            code="server.bad-socket",
         )
     if not path.parent.exists():
         path.parent.mkdir(parents=True)
@@ -90,7 +97,11 @@ def prepare_socket(path: Path) -> None:
     if not path.exists():
         return
     if not stat.S_ISSOCK(path.stat().st_mode):
-        raise ServeError(f"{path} is there and isn't a socket.", "choose another server.socket.")
+        raise ServeError(
+            f"{path} is there and isn't a socket.",
+            "choose another server.socket.",
+            code="server.bad-socket",
+        )
     probe = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     try:
         probe.settimeout(1)
@@ -103,6 +114,7 @@ def prepare_socket(path: Path) -> None:
     raise ServeError(
         f"Something is already listening on the socket {path}.",
         "stop the other server, or set server.socket to another path.",
+        code="server.socket-in-use",
     )
 
 
@@ -130,7 +142,7 @@ async def start_listeners(runner: web.AppRunner, plan: ListenPlan) -> tuple[str,
         try:
             await site.start()
         except OSError as error:
-            raise _bind_error(plan, error) from None
+            raise _bind_error(plan, error) from error
         tcp: list[tuple[str, int]] = [each for each in runner.addresses if isinstance(each, tuple)]
         port = tcp[0][1]
         host = f"[{plan.host}]" if ":" in plan.host else plan.host
@@ -144,5 +156,7 @@ def _bind_error(plan: ListenPlan, error: OSError) -> ServeError:
             f"Port {plan.port} on {plan.host} is in use.",
             "stop what's using it, or pick another port with --port or server.port (0 picks a "
             "free one).",
+            code="server.port-in-use",
         )
-    return ServeError(f"Can't listen on {plan.host} port {plan.port}.", "check server.host.")
+    what = f"Can't listen on {plan.host} port {plan.port}: {error.strerror or error}."
+    return ServeError(what, "check server.host and server.port.", code="server.cant-listen")

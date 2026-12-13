@@ -15,7 +15,7 @@ from aiohttp import ClientSession, UnixConnector, WSServerHandshakeError, web
 
 from horkos.server import ServeError
 from horkos.server.listeners import ListenPlan, check_loopback, start_listeners, tls_context
-from tests.server.conftest import Logs
+from tests.log_kit import Logs
 from tests.server.kit import LEAK, VERSION, client_for, make_app, self_signed
 
 HEALTH = "http://localhost/healthz"
@@ -122,7 +122,7 @@ async def test_forwarded_for_from_an_untrusted_peer_is_ignored(tmp_path: Path, l
         headers = {"X-Forwarded-For": "203.0.113.7", "X-Forwarded-Proto": "https"}
         seen = await (await client.get("/test/echo", headers=headers)).json()
     assert (seen["client"], seen["remote"], seen["scheme"]) == ("127.0.0.1", "127.0.0.1", "http")
-    assert [line["client"] for line in logs.lines() if line["logger"] == "horkos.access"] == [
+    assert [line["fields"]["client"] for line in logs.events("request.completed")] == [  # pyright: ignore[reportIndexIssue]
         "127.0.0.1"
     ]
 
@@ -145,7 +145,7 @@ async def test_forwarded_for_from_a_trusted_proxy_is_believed(tmp_path: Path, lo
         "remote": "203.0.113.7",
         "size": 0,
     }
-    assert [line["client"] for line in logs.lines() if line["logger"] == "horkos.access"] == [
+    assert [line["fields"]["client"] for line in logs.events("request.completed")] == [  # pyright: ignore[reportIndexIssue]
         "203.0.113.7"
     ]
 

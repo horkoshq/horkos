@@ -25,6 +25,7 @@ from horkos.output.confirm import confirm, confirm_typed
 from horkos.output.console import Console, Item, JsonValue, Settings, state_item, tone_item
 from horkos.output.context import ContextValue, register_context_line
 from horkos.output.exit_codes import ExitCode
+from horkos.output.failures import failure_id, failures_logged_by
 from horkos.output.states import State, state
 from horkos.output.terminal import ColorMode, clean
 from horkos.output.tones import ToneName
@@ -55,6 +56,8 @@ __all__ = [
     "command",
     "confirm",
     "confirm_typed",
+    "failure_id",
+    "failures_logged_by",
     "merge_settings",
     "new_app",
     "register_context_line",

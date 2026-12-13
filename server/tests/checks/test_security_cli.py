@@ -143,6 +143,7 @@ def test_licenses_rejects_an_unknown_source(repo: Repo) -> None:
     assert code == 2
     assert err == (
         "error: no source named 'rust' in .horkos/licenses.toml\nfix: give one of: web, desktop.\n"
+        + "code: check.bad-argument\n"
     )
 
 
@@ -152,6 +153,7 @@ def test_licenses_cannot_run_without_a_policy(repo: Repo) -> None:
     assert err == (
         "error: .horkos/licenses.toml does not exist\n"
         "fix: correct .horkos/licenses.toml: the comments in it describe each key.\n"
+        + "code: check.bad-config\n"
     )
 
 
@@ -165,6 +167,7 @@ def test_licenses_cannot_run_when_a_command_fails(repo: Repo) -> None:
     assert err.splitlines() == [
         "error: no-such-program-here is not installed or not on PATH",
         "fix: install no-such-program-here, or run just setup, then run the check again.",
+        "code: check.tool-failed",
     ]
 
 
@@ -323,6 +326,7 @@ def test_audit_needs_a_report() -> None:
     assert err == (
         "error: no audit report given.\n"
         "fix: give --pip-audit, --pnpm-audit or both, each with a JSON report.\n"
+        + "code: check.bad-argument\n"
     )
 
 

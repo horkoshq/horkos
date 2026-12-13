@@ -113,7 +113,7 @@ def lines_command(
         files = list_files(root, paths or ())
         violations = find_violations(root, files, lambda path: is_exempt(path, entries))
     except CheckError as error:
-        out.fail(str(error), error.fix, error.exit_code)
+        out.fail(str(error), error.fix, error.exit_code, error_code=error.code)
     exempt = sum(1 for path in files if is_exempt(path, entries))
     checked = f"{_files(len(files))} checked, {exempt} exempt as generated"
     failed = f"{_files(len(violations))} over the {MAX_LINES}-line limit ({checked})."
@@ -197,7 +197,7 @@ def generated_command(
         entries = load_entries(root)
         results = check_entries(root, entries, timeout) if entries else []
     except CheckError as error:
-        out.fail(str(error), error.fix, error.exit_code)
+        out.fail(str(error), error.fix, error.exit_code, error_code=error.code)
     if not entries:
         out.finish(ok=True, summary=f"No entries in {GENERATED_LIST.as_posix()}.")
         return

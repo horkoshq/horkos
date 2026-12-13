@@ -45,6 +45,7 @@ def test_create_refuses_a_folder_that_is_not_empty(tmp_path: Path) -> None:
         f"error: {tmp_path} is a folder that is not empty: the sample repo is built only into a "
         "new or empty folder",
         "fix: name a folder that doesn't exist yet, or an empty one",
+        "code: sample.failed",
     ]
 
 
@@ -57,7 +58,10 @@ def test_create_gives_the_install_fix_for_a_missing_ssh_keygen(
     monkeypatch.setattr(builder_module, "find_ssh_keygen", missing)
     result = runner.invoke(app, ["sample", "create", str(tmp_path / "acme")])
     assert result.exit_code == ExitCode.FAILED
-    assert result.stderr.splitlines()[1:] == [f"fix: {line}" for line in INSTALL_SSH_KEYGEN]
+    assert result.stderr.splitlines()[1:] == [
+        *(f"fix: {line}" for line in INSTALL_SSH_KEYGEN),
+        "code: sample.failed",
+    ]
 
 
 def test_manifest_prints_the_manifest(sample_build: SampleBuild) -> None:
@@ -82,7 +86,9 @@ def test_manifest_fails_like_create(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(builder_module, "find_git", missing)
     result = runner.invoke(app, ["sample", "manifest"])
     assert result.exit_code == ExitCode.FAILED
-    assert result.stderr == "error: git is not installed, or not on PATH\n"
+    assert (
+        result.stderr == "error: git is not installed, or not on PATH\n" + "code: sample.failed\n"
+    )
 
 
 def test_create_is_on_the_home_screen() -> None:

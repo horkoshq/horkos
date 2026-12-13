@@ -88,6 +88,7 @@ def upcast_event(event: StoredEvent, upcasters: Upcasters) -> StoredEvent:
             f"Event {event.seq} is {event.type} version {event.version}, and this Horkos knows "
             f"it only up to version {latest}.",
             "update Horkos: a newer one wrote this event.",
+            code="ledger.event-too-new",
         )
     if event.version == latest:
         return event

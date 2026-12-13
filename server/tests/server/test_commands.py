@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import signal
 import socket
 import sqlite3
@@ -53,7 +54,7 @@ def test_the_ready_line_says_where_it_listens(tmp_path: Path, seen: Seen) -> Non
     assert code == 0
     assert out == "Horkos is listening on http://127.0.0.1:8787\n"
     loaded, options = seen[0]
-    assert (options.ledger, options.log_level, options.log_format) == (None, "info", None)
+    assert (options.ledger, options.log_level, options.log_format) == (None, None, None)
     assert loaded.config.server.port == 8787
 
 
@@ -93,13 +94,16 @@ def test_a_serve_error_prints_its_fix_and_exits_with_its_code(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def refused(loaded: LoadedConfig, options: ServeOptions) -> None:
-        raise ServeError("Port 8787 on 127.0.0.1 is in use.", "pick another port.")
+        raise ServeError(
+            "Port 8787 on 127.0.0.1 is in use.", "pick another port.", code="server.port-in-use"
+        )
 
     monkeypatch.setattr("horkos.server.commands.run_server", refused)
     code, _, err = serve(tmp_path)
     assert code == 3
     assert "Port 8787 on 127.0.0.1 is in use." in err
     assert "pick another port." in err
+    assert err.splitlines()[-1] == "code: server.port-in-use"  # Not logged here: no id.
 
 
 def test_a_port_in_use_exits_3_with_the_fix(tmp_path: Path) -> None:
@@ -144,12 +148,13 @@ def test_serve_runs_for_real_until_ctrl_c(tmp_path: Path, monkeypatch: pytest.Mo
     assert code == 0
     assert out.startswith("Horkos is listening on http://127.0.0.1:")
     assert answers == [200]
-    messages = [json.loads(line)["message"] for line in err.splitlines()]
-    assert messages == [
-        "Listening",
-        "Request",
-        "Stopping: waiting for requests in progress",
-        "Stopped",
+    events = [json.loads(line)["event"] for line in err.splitlines()]
+    assert events == [
+        "server.starting",
+        "server.listening",
+        "request.completed",
+        "server.stopping",
+        "server.stopped",
     ]
     assert (tmp_path / "state" / "ledger.db").is_file()
 
@@ -171,13 +176,15 @@ def test_a_held_state_folder_is_refused_with_exit_4_and_who_holds_it(tmp_path: P
         code, out, err = serve(tmp_path, "--port", "0")
     started = lock.holder.started.astimezone()
     assert (code, out) == (ExitCode.REFUSED, "")
-    assert err.splitlines() == [
+    printed = [line for line in err.splitlines() if not line.startswith("{")]  # Not the log.
+    assert printed[:-1] == [
         "error: Another Horkos server is already using this state folder.",
         f"  Process {os.getpid()} started at {started:%H:%M} (just now), Horkos "
         f"{lock.holder.version}, listening on http://127.0.0.1:8787.",
         "fix: stop that server (horkos stop, or Ctrl+C in its terminal), or point this one at "
         "another state folder with paths.state or --ledger.",
     ]
+    assert re.fullmatch(r"code: state\.locked · id: [0-9a-f]{8}", printed[-1])
     assert not (tmp_path / "state" / "ledger.db").exists()
 
 
@@ -186,7 +193,8 @@ def test_json_mode_carries_the_holders_fields(tmp_path: Path) -> None:
     with StateLock.acquire(tmp_path / "state", "ledger migrate") as lock:
         code, out, _ = serve(tmp_path, "--port", "0", "--json")
     assert code == ExitCode.REFUSED
-    assert json.loads(out) == {
+    document = json.loads(out)
+    assert document == {
         "command": "horkos serve",
         "ok": False,
         "error": "The command horkos ledger migrate is already using this state folder.",
@@ -195,14 +203,19 @@ def test_json_mode_carries_the_holders_fields(tmp_path: Path) -> None:
             "or --ledger."
         ],
         "holder": lock.holder.data(),
+        "code": "state.locked",
+        "error_id": document["error_id"],
     }
+    assert re.fullmatch(r"[0-9a-f]{8}", document["error_id"])
 
 
 def test_json_mode_reports_any_serve_error_as_one_document(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def refused(loaded: LoadedConfig, options: ServeOptions) -> None:
-        raise ServeError("Port 8787 on 127.0.0.1 is in use.", "pick another port.")
+        raise ServeError(
+            "Port 8787 on 127.0.0.1 is in use.", "pick another port.", code="server.port-in-use"
+        )
 
     monkeypatch.setattr("horkos.server.commands.run_server", refused)
     code, out, _ = serve(tmp_path, "--json")
@@ -212,4 +225,6 @@ def test_json_mode_reports_any_serve_error_as_one_document(
         "ok": False,
         "error": "Port 8787 on 127.0.0.1 is in use.",
         "fix": ["pick another port."],
+        "code": "server.port-in-use",
+        "error_id": None,
     }

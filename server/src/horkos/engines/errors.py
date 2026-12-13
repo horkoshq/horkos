@@ -79,6 +79,11 @@ class EngineError:
         if self.detail is not None:
             check_text("detail", self.detail)
 
+    @property
+    def code(self) -> str:
+        """Its code in horkos.errors: engine. and its kind, hyphenated: engine.auth-expired."""
+        return "engine." + self.kind.replace("_", "-")
+
 
 class SessionBusy(RuntimeError):  # noqa: N818 (named for what happened, as the events are)
     """turn() was called while a turn of the same session was still running.
@@ -87,14 +92,20 @@ class SessionBusy(RuntimeError):  # noqa: N818 (named for what happened, as the 
     is closed. This is a bug in the caller, never an engine failure.
     """
 
+    code = "engine.misused"
+
 
 class SessionClosed(RuntimeError):  # noqa: N818 (named for what happened, as the events are)
     """turn() was called on a session after stop(). Start a new session instead."""
+
+    code = "engine.misused"
 
 
 class SpecRefused(ValueError):  # noqa: N818 (named for what happened, as the events are)
     """start() can't run this spec on this engine, such as an effort on an engine with no effort
     levels, or a resume id on an engine that can't resume. Its message says what to change."""
+
+    code = "engine.spec-refused"
 
 
 class StartFailed(Exception):  # noqa: N818 (named for what happened, as the events are)
@@ -106,3 +117,5 @@ class StartFailed(Exception):  # noqa: N818 (named for what happened, as the eve
         super().__init__(error.message)
         self.error = error
         """What went wrong, and whether retrying could help."""
+        self.code = error.code
+        """Its code in horkos.errors, from the error's kind."""

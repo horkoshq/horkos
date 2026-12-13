@@ -9,12 +9,12 @@ the OS, which drops the lock with the process; the server.json left behind is ov
 next server. See horkos.state and docs/reference/state-folder.md.
 """
 
-import logging
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
 
 from horkos.config import CONFIG_NAME, LoadedConfig
+from horkos.logs import event
 from horkos.output import ExitCode
 from horkos.server.context import ServeError
 from horkos.state import (
@@ -27,8 +27,6 @@ from horkos.state import (
     state_folder_for,
 )
 
-LOG = logging.getLogger("horkos.server")
-
 
 def locate(loaded: LoadedConfig, ledger: Path | None, home: Path) -> StateLocation:
     """The state folder and the ledger, by the one rule: the folder of `ledger`, paths.state, or
@@ -36,11 +34,13 @@ def locate(loaded: LoadedConfig, ledger: Path | None, home: Path) -> StateLocati
     try:
         return state_folder_for(loaded, ledger, home=home)
     except PathTooLong as error:
-        raise ServeError(error.what, error.fix) from None
+        raise ServeError(error.what, error.fix, code=error.code) from error
     except OSError as error:
         what = f"Can't make the project's state folder: {error.strerror or error}."
         fix = f"check that you can write to its folder, or set paths.state in {CONFIG_NAME}."
-        raise ServeError(what, fix, ExitCode.FAILED) from None
+        raise ServeError(
+            what, fix, code="state.cant-make-folder", exit_code=ExitCode.FAILED
+        ) from error
 
 
 @contextmanager
@@ -54,13 +54,17 @@ def claim_state(folder: Path) -> Generator[StateLock]:
     except StateLocked as locked:
         detail = (locked.detail,) if locked.detail else ()
         data = {"holder": locked.holder_data()}
-        raise ServeError(locked.what, locked.fix, ExitCode.REFUSED, detail, data) from None
+        raise ServeError(
+            locked.what, locked.fix, code=locked.code, exit_code=ExitCode.REFUSED,
+            detail=detail, data=data,
+        ) from locked  # fmt: skip
     except OSError as error:
         what = f"Can't lock the state folder {folder}: {error.strerror or error}."
-        raise ServeError(what, "check that you can write to the folder.", ExitCode.FAILED) from None
+        fix = "check that you can write to the folder."
+        raise ServeError(what, fix, code="state.cant-lock", exit_code=ExitCode.FAILED) from error
     with lock:
         if (warning := network_warning(folder)) is not None:
-            LOG.warning(warning)
+            event("server.state_on_network", warning, folder=folder)
         yield lock
 
 
@@ -83,4 +87,9 @@ def record(lock: StateLock, **changes: str | tuple[str, ...]) -> None:
     try:
         lock.record(**changes)
     except OSError as error:
-        LOG.warning("Can't write server.json", extra={"fields": {"error": str(error)}})
+        event(
+            "server.record_failed",
+            f"Can't write server.json in {lock.folder}: {error.strerror or error}. The server "
+            "goes on: the lock, not server.json, keeps a second server out.",
+            error=error.strerror or str(error),
+        )

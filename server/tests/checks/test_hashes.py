@@ -243,6 +243,7 @@ def test_hashes_with_a_bad_manifest_line_exits_3(repo: Repo) -> None:
     assert err == (
         "error: design/SHA256SUMS line 2: expected '<sha256>  <path>', got: 'not a line'\n"
         "fix: restore the manifest from git, or write it again with sha256sum.\n"
+        + "code: check.bad-config\n"
     )
 
 
@@ -252,6 +253,7 @@ def test_hashes_with_a_missing_manifest_exits_2(repo: Repo) -> None:
     assert err == (
         "error: no manifest at design/SHA256SUMS\n"
         "fix: give the path of an existing manifest, relative to the repository root.\n"
+        + "code: check.bad-argument\n"
     )
 
 

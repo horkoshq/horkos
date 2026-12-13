@@ -78,7 +78,8 @@ def test_a_folder_isnt_a_ledger(tmp_path: Path) -> None:
 
 def test_a_ledger_that_cant_be_opened(ledger: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     def refused(_: Path) -> list[object]:
-        raise LedgerError(f"Can't open the ledger at {ledger}: unable to open database file.")
+        what = f"Can't open the ledger at {ledger}: unable to open database file."
+        raise LedgerError(what, code="ledger.cant-open")
 
     monkeypatch.setattr("horkos.ledger.commands.check.full_check", refused)
     result = runner.invoke(app, ["ledger", "check"])
@@ -86,4 +87,5 @@ def test_a_ledger_that_cant_be_opened(ledger: Path, monkeypatch: pytest.MonkeyPa
     assert result.stderr == (
         f"error: Can't open the ledger at {ledger}: unable to open database file.\n"
         "fix: check the path to the ledger file.\n"
+        "code: ledger.cant-open\n"
     )

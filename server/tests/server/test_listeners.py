@@ -111,14 +111,18 @@ async def test_another_bind_error_names_the_host(
     monkeypatch.setattr(web.TCPSite, "start", refused)
     with pytest.raises(ServeError) as caught:
         await started(tmp_path, ListenPlan("127.0.0.1", 80, tcp=True))
-    assert caught.value.what == "Can't listen on 127.0.0.1 port 80."
+    assert caught.value.what == "Can't listen on 127.0.0.1 port 80: Permission denied."
+    assert caught.value.code == "server.cant-listen"
+    assert isinstance(caught.value.__cause__, OSError)  # The chain keeps the system's own error.
 
 
 def test_tls_files_must_be_readable(tmp_path: Path) -> None:
     cert, key = self_signed(tmp_path)
     with pytest.raises(ServeError) as caught:
         tls_context(tmp_path / "missing.pem", key)
-    assert caught.value.what == f"Can't read the TLS certificate file {tmp_path / 'missing.pem'}."
+    missing = tmp_path / "missing.pem"
+    assert caught.value.what.startswith(f"Can't read the TLS certificate file {missing}: ")
+    assert caught.value.code == "server.bad-tls"
     with pytest.raises(ServeError) as caught:
         tls_context(cert, tmp_path / "missing.key")
     assert caught.value.what.startswith("Can't read the TLS private key file")

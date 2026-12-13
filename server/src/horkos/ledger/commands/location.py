@@ -59,6 +59,7 @@ def _no_location(out: Console, why: str) -> NoReturn:
         f"pass the ledger file with --ledger PATH, or run the command in your project's folder, "
         f"or name its {CONFIG_NAME} with --config.",
         ExitCode.USAGE,
+        error_code="ledger.missing",
     )
 
 
@@ -79,15 +80,17 @@ def ledger_location(out: Console, ledger: Path | None, config: Path | None) -> S
                 f"run horkos config validate to see {'it' if count == 1 else 'them'}, or pass "
                 "--ledger PATH.",
                 ExitCode.CONFIG,
+                error_code=error.code,
             )
     try:
         return state_folder_for(loaded, ledger, home=Path.home())
     except PathTooLong as error:
-        out.fail(error.what, error.fix, ExitCode.CONFIG)
+        out.fail(error.what, error.fix, ExitCode.CONFIG, error_code=error.code)
     except OSError as error:
         out.fail(
             f"Can't make the project's state folder: {error.strerror or error}.",
             f"check that you can write to its folder, or set paths.state in {CONFIG_NAME}.",
+            error_code="state.cant-make-folder",
         )
 
 
@@ -106,11 +109,12 @@ def hold_state(out: Console, where: StateLocation, purpose: str) -> Generator[No
     except StateLocked as locked:
         result = {"ok": False, "ledger": str(where.ledger), "holder": locked.holder_data()}
         detail = [locked.detail] if locked.detail else []
-        stop(out, result, locked.what, locked.fix, ExitCode.REFUSED, detail)
+        stop(out, result, locked.what, locked.fix, ExitCode.REFUSED, detail, error_code=locked.code)
     except OSError as error:
         out.fail(
             f"Can't lock the state folder {where.folder}: {error.strerror or error}.",
             "check that you can write to the ledger's folder.",
+            error_code="state.cant-lock",
         )
     with lock:
         yield
@@ -126,9 +130,12 @@ def open_ledger(out: Console, ledger: Path | None, config: Path | None) -> Gener
             f"There's no ledger at {path}.",
             f"check --ledger, or paths.state in {CONFIG_NAME}. Run horkos state path to see "
             "which folder Horkos reads, and why.",
+            error_code="ledger.missing",
         )
     try:
         with LedgerReader.open(path) as reader:
             yield reader
     except LedgerError as error:
-        out.fail(error.what, error.fix or "check the path to the ledger file.")
+        out.fail(
+            error.what, error.fix or "check the path to the ledger file.", error_code=error.code
+        )

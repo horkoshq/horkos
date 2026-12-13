@@ -76,3 +76,10 @@ class ConfigLoadError(Exception):
 
     def __str__(self) -> str:
         return "\n".join(str(problem) for problem in self.problems)
+
+    @property
+    def code(self) -> str:
+        """The catalogue code of the first problem: config.<its code, hyphenated>."""
+        from horkos.errors import config_code  # horkos.errors imports nothing from the config.
+
+        return config_code(self.problems[0].code if self.problems else "")

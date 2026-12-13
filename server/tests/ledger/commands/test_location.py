@@ -36,7 +36,7 @@ def test_no_config_found() -> None:
     assert result.stderr == (
         "error: No ledger to read: no --ledger was given and no horkos.yaml was found.\n"
         "fix: pass the ledger file with --ledger PATH, or run the command in your project's "
-        "folder, or name its horkos.yaml with --config.\n"
+        "folder, or name its horkos.yaml with --config.\n" + "code: ledger.missing\n"
     )
 
 
@@ -86,6 +86,7 @@ def test_an_invalid_config(tmp_path: Path) -> None:
     assert result.stderr == (
         "error: horkos.yaml has 1 problem, so the ledger's folder isn't known.\n"
         "fix: run horkos config validate to see it, or pass --ledger PATH.\n"
+        + "code: config.identifier\n"
     )
 
 
@@ -101,7 +102,7 @@ def test_a_missing_ledger_file(tmp_path: Path) -> None:
     assert result.stderr == (
         "error: There's no ledger at nowhere.db.\n"
         "fix: check --ledger, or paths.state in horkos.yaml. Run horkos state path to see "
-        "which folder Horkos reads, and why.\n"
+        "which folder Horkos reads, and why.\n" + "code: ledger.missing\n"
     )
     assert "Traceback" not in result.output
 

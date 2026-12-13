@@ -15,6 +15,7 @@ from horkos.config.commands import config_app
 from horkos.engines.fake.commands import fake_app
 from horkos.hooks_cli import hooks_app
 from horkos.ledger.commands import ledger_app
+from horkos.logs.commands import register as register_logs
 from horkos.output import (
     AsciiOption,
     ColorOption,
@@ -49,6 +50,7 @@ app.add_typer(fake_app, name="fake")
 app.add_typer(sample_app, name="sample")
 register_serve(app)
 register_stop(app)
+register_logs(app)
 
 
 def version_callback(value: bool) -> None:

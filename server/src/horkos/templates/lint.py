@@ -123,12 +123,12 @@ def _content_problems(sections: list[_Section], at: _At) -> list[ConfigProblem]:
             message = f"The mission is {sentences} sentences. Say it in two or three."
             problems.append(at(mission.line, "mission_length", message))
     rules = (
-        ("How you work", r"^1\. ", "a numbered list, starting at 1.", "numbered_steps"),
-        ("Definition of done", r"^- \[ \] ", "a checklist of - [ ] items.", "checklist"),
-        ("Your team", r"\{\{ ?team ?\}\}", "{{ team }}, the list of the other agents.", "team"),
+        ("How you work", r"^1\. ", "a numbered list, starting at 1.", "no_numbered_steps"),
+        ("Definition of done", r"^- \[ \] ", "a checklist of - [ ] items.", "no_checklist"),
+        ("Your team", r"\{\{ ?team ?\}\}", "{{ team }}, the list of the other agents.", "no_team"),
     )
     for name, pattern, wanted, code in rules:
         section = by_name.get(name)
         if section is not None and re.search(pattern, section.text, re.MULTILINE) is None:
-            problems.append(at(section.line, f"no_{code}", f"{name} must hold {wanted}"))
+            problems.append(at(section.line, code, f"{name} must hold {wanted}"))
     return problems

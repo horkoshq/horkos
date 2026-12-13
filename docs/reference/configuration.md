@@ -19,6 +19,7 @@ read [Configuration](../get-started/configuration.md). Editors check the file ag
 | [`operator`](#operator) | yes | The one person who gives the GO. |
 | [`paths`](#paths) | yes | Where the project's code is, and where Horkos keeps its own files. |
 | [`server`](#server) | no | Where the room server listens. |
+| [`logging`](#logging) | no | How much Horkos logs, and how long it keeps the log files. |
 | [`agents`](#agents) | yes | The agents in the room, each with the role file it follows. |
 | [`engine`](#engine) | no | What runs the agents' sessions. It defaults to claude-code. |
 | [`models`](#models) | no | The model and effort level each agent runs at: a default, presets, and a choice for a role. An agent can override them too. |
@@ -266,6 +267,100 @@ How long the server waits, in seconds, for requests in progress when it stops, f
 ```yaml
 server:
   shutdown_timeout: 10
+```
+
+## logging
+
+How much Horkos logs, and how long it keeps the log files.
+
+- **Type:** section
+- **Required:** no
+
+### `logging.level`
+
+The lowest level written to the log files: debug, info, warning, error or critical.
+
+- **Type:** text, one of `debug`, `info`, `warning`, `error`, `critical`
+- **Default:** `info`
+- **Environment:** `HORKOS_LOGGING__LEVEL`
+
+```yaml
+logging:
+  level: info
+```
+
+### `logging.console_level`
+
+The lowest level horkos serve prints on standard error. The files keep their own level.
+
+- **Type:** text, one of `debug`, `info`, `warning`, `error`, `critical`
+- **Default:** `info`
+- **Environment:** `HORKOS_LOGGING__CONSOLE_LEVEL`
+
+```yaml
+logging:
+  console_level: warning
+```
+
+### `logging.levels`
+
+A level for one area, written to the files, to debug one part without the noise of the rest, such as horkos.engines: debug. An area here takes its level over level.
+
+- **Type:** sections by name
+- **Rules:** Names: An area under horkos., such as horkos.engines, or aiohttp.
+- **Required:** no
+- **Environment:** not settable from the environment
+
+### `logging.file`
+
+Whether Horkos writes log files at all. Turn it off in a container that collects standard error instead.
+
+- **Type:** true or false
+- **Default:** `true`
+- **Environment:** `HORKOS_LOGGING__FILE`
+
+```yaml
+logging:
+  file: false
+```
+
+### `logging.max_file_mb`
+
+How large one log file grows, in MiB, before Horkos starts the next.
+
+- **Type:** number
+- **Default:** `10`
+- **Environment:** `HORKOS_LOGGING__MAX_FILE_MB`
+
+```yaml
+logging:
+  max_file_mb: 10
+```
+
+### `logging.max_total_mb`
+
+How large the logs folder grows, in MiB, before Horkos deletes the oldest files. At least max_file_mb.
+
+- **Type:** number
+- **Default:** `100`
+- **Environment:** `HORKOS_LOGGING__MAX_TOTAL_MB`
+
+```yaml
+logging:
+  max_total_mb: 100
+```
+
+### `logging.keep_days`
+
+How many days a log file is kept after its last record, from 1 to 3650.
+
+- **Type:** whole number, 1 to 3650
+- **Default:** `14`
+- **Environment:** `HORKOS_LOGGING__KEEP_DAYS`
+
+```yaml
+logging:
+  keep_days: 14
 ```
 
 ## agents
@@ -751,6 +846,16 @@ server:
   trust_socket_proxy: true
   max_request_bytes: 2097152
   shutdown_timeout: 20
+logging:
+  level: info
+  console_level: warning
+  levels:
+    horkos.engines: debug
+    aiohttp: warning
+  file: true
+  max_file_mb: 10
+  max_total_mb: 100
+  keep_days: 14
 agents:
   - id: lead
     name: Lead

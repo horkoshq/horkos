@@ -38,11 +38,17 @@ class Transaction:
 
     def _execute(self, sql: str, parameters: tuple[object, ...]) -> sqlite3.Cursor:
         if not self.open:
-            raise LedgerError("This transaction has ended.", "open a new one with transaction().")
+            raise LedgerError(
+                "This transaction has ended.",
+                "open a new one with transaction().",
+                code="ledger.bad-write",
+            )
         try:
             return self._connection.execute(sql, parameters)
         except sqlite3.IntegrityError as error:
-            raise LedgerError(f"The ledger refused the write: {error}.") from error
+            raise LedgerError(
+                f"The ledger refused the write: {error}.", code="ledger.bad-write"
+            ) from error
 
     def _find(self, key: str | None) -> Row | None:
         """The stored event with `key`, as a row, if there's one."""
@@ -54,6 +60,7 @@ class Transaction:
             raise LedgerError(
                 f"The key {event.key} was used for a different event, seq {row[0]}.",
                 "give each new event its own key, and reuse a key only to retry the same event.",
+                code="ledger.bad-write",
             )
         return from_row(row)
 
@@ -89,14 +96,18 @@ class Transaction:
         number it recorded come back, so a retry never uses up a number.
         """
         if field in event.payload:
-            raise LedgerError(f"The payload has a {field} already: the sequence sets it.")
+            raise LedgerError(
+                f"The payload has a {field} already: the sequence sets it.", code="ledger.bad-write"
+            )
         row = self._find(event.key)
         if row is not None:
             recorded = json.loads(row[6]).get(field)
             retried = replace(event, payload={**event.payload, field: recorded})
             stored = self._same(row, retried)
             if not isinstance(recorded, int):  # The same event, but its number isn't one.
-                raise LedgerError(f"The event with key {event.key} has no whole {field}.")
+                raise LedgerError(
+                    f"The event with key {event.key} has no whole {field}.", code="ledger.bad-write"
+                )
             return stored, recorded
         number = self.next_number(name)
         return self.append(replace(event, payload={**event.payload, field: number})), number

@@ -191,11 +191,11 @@ def run_command(
             tools=script_tools(loaded),
         )
     except ValueError as error:
-        out.fail(str(error), fix, ExitCode.USAGE)
+        out.fail(str(error), fix, ExitCode.USAGE, error_code="engine.spec-refused")
     try:
         asyncio.run(run(out, engine, spec, text))
     except SpecRefused as error:
-        out.fail(str(error), fix, ExitCode.USAGE)
+        out.fail(str(error), fix, ExitCode.USAGE, error_code=error.code)
 
 
 command(

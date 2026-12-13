@@ -149,7 +149,8 @@ def test_no_keychain_ends_with_the_safe_options(monkeypatch: pytest.MonkeyPatch)
     assert lines[0] == (
         "error: No secure keychain is available, and Horkos never falls back to a file."
     )
-    assert lines[-2].startswith("fix: set HORKOS_SECRET_<NAME>")
+    assert lines[-3].startswith("fix: set HORKOS_SECRET_<NAME>")
+    assert lines[-1] == "code: secrets.no-secure-keychain"
 
 
 def test_list_shows_sources_and_never_values(

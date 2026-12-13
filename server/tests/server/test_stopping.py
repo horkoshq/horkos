@@ -20,7 +20,7 @@ from horkos.server.stopping import (
     force_exit,
     stops_installed,
 )
-from tests.server.conftest import Logs
+from tests.log_kit import Logs
 
 pytestmark = pytest.mark.usefixtures("logs")
 POSIX_ONLY = pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals")
@@ -34,14 +34,15 @@ async def test_the_first_request_starts_the_stop_and_logs_why(logs: Logs) -> Non
     stop.request_stop("horkos stop")
     assert stop.stopping.is_set()
     assert not stop.hurry.is_set()
-    (line,) = [each for each in logs.lines() if each["logger"] == "horkos.server"]
-    assert (line["message"], line["reason"]) == (
-        "Stopping: waiting for requests in progress",
-        "horkos stop",
+    line = logs.one("server.stopping")
+    assert (line["message"], line["fields"]) == (
+        "Stopping (horkos stop): waiting for the requests in progress.",
+        {"reason": "horkos stop"},
     )
     stop.request_stop("Ctrl+C (SIGINT)")
     assert forced == [1]
-    assert "Stopping now: a second stop request" in logs.text
+    hurried = logs.one("server.stopping_now")
+    assert (hurried["level"], hurried["fields"]) == ("warning", {"reason": "Ctrl+C (SIGINT)"})
 
 
 @pytest.mark.asyncio
@@ -139,7 +140,7 @@ async def test_each_posix_signal_starts_the_stop(name: str, reason: str, logs: L
     with stops_installed(stop, lambda event: None):
         signal.raise_signal(signal.Signals[name])
         await asyncio.wait_for(stop.stopping.wait(), 5)
-    assert reason in [line.get("reason") for line in logs.lines()]
+    assert logs.one("server.stopping")["fields"] == {"reason": reason}
     assert signal.getsignal(signal.Signals[name]) in (signal.SIG_DFL, signal.default_int_handler)
 
 

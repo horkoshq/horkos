@@ -26,6 +26,15 @@ def full_example() -> dict[str, Any]:
             "max_request_bytes": 2097152,
             "shutdown_timeout": 20,
         },
+        "logging": {
+            "level": "info",
+            "console_level": "warning",
+            "levels": {"horkos.engines": "debug", "aiohttp": "warning"},
+            "file": True,
+            "max_file_mb": 10,
+            "max_total_mb": 100,
+            "keep_days": 14,
+        },
         "agents": [
             {
                 "id": "lead",

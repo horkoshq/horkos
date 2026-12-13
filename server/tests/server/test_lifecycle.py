@@ -25,7 +25,7 @@ from horkos.server.lifecycle import listen_plan, serve
 from horkos.server.listeners import ListenPlan
 from horkos.server.stopping import MARGIN, StopRequest
 from horkos.state import Holder, StateLock, read_holder, running_server
-from tests.server.conftest import Logs
+from tests.log_kit import Logs
 from tests.server.kit import SLOW_STARTED, add_test_routes, loaded_config, make_app, self_signed
 
 pytestmark = pytest.mark.usefixtures("logs")  # Puts the loggers back after run_server.
@@ -114,9 +114,9 @@ async def test_stop_closes_websockets_with_1001_and_waits_for_a_slow_request(
         assert (response.status, await response.text()) == (200, "done")
         await asyncio.wait_for(running.task, 10)
     assert running.app[CONTEXT].ledger.closed
-    messages = [line["message"] for line in logs.lines() if line["logger"] == "horkos.server"]
-    assert messages == ["Listening", "Stopping: waiting for requests in progress", "Stopped"]
-    assert [line.get("reason") for line in logs.lines()].count("a test") == 1
+    events = [line["event"] for line in logs.lines() if str(line["event"]).startswith("server.")]
+    assert events == ["server.listening", "server.stopping", "server.stopped"]
+    assert logs.one("server.stopping")["fields"] == {"reason": "a test"}
     assert running.stop.finished.is_set()
     assert running.forced == []
 
@@ -143,7 +143,7 @@ async def test_a_second_signal_forces_exit_1(tmp_path: Path, logs: Logs) -> None
         running.stop.request_stop("a test")
         await slow
     assert running.forced == [ExitCode.FAILED]
-    assert "Stopping now: a second stop request" in logs.text
+    assert "Stopping now: a second stop request" in str(logs.one("server.stopping_now")["message"])
 
 
 # run_server, end to end
@@ -169,8 +169,9 @@ async def test_closing_the_console_closes_the_ledger_within_its_deadline(
         assert not slow.done()  # Cut off: asyncio.run's end, then Windows, ends it.
         slow.cancel()
     assert running.forced == []
-    assert "Stopping now: out of time, requests in progress were cut off" in logs.text
-    assert "the console window closed" in [line.get("reason") for line in logs.lines()]
+    hurried = logs.one("server.stopping_now")
+    assert str(hurried["message"]).startswith("Stopping now: out of time after ")
+    assert logs.one("server.stopping")["fields"] == {"reason": "the console window closed"}
 
 
 @pytest.mark.asyncio
@@ -305,6 +306,6 @@ def test_a_held_state_folder_stops_the_start_before_the_ledger_is_opened(
         pytest.raises(ServeError) as caught,
     ):
         run_server(loaded_config(tmp_path, port=0), ServeOptions(log_format="json"))
-    assert caught.value.code == ExitCode.REFUSED
+    assert (caught.value.exit_code, caught.value.code) == (ExitCode.REFUSED, "state.locked")
     assert opened == []
     assert not (tmp_path / "state" / "ledger.db").exists()

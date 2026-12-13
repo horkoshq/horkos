@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.server.conftest import Logs
+from tests.log_kit import Logs
 from tests.server.kit import client_for, make_app
 
 
@@ -29,8 +29,14 @@ async def test_a_failure_is_logged_with_its_traceback_and_answered_with_500(
         "title": "Internal Server Error",
         "status": 500,
         "detail": "Something went wrong on the server.",
+        "code": "internal.unexpected",
         "request_id": response.headers["X-Request-Id"],
+        "error_id": problem["error_id"],
     }
-    failed = next(line for line in logs.lines() if line["message"] == "A request failed")
+    failed = logs.one("request.failed")  # Logged once, here, at the boundary.
+    error: dict[str, object] = failed["error"]  # pyright: ignore[reportAssignmentType]
     assert failed["level"] == "error"
-    assert "RuntimeError" in str(failed["traceback"])
+    assert failed["context"] == {"request_id": response.headers["X-Request-Id"]}
+    assert (error["id"], error["code"]) == (problem["error_id"], "internal.unexpected")
+    assert error["affected"] == "the request GET /test/boom"
+    assert "RuntimeError" in str(error["traceback"])

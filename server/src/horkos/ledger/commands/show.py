@@ -28,6 +28,7 @@ def show_command(
             out.fail(
                 f"There's no event {seq} in {reader.path}.",
                 "run horkos ledger list to see the events and their seqs.",
+                error_code="ledger.no-such-event",
             )
         if current:
             event = upcast(event)

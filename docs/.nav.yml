@@ -16,16 +16,21 @@ nav:
   - Concepts:
       - How Horkos works: concepts/how-horkos-works.md
   - Guides:
+      - Logs: guides/logs.md
       - Behind a proxy: guides/behind-a-proxy.md
   - Reference:
       - Configuration: reference/configuration.md
       - JSON Schema: schema/horkos.schema.json
       - Ledger: reference/ledger.md
       - State folder: reference/state-folder.md
+      - Errors: reference/errors.md
+      - Log events: reference/log-events.md
       - Secrets: reference/secrets.md
       - Engines: reference/engines.md
       - Fake engine: reference/fake-engine.md
       - Sample repo: reference/sample-repo.md
+      - Private term scan: reference/private-terms.md
+      - Licence check: reference/licence-check.md
       - Role files: reference/role-files.md
       - Role library: reference/roles
   - Design:

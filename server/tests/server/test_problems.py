@@ -22,8 +22,17 @@ def test_a_problem_has_the_rfc_members_and_the_request_id() -> None:
         "title": "Method Not Allowed",
         "status": 405,
         "detail": DETAILS[405],
+        "code": "request.method-not-allowed",
         "request_id": "abc123",
     }
+
+
+def test_a_logged_error_carries_its_id_and_every_status_its_code() -> None:
+    request = make_mocked_request("GET", "/")
+    body = json.loads(str(problem(request, 500, error_id="7f3a2c1b").text))
+    assert (body["code"], body["error_id"]) == ("internal.unexpected", "7f3a2c1b")
+    assert json.loads(str(problem(request, 422).text))["code"] == "request.bad"
+    assert json.loads(str(problem(request, 502).text))["code"] == "internal.unexpected"
 
 
 def test_a_problem_before_the_request_id_and_with_no_detail_of_its_own() -> None:

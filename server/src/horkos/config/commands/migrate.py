@@ -62,7 +62,13 @@ def migrate_command(
         steps = migrate(document, _registry)
     except EditError as error:
         result |= {"to": found.current, "steps": [], "diff": "", "valid": False}
-        stop(out, result, f"a migration step failed: {error} Nothing was written.", _bug())
+        stop(
+            out,
+            result,
+            f"a migration step failed: {error} Nothing was written.",
+            _bug(),
+            error_code="config.migration-failed",
+        )
     text = document.text()
     diff = preview(document.original, text, name)
     result |= {"to": found.current, "steps": [_step(each) for each in steps], "diff": diff}
@@ -75,14 +81,20 @@ def migrate_command(
     _check_result(out, found, text, result)
     if check:
         what = f"{name} is version {found.version} and needs migrating to {found.current}."
-        stop(out, result, what, "run horkos config migrate to update it.")
+        stop(
+            out,
+            result,
+            what,
+            "run horkos config migrate to update it.",
+            error_code="config.needs-migrating",
+        )
     if not yes:
         declined = f"Nothing was written: {name} is still version {found.version}."
         ask(out, result, f"Apply these changes to {name}?", declined)
     try:
         backup = replace_file(found.file, text, backup_version=found.version)
     except WriteError as error:
-        stop(out, result, error.message, error.fix)
+        stop(out, result, error.message, error.fix, error_code=error.code)
     result |= {"applied": True, "backup": shown(backup) if backup else None}
     if not out.json_mode and backup is not None:
         out.heading("Written")
@@ -107,6 +119,7 @@ def _check_result(
                 "migrate again.",
                 f"otherwise {_bug()}",
             ],
+            error_code="config.change-has-problems",
         )
     result["valid"] = True
 

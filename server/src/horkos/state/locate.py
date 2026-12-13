@@ -10,7 +10,7 @@ import typer
 
 from horkos.config import CONFIG_NAME, CONFIG_VARIABLE, ConfigLoadError, LoadedConfig, load_config
 from horkos.config.commands import show_problems
-from horkos.output import Console, ExitCode
+from horkos.output import Console, ExitCode, failure_id
 from horkos.state.location import StateLocation, state_folder_for
 from horkos.state.paths import PathTooLong
 from horkos.state.standard import standard_root
@@ -35,12 +35,17 @@ LedgerOption = Annotated[
 ]
 
 
-def fail(out: Console, what: str, fix: str, code: ExitCode = ExitCode.FAILED) -> NoReturn:
-    """End the command with `what` and its `fix`: as one JSON document with --json."""
+def fail(
+    out: Console, what: str, fix: str, code: ExitCode = ExitCode.FAILED, *, error_code: str
+) -> NoReturn:
+    """End the command with `what`, its `fix` and its catalogue code: as one JSON document with
+    --json."""
     if out.json_mode:
-        out.json({"command": f"horkos {out.command}", "ok": False, "error": what, "fix": [fix]})
+        error_id = failure_id(what, fix, error_code)
+        out.json({"command": f"horkos {out.command}", "ok": False, "error": what, "fix": [fix],
+                  "code": error_code, "error_id": error_id or None})  # fmt: skip
         raise typer.Exit(code)
-    out.fail(what, fix, code)
+    out.fail(what, fix, code, error_code=error_code)
 
 
 def load(out: Console, config: Path | None) -> LoadedConfig:
@@ -58,8 +63,8 @@ def locate(out: Console, config: Path | None, ledger: Path | None = None) -> Sta
     try:
         return state_folder_for(loaded, ledger, home=Path.home())
     except PathTooLong as error:
-        fail(out, error.what, error.fix, ExitCode.CONFIG)
+        fail(out, error.what, error.fix, ExitCode.CONFIG, error_code=error.code)
     except OSError as error:
         what = f"Can't make the project's state folder: {error.strerror or error}."
         fix = f"check that you can write to {standard_root()}, or set paths.state in {CONFIG_NAME}."
-        fail(out, what, fix)
+        fail(out, what, fix, error_code="state.cant-make-folder")

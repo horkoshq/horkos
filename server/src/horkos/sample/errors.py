@@ -11,6 +11,8 @@ from horkos.output import ExitCode
 class SampleError(Exception):
     """The sample repo could not be built or changed. `fix` holds one line per thing to try."""
 
+    code = "sample.failed"
+
     def __init__(
         self, what: str, fix: tuple[str, ...] = (), exit_code: ExitCode = ExitCode.FAILED
     ) -> None:

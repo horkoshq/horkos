@@ -12,7 +12,7 @@ from horkos.output import ExitCode
 from horkos.server import ServeError
 from horkos.server.context import WEBSOCKETS, RequestFacts, open_context
 from tests.ledger.migrations.fakes import make_v1_ledger, use_fake_versions
-from tests.server.conftest import Logs
+from tests.log_kit import Logs
 from tests.server.kit import client_for, loaded_config, make_app
 
 
@@ -23,10 +23,11 @@ def test_an_older_ledger_is_migrated_and_the_backup_logged(
     ledger = make_v1_ledger(tmp_path / "ledger.db", 3)
     context = open_context(loaded_config(tmp_path), ledger)
     context.ledger.close()
-    (line,) = logs.lines()
-    assert line["message"] == "Migrated the ledger"
-    assert (line["from_version"], line["to_version"]) == (1, 3)
-    assert line["backup"] == str(tmp_path / "ledger.db.v1.bak")
+    line = logs.one("ledger.migrated")
+    assert str(line["message"]).startswith("Migrated the ledger from version 1 to ")
+    fields = line["fields"]
+    assert (fields["from_version"], fields["to_version"]) == (1, 3)  # pyright: ignore[reportIndexIssue]
+    assert fields["backup"] == str(tmp_path / "ledger.db.v1.bak")  # pyright: ignore[reportIndexIssue]
     assert (tmp_path / "ledger.db.v1.bak").is_file()
 
 
@@ -40,7 +41,7 @@ def test_a_newer_ledger_stops_the_server_with_the_fix(tmp_path: Path) -> None:
         open_context(loaded_config(tmp_path), ledger)
     assert "from a newer Horkos" in caught.value.what
     assert caught.value.fix.startswith("update Horkos")
-    assert caught.value.code == ExitCode.FAILED
+    assert caught.value.exit_code == ExitCode.FAILED
 
 
 def test_a_ledger_that_cant_be_made_is_refused(tmp_path: Path) -> None:
@@ -48,7 +49,7 @@ def test_a_ledger_that_cant_be_made_is_refused(tmp_path: Path) -> None:
     blocker.write_text("", encoding="utf-8")
     with pytest.raises(ServeError) as caught:
         open_context(loaded_config(tmp_path), blocker / "ledger.db")
-    assert caught.value.code == ExitCode.FAILED
+    assert caught.value.exit_code == ExitCode.FAILED
     assert caught.value.fix.startswith("check that the file and its folder exist")
 
 
@@ -61,7 +62,10 @@ def test_an_os_error_opening_the_ledger_is_refused_with_a_fix(
     monkeypatch.setattr("horkos.server.context.LedgerStore.create", denied)
     with pytest.raises(ServeError) as caught:
         open_context(loaded_config(tmp_path), tmp_path / "ledger.db")
-    assert (caught.value.fix, caught.value.code) == ("check the ledger's path.", ExitCode.FAILED)
+    assert (caught.value.fix, caught.value.exit_code) == (
+        "check the ledger's path.",
+        ExitCode.FAILED,
+    )
 
 
 def test_request_facts_start_as_plain_http_with_no_client() -> None:

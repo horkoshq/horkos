@@ -41,6 +41,7 @@ CANT_EXPRESS = {
     "preset-exists": "Each preset named is a built-in one or one under models.presets.",
     "role-in-use": "Each name under models.roles is the name of a role file an agent follows, "
     "and no two different role files share it.",
+    "log-total-holds-a-file": "logging.max_total_mb is at least logging.max_file_mb.",
     "addresses-valid": "Each IPv6 address in server.allowed_hosts and server.allowed_origins is "
     "a real address, and each entry of server.trusted_proxies is a real address or a CIDR "
     "range with no bits set after its prefix.",

@@ -7,6 +7,7 @@ any part of one. Read a value with the OS's own tool if you must: docs/reference
 cli.py adds secret_app to the root app; listing.py has horkos secret list.
 """
 
+from horkos.logs import event
 from horkos.output import (
     GET_STARTED,
     Console,
@@ -31,10 +32,11 @@ from horkos.secrets.command_kit import (
     scope_for,
 )
 from horkos.secrets.errors import SecretsError
-from horkos.secrets.listing import ProjectOption, list_command, project_for
+from horkos.secrets.listing import ProjectOption, list_command, project_config, project_for
 from horkos.secrets.prompt import read_value
 from horkos.secrets.sources import from_environment
 from horkos.secrets.store import check, set_secret, unset_secret
+from horkos.state.logged import existing_state, logged
 
 
 def set_command(out: Console, name: NameArgument, project: ProjectFlag = False,
@@ -44,11 +46,15 @@ def set_command(out: Console, name: NameArgument, project: ProjectFlag = False,
     scope = scope_for(out, entry, project, user)
     project_id = project_for(out, config, required=scope == "project")
     chosen = keychain_for(out)
-    try:
-        saved = set_secret(entry, read_value(entry, stdin), scope, project_id,
-                           keychain=lambda: chosen)  # fmt: skip
-    except SecretsError as error:
-        fail(out, error)
+    loaded = project_config(config)
+    with logged(out, existing_state(loaded), loaded):
+        try:
+            saved = set_secret(entry, read_value(entry, stdin), scope, project_id,
+                               keychain=lambda: chosen)  # fmt: skip
+        except SecretsError as error:
+            fail(out, error)
+        event("secret.set", f"Saved the secret {entry} to {chosen.described}, {FOR[scope]}.",
+              name=entry, scope=scope, keychain=chosen.name)  # fmt: skip
     shadow = from_environment(entry, out.environ)
     notes = [*saved.warnings]
     if shadow is not None:
@@ -73,10 +79,19 @@ def unset_command(out: Console, name: NameArgument, project: ProjectFlag = False
     if not yes:
         question = f"Remove {entry} from {chosen.described}, {FOR[scope]}?"
         ask(out, result, question, "Nothing was removed.")
-    try:
-        removed = unset_secret(entry, scope, project_id, keychain=lambda: chosen)
-    except SecretsError as error:
-        fail(out, error)
+    loaded = project_config(config)
+    with logged(out, existing_state(loaded), loaded):
+        try:
+            removed = unset_secret(entry, scope, project_id, keychain=lambda: chosen)
+        except SecretsError as error:
+            fail(out, error)
+        where = f"in {chosen.described}, {FOR[scope]}"
+        facts = {"name": entry, "scope": scope, "keychain": chosen.name}
+        if removed:  # One message per outcome: unset_secret's own result is never logged.
+            event("secret.unset", f"Removed the secret {entry} {where}.", removed=True, **facts)
+        else:
+            event("secret.unset", f"Found nothing to remove for the secret {entry} {where}.",
+                  removed=False, **facts)  # fmt: skip
     shadow = from_environment(entry, out.environ)
     still = [] if shadow is None else [f"{shadow[0].detail} still sets it: Horkos can't remove "
                                        "that. Unset it where it's set."]  # fmt: skip

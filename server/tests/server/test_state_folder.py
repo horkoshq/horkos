@@ -14,7 +14,7 @@ from horkos.server.state_folder import claim_state, locate, recording
 from horkos.state import SERVER, PathTooLong, StateLock, read_holder
 from horkos.state.holder import HOLDER_NAME
 from horkos.state.projects import PROJECTS
-from tests.server.conftest import Logs
+from tests.log_kit import Logs
 from tests.server.kit import loaded_config
 
 
@@ -41,7 +41,7 @@ def test_a_path_too_long_stops_the_start(tmp_path: Path, monkeypatch: pytest.Mon
     with pytest.raises(ServeError) as caught:
         locate(loaded_config(tmp_path), None, tmp_path)
     assert (caught.value.what, caught.value.fix) == (too_long.what, too_long.fix)
-    assert caught.value.code == ExitCode.CONFIG
+    assert (caught.value.exit_code, caught.value.code) == (ExitCode.CONFIG, "state.path-too-long")
 
 
 def test_a_standard_folder_that_cant_be_made(
@@ -52,7 +52,7 @@ def test_a_standard_folder_that_cant_be_made(
     with pytest.raises(ServeError) as caught:
         locate(_stateless(tmp_path), None, tmp_path)
     assert caught.value.what.startswith("Can't make the project's state folder: ")
-    assert caught.value.code == ExitCode.FAILED
+    assert caught.value.exit_code == ExitCode.FAILED
 
 
 def test_locate_uses_the_ledgers_folder_or_paths_state(tmp_path: Path) -> None:
@@ -77,7 +77,7 @@ def test_a_held_folder_is_refused_with_exit_4_and_the_holder(tmp_path: Path) -> 
         with pytest.raises(ServeError) as caught, claim_state(tmp_path):
             pass  # pragma: no cover - never reached
         error = caught.value
-        assert error.code == ExitCode.REFUSED
+        assert (error.exit_code, error.code) == (ExitCode.REFUSED, "state.locked")
         assert error.what == "The command horkos ledger migrate is already using this state folder."
         assert error.detail[0].startswith(f"Process {other.holder.pid} started at ")
         assert error.fix.startswith("wait for it to finish")
@@ -99,7 +99,7 @@ def test_a_folder_that_cant_be_made_fails_with_exit_1(tmp_path: Path) -> None:
     with pytest.raises(ServeError) as caught, claim_state(blocker / "state"):
         pass  # pragma: no cover - never reached
     assert caught.value.what.startswith(f"Can't lock the state folder {blocker / 'state'}: ")
-    assert caught.value.code == ExitCode.FAILED
+    assert caught.value.exit_code == ExitCode.FAILED
 
 
 def test_a_network_folder_is_warned_about_and_still_served(
@@ -111,7 +111,7 @@ def test_a_network_folder_is_warned_about_and_still_served(
     monkeypatch.setattr("horkos.server.state_folder.network_warning", on_nfs)
     with claim_state(tmp_path) as lock:
         assert lock.held
-    (line,) = logs.lines()
+    line = logs.one("server.state_on_network")
     assert (line["level"], line["message"]) == ("warning", f"{tmp_path} is on nfs4")
 
 
@@ -136,6 +136,7 @@ def test_a_failed_write_of_server_json_is_logged_and_the_server_goes_on(
         monkeypatch.setattr(StateLock, "record", full)
         recording(lock, called.append)(("http://127.0.0.1:8787",))
     assert called == [("http://127.0.0.1:8787",)]
-    (line,) = logs.lines()
-    assert (line["level"], line["message"]) == ("warning", "Can't write server.json")
-    assert "No space left on device" in str(line["error"])
+    line = logs.one("server.record_failed")
+    assert line["level"] == "warning"
+    assert str(line["message"]).startswith(f"Can't write server.json in {tmp_path}: ")
+    assert line["fields"] == {"error": "No space left on device"}

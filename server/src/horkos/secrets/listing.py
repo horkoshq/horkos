@@ -11,7 +11,7 @@ from typing import Annotated
 
 import typer
 
-from horkos.config import ConfigLoadError, load_config
+from horkos.config import ConfigLoadError, LoadedConfig, load_config
 from horkos.config.commands import show_problems
 from horkos.output import Console, Item, JsonValue, ToneName, tone_item
 from horkos.secrets.errors import SecretsError
@@ -40,6 +40,14 @@ def project_for(out: Console, config: Path | None, *, required: bool) -> str | N
             show_problems(out, error)
         return None
     return project_id(loaded, home=Path.home())
+
+
+def project_config(config: Path | None) -> LoadedConfig | None:
+    """This project's config, for where to log a change; None when there's none that loads."""
+    try:
+        return load_config(config)
+    except ConfigLoadError:
+        return None
 
 
 def refusal_lines(refused: tuple[Refusal, ...]) -> list[str]:
