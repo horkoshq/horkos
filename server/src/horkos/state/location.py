@@ -70,6 +70,16 @@ def state_folder_for(
     return found
 
 
+def project_id(
+    loaded: LoadedConfig, *, home: Path, environ: Mapping[str, str] | None = None
+) -> str:
+    """The project's id: its folder's name under the standard root, `<slug>-<6 hex>`, made the
+    first time. The same with paths.state set, which moves the ledger but not the project's
+    identity, so a keychain entry for the project (horkos.secrets) follows it."""
+    root = standard_root(environ, home=home)
+    return project_folder(root, loaded.folder, loaded.config.project.name).name
+
+
 def _check_length(folder: Path, ledger: Path | None = None) -> None:
     problem = long_path_problem(folder, ledger or folder / LEDGER_NAME)
     if problem is not None:

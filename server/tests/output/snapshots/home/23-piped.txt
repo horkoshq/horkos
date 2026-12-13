@@ -38,6 +38,18 @@
        horkos.yaml to
        this version's
        format
+     horkos secret set <name>
+       Save an API key
+       or token to your
+       keychain
+     horkos secret list
+       Show which
+       secrets are set,
+       and where from
+     horkos secret check
+       Check that a
+       secure keychain
+       works here
      horkos roles check
        Check the role
        files

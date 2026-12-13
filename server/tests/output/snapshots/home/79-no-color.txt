@@ -16,6 +16,9 @@
                                     default applies
      horkos config schema           Print the JSON Schema for editors
      horkos config migrate          Update horkos.yaml to this version's format
+     horkos secret set <name>       Save an API key or token to your keychain
+     horkos secret list             Show which secrets are set, and where from
+     horkos secret check            Check that a secure keychain works here
      horkos roles check             Check the role files
      horkos roles show <agent>      Show an agent's role, filled in
      horkos serve                   Start the room server

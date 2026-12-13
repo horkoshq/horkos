@@ -16,6 +16,7 @@ from typing import IO
 from horkos.checks.files import CheckError, UsageError, list_files, run_git
 from horkos.checks.lines import is_binary
 from horkos.output import JsonValue
+from horkos.secrets import child_environment
 
 SHA_SHOWN = 9
 # Seconds `git cat-file --batch` may take to read every blob, for the largest history.
@@ -132,6 +133,7 @@ def _read_blobs(root: Path, shas: list[str]) -> Iterator[tuple[str, bytes]]:
         with subprocess.Popen(
             ["git", "cat-file", "--batch"],  # noqa: S607
             cwd=root,
+            env=child_environment(),
             stdin=ids,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,

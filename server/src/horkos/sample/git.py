@@ -32,6 +32,7 @@ from functools import cache
 from pathlib import Path
 
 from horkos.sample.errors import SampleError
+from horkos.secrets import child_environment
 
 MINIMUM_GIT = (2, 34, 0)
 """The oldest git that can sign commits with SSH keys (gpg.format=ssh)."""
@@ -198,7 +199,7 @@ def find_git() -> str:
         raise SampleError("git is not installed, or not on PATH", INSTALL_GIT)
     program = skip_launcher(found)
     result = subprocess.run(  # noqa: S603  A list of arguments, no shell.
-        [program, "--version"], capture_output=True, text=True, check=False
+        [program, "--version"], env=child_environment(), capture_output=True, text=True, check=False
     )
     check_version(result.stdout)
     return program
@@ -224,7 +225,7 @@ class Git:
         result = subprocess.run(  # noqa: S603  A list of arguments, no shell.
             [self.program, *args],
             cwd=self.folder,
-            env=full_env,
+            env=child_environment(full_env, base={}),  # Built from nothing, as above.
             capture_output=True,
             text=True,
             encoding="utf-8",

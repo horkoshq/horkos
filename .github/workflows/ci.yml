@@ -106,8 +106,26 @@ jobs:
       - name: Type-check
         run: scripts/ci/without-workflow-commands.sh just server-typecheck
 
+      # The real keychain tests (server/tests/secrets/test_keychain_real.py) need a Secret Service
+      # on Linux: gnome-keyring, in a D-Bus session of the step's own, unlocked with a throwaway
+      # password. macOS runners have an unlocked login Keychain and Windows runners Credential
+      # Manager. HORKOS_KEYCHAIN_TESTS=require makes those tests fail, not skip, without one.
+      - name: Install gnome-keyring
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends gnome-keyring
+
       - name: Test with coverage
-        run: scripts/ci/without-workflow-commands.sh just server-test
+        env:
+          HORKOS_KEYCHAIN_TESTS: require
+        run: |
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            dbus-run-session -- scripts/ci/with-unlocked-keyring.sh \
+              scripts/ci/without-workflow-commands.sh just server-test
+          else
+            scripts/ci/without-workflow-commands.sh just server-test
+          fi
 
       # The example projects a new user copies first: each one validated, its models shown, its
       # role files checked and every agent's role rendered, with the real CLI on every platform.

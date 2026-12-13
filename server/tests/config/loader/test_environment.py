@@ -22,6 +22,7 @@ TOOL_SETTINGS = {
     "HORKOS_UPDATE_SNAPSHOTS": "rewrites the home screen snapshots in the tests",
     "HORKOS_BENCHMARK": "runs the ledger benchmark in the tests",
     "HORKOS_STATE_HOME": "moves the root of the standard state folders",
+    "HORKOS_KEYCHAIN_TESTS": "set to require, makes the real keychain tests fail, not skip",
 }
 """Every HORKOS_ variable that is one of the tool's settings, not a key of horkos.yaml."""
 
@@ -30,6 +31,10 @@ LEFT_ALONE = {
     "variable can set version",
 }
 """HORKOS_ names the tests use to prove the loader leaves them alone. The tool reads none."""
+
+SECRET_FAMILY = "HORKOS_SECRET_"  # noqa: S105 - a name prefix, no secret
+"""HORKOS_SECRET_<NAME> and HORKOS_SECRET_<NAME>_FILE hold secrets (horkos.secrets), one pair
+per secret name, so they're a family rather than a list."""
 
 
 def overrides(**environ: str) -> list[tuple[str, object, str | None]]:
@@ -111,7 +116,10 @@ def test_every_horkos_variable_in_the_code_is_a_known_tool_setting() -> None:
     for folder in (SERVER / "src", SERVER / "tests", SERVER.parent / "scripts"):
         for path in folder.rglob("*.py"):
             names |= set(re.findall(r"\bHORKOS_[A-Z0-9_]*[A-Z0-9]\b", path.read_text("utf-8")))
-    assert {name for name in names if not is_override(name)} <= set(TOOL_SETTINGS) | set(LEFT_ALONE)
+    secrets = {name for name in names if name.startswith(SECRET_FAMILY) and not is_override(name)}
+    assert secrets, "the secrets store's variables are in the code"
+    settings = {name for name in names - secrets if not is_override(name)}
+    assert settings <= set(TOOL_SETTINGS) | set(LEFT_ALONE)
 
 
 def test_an_unknown_key_suggests_the_closest_variable() -> None:
