@@ -25,6 +25,7 @@ INTERNAL = {
     "horkos.checks.line_cap_hook.SkipError": "the hook's own control flow: it skips the file",
     "horkos.config.loader.yaml_data._StopError": "the YAML reader's own control flow",
     "horkos.engines.contract.handler.HandlerError": "the engine contract tests' own failure",
+    "horkos.backups.manifest.ManifestError": "caught by verify, a VerifyFailed naming its check",
 }
 """Exceptions that never reach a user, so carry no code, with what becomes of them."""
 CODED_WHERE_RAISED = ("LedgerError", "SecretsError", "CheckError")

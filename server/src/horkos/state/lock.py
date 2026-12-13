@@ -11,9 +11,15 @@ the lock file's first byte, which may lie past its end: server.lock holds nothin
 keeps no one from reading server.json, a separate file. Sources, checked 12 Dec 2026: Python's
 fcntl.flock and msvcrt.locking docs, flock(2), and LockFile on learn.microsoft.com.
 
+Taking the lock first finishes any restore the machine stopped part way: recover() rolls it
+back from its journal (horkos.backups.recovery) before the holder reads anything in the folder, so
+a power cut mid-restore never leaves a broken room. When it can't, acquire() raises the OSError
+that says so, and releases the lock.
+
 The descriptor is never inherited (PEP 446), or agents the server starts would keep the folder
 locked after it crashed. The server holds the lock for its life, `horkos ledger migrate` for the
-migration; `horkos restore` (P1.1-6) and the config writer's live apply (P4.13-1) will use it too.
+migration and `horkos restore` for the restore; the config writer's live apply (P4.13-1) will
+use it too.
 """
 
 import contextlib
@@ -98,6 +104,7 @@ class StateLock:
                 time.sleep(0.02)
             holder = Holder.now(purpose)
             write_holder(state_folder, holder)  # Overwrites any server.json a crash left.
+            recover(state_folder)
         except BaseException:
             os.close(fd)  # Drops the lock too, if it was taken.
             raise
@@ -129,6 +136,17 @@ class StateLock:
 
     def __exit__(self, *_: object) -> None:
         self.release()
+
+
+def recover(state_folder: Path) -> list[str]:
+    """Roll back any restore in `state_folder` that stopped part way, holding its lock. Returns
+    what it did, a line each. Imported here, not above: horkos.backups imports this package, and
+    most locks find nothing to recover, so they never import it."""
+    if not any(state_folder.glob(".restore-*")):
+        return []
+    from horkos.backups.recovery import recover_restore
+
+    return recover_restore(state_folder)
 
 
 def running_server(state_folder: Path) -> Holder | None:

@@ -61,9 +61,10 @@ def test_name_from_variable(variable: str, name: str | None) -> None:
     assert name_from_variable(variable) == name
 
 
-def test_the_registry_starts_empty_and_takes_entries(monkeypatch: pytest.MonkeyPatch) -> None:
-    # No feature uses a secret yet: each feature's unit adds its own entry.
-    assert KNOWN_SECRETS == {}
+def test_the_registry_holds_each_features_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Each feature's unit adds its own entry: backups, the first.
+    assert list(KNOWN_SECRETS) == ["backup-passphrase"]
+    assert KNOWN_SECRETS[SecretName("backup-passphrase")].scope == "project"
     hint = FormatHint(re.compile(r"acme_[a-z0-9]{8,}"), "an Acme key, acme_...", "acme docs")
     entry = KnownSecret(SecretName("acme-key"), "Calls Acme.", "the Acme engine", "user", hint)
     monkeypatch.setitem(KNOWN_SECRETS, entry.name, entry)

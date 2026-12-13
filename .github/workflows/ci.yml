@@ -116,9 +116,18 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends gnome-keyring
 
+      # Encrypted backups run the age CLI. It's installed at the version in .age-version, checked
+      # against .age-checksums, so the encryption tests run on every system here, and
+      # HORKOS_AGE_TESTS=require makes them fail, not skip, if age ever goes missing.
+      - name: Install age
+        run: |
+          uv run --no-project python scripts/install-age.py "${RUNNER_TEMP}/age/bin"
+          echo "${RUNNER_TEMP}/age/bin" >>"${GITHUB_PATH}"
+
       - name: Test with coverage
         env:
           HORKOS_KEYCHAIN_TESTS: require
+          HORKOS_AGE_TESTS: require
         run: |
           if [[ "$RUNNER_OS" == "Linux" ]]; then
             dbus-run-session -- scripts/ci/with-unlocked-keyring.sh \

@@ -103,6 +103,10 @@ With long paths on, every state path works at any length. Every file name Horkos
 | `ledger.db.v1.bak` | A backup an upgrade made before migrating the ledger, as [Upgrades](ledger.md#upgrades) says. | Yes: copy it anywhere, and delete it once you no longer need to go back. |
 | `server.lock` | The lock that gives the folder one server or command at a time. It's empty. | Never while a server runs. It's never deleted, and doesn't need to be: a lock file left after a crash is just a file. |
 | `server.json` | Who holds the lock, where the server listens, and on Windows how to ask it to stop. | Read it, but never edit or delete it while a server runs. Horkos removes it when the holder stops. |
+| `backups/` | The [backups](../guides/backups.md) `horkos backup` makes, unless `backups.destination` or `--output` puts them elsewhere, and the `pre-restore-<time>.horkos-backup` files a restore makes first. Readable by you alone. | Yes: copy them to another disk, and delete old ones you no longer need. Keep the newest pre-restore backup until you're sure of a restore: `horkos restore --undo` uses it. |
+| `backup.lock` | The small lock that lets one backup run at a time. It's empty, and a backup takes no state lock, so it runs beside a server. | Never delete it while a backup runs. Like `server.lock`, a crash leaves nothing to clear. |
+| `.horkos-work-<random>/` | The work folder of a backup or a restore, readable by you alone, removed when it finishes. `horkos backup verify`, `show` and `list` use one in the system's temporary folder instead. | A leftover from a killed process holds only copies: delete it while no backup or restore runs. |
+| `.restore-<id>/` | A restore in progress: `staged/` holds the backup's files, `previous/` the ones they replaced, and `journal.json` how far it got. Removed when the restore finishes. | Never touch it. If one is left after a crash, the next `horkos serve`, `horkos ledger migrate` or `horkos restore` puts every file back from it and removes it, as [Backups](../guides/backups.md#a-crash-during-a-restore) says. |
 | `logs/` | The [logs](../guides/logs.md): one `horkos-<time>-<process id>.jsonl` file after another for each server or command that logged, JSON lines, readable by you alone. | Copy or read them any time, even while a server writes: Horkos never renames a file. Delete old ones if you like, though the server deletes them itself past `logging.keep_days` and `logging.max_total_mb`. |
 
 `server.lock` and `server.json` are readable by you alone. `horkos stop` trusts the process id in `server.json` only that far: on Linux and macOS it refuses to signal anything when the state folder, `server.lock` or `server.json` isn't yours, can be written by other users, or is a link, and it signals only a process it has checked is the one holding the lock, so a stale `server.json` never reaches another process. `server.json` never holds a secret: a server's process id, start time in UTC, Horkos version, host name and addresses, for example:
@@ -142,4 +146,8 @@ Locks on network file systems, such as NFS and SMB shares, may not keep a second
 
 Secrets are never in the state folder: API keys and tokens live in your OS keychain or your environment, as [Secrets](secrets.md) says, so a copy or backup of the folder holds none.
 
-Later versions add their files here, such as the room's access token and its backups, and this page lists each one.
+## What a backup never holds
+
+A backup holds `ledger.db`, `project.json` and, by default, a snapshot of the config, as [Backups](../guides/backups.md#what-a-backup-holds) says. It never holds `server.lock`, `server.json` or `backup.lock`, the ledger's `-wal` and `-shm` files (its copy of the ledger is one whole file), `ledger.db.vN.bak` migration backups, the `backups/` folder itself, `.horkos-work-*` and `.restore-*` folders, or the room's access token, a file later versions add here. Logs are included only with `--with-logs`.
+
+Later versions add their files here, such as the room's access token, and this page lists each one.

@@ -23,7 +23,7 @@ AREAS = {
     "internal": "Unexpected errors", "input": "Input", "server": "Server",
     "request": "Requests", "state": "State folder", "ledger": "Ledger", "secrets": "Secrets",
     "config": "Configuration", "check": "Checks", "sample": "Sample repo", "engine": "Engines",
-    "logs": "Logs",
+    "logs": "Logs", "backup": "Backups", "restore": "Restores",
 }  # fmt: skip
 """Each area's heading, in the page's order."""
 SPECIAL = re.compile(r"([\\*_\[\]|])")

@@ -147,6 +147,45 @@
       "title": "Agent",
       "type": "object"
     },
+    "BackupsSection": {
+      "additionalProperties": false,
+      "description": "Where horkos backup writes the backups it makes, and who they're encrypted to by default.",
+      "properties": {
+        "destination": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The folder horkos backup writes to when --output isn't given, read from the folder holding horkos.yaml, with ~ as your home folder. Without it, the backups folder in the project's state folder. Keep copies on another disk too: a backup on the same disk doesn't survive that disk.",
+          "examples": [
+            "/mnt/backup-disk/horkos"
+          ]
+        },
+        "encrypt_to": {
+          "default": [],
+          "description": "The age public keys every backup is encrypted to, the one a restore makes first included, so making one needs nothing secret. Keep the matching private key offline: you need it to restore. Empty, backups are encrypted only when you ask with --encrypt or --to.",
+          "examples": [
+            [
+              "age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p"
+            ]
+          ],
+          "items": {
+            "pattern": "^age1(?:[a-z0-9]*1)?[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{58,4000}$",
+            "patternErrorMessage": "An age public key in lowercase, starting with age1, as age-keygen prints it.",
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "title": "BackupsSection",
+      "type": "object"
+    },
     "Choice": {
       "additionalProperties": false,
       "description": "A model and an effort level, each chosen through a preset, set on its own, or both. A part this sets passes over the one from the layer before; a part it leaves out is passed on.",
@@ -1000,6 +1039,10 @@
     "logging": {
       "$ref": "#/$defs/LoggingSection",
       "description": "How much Horkos logs, and how long it keeps the log files."
+    },
+    "backups": {
+      "$ref": "#/$defs/BackupsSection",
+      "description": "Where horkos backup writes, and the age keys it encrypts to by default."
     },
     "agents": {
       "allOf": [

@@ -47,7 +47,8 @@ def test_text_can_start_no_tag_link_or_emphasis() -> None:
 
 
 def test_a_new_area_needs_a_heading(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delitem(docs.AREAS, "logs")
+    # A copy without logs: delitem would put it back last, and change the page's order.
+    monkeypatch.setattr(docs, "AREAS", {k: v for k, v in docs.AREAS.items() if k != "logs"})
     with pytest.raises(ValueError, match="Give each area a heading in AREAS: \\['logs'\\]"):
         docs.errors_page()
 

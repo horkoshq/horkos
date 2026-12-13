@@ -29,6 +29,8 @@ The code leads to its section here. The id leads to the error's record in the lo
 | [Sample repo](#sample) | 1 |
 | [Engines](#engine) | 10 |
 | [Logs](#logs) | 3 |
+| [Backups](#backup) | 10 |
+| [Restores](#restore) | 7 |
 
 ## Unexpected errors {#internal}
 
@@ -2201,3 +2203,235 @@ What to do:
 
 - Copy the id from the error again.
 - Raise logging.keep\_days for next time.
+
+## Backups {#backup}
+
+### `backup.age-failed` {#backup-age-failed}
+
+**The age tool failed.** The age tool couldn't encrypt or decrypt the file.
+
+Why it happens:
+
+- A file that isn't an age file, or is damaged.
+- A key age can't read.
+
+What to do:
+
+- Check the file and the keys; the error repeats age's own words.
+
+### `backup.age-missing` {#backup-age-missing}
+
+**The age tool isn't installed.** Encrypted backups use the age tool, 1.3 or later, and it isn't on the PATH.
+
+Why it happens:
+
+- The age tool isn't installed, or is older than 1.3.
+- Its batchpass plugin isn't on the PATH.
+
+What to do:
+
+- Install age from https://github.com/FiloSottile/age#installation.
+
+### `backup.busy` {#backup-busy}
+
+**Another backup is running.** Only one backup of a project runs at a time, and another one has run for ten minutes.
+
+Why it happens:
+
+- A large backup, or an automatic one, is running.
+
+What to do:
+
+- Wait for it to finish.
+
+### `backup.encrypted-needs-key` {#backup-encrypted-needs-key}
+
+**The backup needs its key.** The backup is encrypted with age, and no passphrase or key was given to decrypt it.
+
+Why it happens:
+
+- It was made with --encrypt, --to, or backups.encrypt\_to.
+
+What to do:
+
+- Pass its private key with --identity FILE.
+- Give its passphrase when asked, with --passphrase-stdin, or as backup-passphrase.
+
+### `backup.failed` {#backup-failed}
+
+**The backup failed.** Horkos couldn't make the backup, so no file with a backup's name was written.
+
+Why it happens:
+
+- The disk is full.
+- The folder can't be written to.
+- The ledger is damaged.
+
+What to do:
+
+- Free some space, or pick another folder with --output.
+- Run horkos ledger check when it says the ledger is damaged.
+
+### `backup.not-found` {#backup-not-found}
+
+**There's no backup there.** No file exists at the path given.
+
+Why it happens:
+
+- A typo in the path.
+
+What to do:
+
+- Run horkos backup list to see the backups.
+
+### `backup.passphrase-refused` {#backup-passphrase-refused}
+
+**The passphrase can't be taken this way.** Horkos takes a passphrase only hidden, or from a pipe, and twice the same when it encrypts.
+
+Why it happens:
+
+- The two passphrases typed differ.
+- No terminal to ask on.
+- An empty passphrase.
+
+What to do:
+
+- Type the same passphrase twice.
+- Pipe it in with --passphrase-stdin.
+- Set it with horkos secret set backup-passphrase.
+
+### `backup.verify-failed` {#backup-verify-failed}
+
+**The backup failed a check.** A backup failed one of verify's checks, which the error names, so nothing uses it.
+
+Why it happens:
+
+- The file was damaged or cut short in a copy.
+- It isn't a Horkos backup.
+- Someone changed it.
+
+What to do:
+
+- Use another backup.
+- Copy it again from where you keep it.
+
+### `backup.wrong-key` {#backup-wrong-key}
+
+**The key is wrong.** None of the private keys given matches the keys the backup was encrypted to.
+
+Why it happens:
+
+- Another key file.
+- A backup encrypted before the key changed.
+
+What to do:
+
+- Pass the private key the backup was encrypted to with --identity FILE.
+
+### `backup.wrong-passphrase` {#backup-wrong-passphrase}
+
+**The passphrase is wrong.** The backup was encrypted with another passphrase.
+
+Why it happens:
+
+- A typo.
+- Another backup's passphrase.
+
+What to do:
+
+- Type the passphrase it was made with.
+
+## Restores {#restore}
+
+### `restore.failed-rolled-back` {#restore-failed-rolled-back}
+
+**The restore failed and was rolled back.** A step of the restore failed, so every file it moved was put back as it was.
+
+Why it happens:
+
+- The disk filled up.
+- A file couldn't be moved.
+- The staged ledger failed a check.
+
+What to do:
+
+- Fix the cause the error names, then restore again.
+- The pre-restore backup is kept too, as a second safety net.
+
+### `restore.newer-version` {#restore-newer-version}
+
+**The backup is from a newer Horkos.** The backup's format or ledger schema is newer than this Horkos reads.
+
+Why it happens:
+
+- It was made by a newer Horkos.
+
+What to do:
+
+- Update Horkos, then restore it.
+
+### `restore.no-room` {#restore-no-room}
+
+**There's no room to restore.** The disk holding the state folder has less free space than the backup needs.
+
+Why it happens:
+
+- A full disk.
+
+What to do:
+
+- Free some space, then restore again.
+
+### `restore.nothing-to-undo` {#restore-nothing-to-undo}
+
+**There's nothing to undo.** horkos restore --undo found no pre-restore backup in the state folder's backups folder.
+
+Why it happens:
+
+- No restore has run in this state folder.
+- The pre-restore backups were deleted.
+
+What to do:
+
+- Run horkos backup list for the backups there are.
+
+### `restore.other-project` {#restore-other-project}
+
+**The backup is of another project.** The backup's project id isn't this project's, so it's refused by default.
+
+Why it happens:
+
+- The wrong file.
+- A project moved to a new machine, where its id differs.
+
+What to do:
+
+- Check the file with horkos backup show.
+- Pass --other-project to restore it here on purpose.
+
+### `restore.recovered` {#restore-recovered}
+
+**A restore was rolled back after a crash.** A restore stopped part way, and the next command to take the state lock rolled it back from its journal, so the state is as it was before.
+
+Why it happens:
+
+- The machine lost power, or Horkos was killed, during a restore.
+
+What to do:
+
+- Run horkos logs --event restore.recovered for what was put back.
+- Run horkos restore again.
+
+### `restore.rollback-unfinished` {#restore-rollback-unfinished}
+
+**A restore failed, and its rollback couldn't finish.** A step of the restore failed, and putting the files back failed too, so the restore's journal was kept for the next command to finish it.
+
+Why it happens:
+
+- The disk filled up or went away during the restore.
+- A file was locked.
+
+What to do:
+
+- Fix the cause, then run horkos serve or horkos restore: either rolls it back first.
+- The pre-restore backup is kept too, as a second safety net.

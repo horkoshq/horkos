@@ -172,7 +172,7 @@ def test_list_shows_sources_and_never_values(
     assert "keychain for this project wins over the keychain for you." in lines[1]
     # Mode bits mean nothing on Windows, where the file's folder keeps it private.
     count = 3 if sys.platform == "win32" else 2
-    assert lines[-1].startswith(f"{count} of 3 secrets set, for project acme-")
+    assert lines[-1].startswith(f"{count} of 4 secrets set, for project acme-")
     document = json.loads(run("list", "--json").stdout)
     rows = {row["name"]: row for row in document["secrets"]}
     assert rows["other-key"]["source"] == "environment"
@@ -192,7 +192,8 @@ def test_list_with_no_keychain_still_shows_the_environment(
     assert result.stdout.startswith("No secure keychain is available")
     document = json.loads(run("list", "--json").stdout)
     assert document["keychain"] is None
-    assert [row["source"] for row in document["secrets"]] == ["environment"]
+    sources = {row["name"]: row["source"] for row in document["secrets"]}
+    assert sources == {"acme-key": "environment", "backup-passphrase": None}
 
 
 def test_unset_asks_and_notes_what_it_cant_remove(
@@ -240,7 +241,7 @@ def test_list_with_no_project_shows_your_own(fake: FakeBackend, project: Path) -
     run("set", "acme-key", "--custom", "--stdin", stdin="x")
     (project / "horkos.yaml").unlink()
     result = run("list")
-    assert result.stdout.splitlines()[-1].startswith("1 of 1 secrets set, with no project here.")
+    assert result.stdout.splitlines()[-1].startswith("1 of 2 secrets set, with no project here.")
 
 
 def test_list_names_a_refused_backend(monkeypatch: pytest.MonkeyPatch) -> None:
