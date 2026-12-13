@@ -32,6 +32,7 @@ def test_the_keys_are_read_from_the_models() -> None:
             "trust_socket_proxy": None,
             "max_request_bytes": None,
             "shutdown_timeout": None,
+            "session_idle_hours": None,
         },
         "logging": {
             "level": None,
@@ -112,6 +113,7 @@ def test_single_values_leave_lists_out() -> None:
         "server.trust_socket_proxy",
         "server.max_request_bytes",
         "server.shutdown_timeout",
+        "server.session_idle_hours",
         "logging.level",
         "logging.console_level",
         "logging.file",

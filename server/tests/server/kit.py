@@ -1,7 +1,8 @@
 """Helpers for the server tests: a config, a context, an app with test-only routes, and a client.
 
 The test-only routes live here and are never shipped: a slow request, a WebSocket, an echo of
-what the server believes about a request, and two that raise.
+what the server believes about a request, and two that raise. Every app accepts TOKEN, made at
+run time, and client_for sends it on every request unless told not to.
 """
 
 import asyncio
@@ -15,16 +16,21 @@ from ssl import SSLContext
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
 
+from horkos.access import Sessions, new_access_token
 from horkos.config import LoadedConfig, load_config
 from horkos.ledger import LedgerStore
 from horkos.server import ServerContext, create_app
 from horkos.server.context import REQUEST, WEBSOCKETS
 from horkos.server.logs import ACCESS, AccessLogger
+from horkos.server.websocket_auth import authenticate_websocket, websocket_route
 
 ROLE = "roles/reviewer.md"
 VERSION = "9.8.7-test"
 LEAK = "/home/dana/secret/horkos/server.py line 12, horkos 9.8.7-test"
 """What the failing test route raises with: a path and a version that must never reach a client."""
+TOKEN = new_access_token()
+"""The access token every kit app accepts, made at run time, never written in a file."""
+AUTH = {"Authorization": f"Bearer {TOKEN}"}
 
 
 def write_config(folder: Path, **server: object) -> Path:
@@ -77,11 +83,15 @@ async def slow(request: web.Request) -> web.Response:
     return web.Response(text="done")
 
 
+@websocket_route
 async def socket(request: web.Request) -> web.WebSocketResponse:
+    """A WebSocket route as every one must be: it signs the socket in before anything else."""
     ws = web.WebSocketResponse()
     await ws.prepare(request)
     request.app[WEBSOCKETS].add(ws)
     try:
+        if not await authenticate_websocket(ws, request):
+            return ws
         async for _ in ws:
             await ws.send_str("pong")
     finally:
@@ -97,6 +107,11 @@ async def moved(request: web.Request) -> web.Response:
     raise web.HTTPFound("/healthz")
 
 
+async def bad_json(request: web.Request) -> web.Response:
+    """Says it's JSON and isn't: what a program that isn't the room might answer."""
+    return web.Response(text="{not json", content_type="application/json")
+
+
 def add_test_routes(app: web.Application) -> None:
     app[SLOW_STARTED] = asyncio.Event()
     app.router.add_route("*", "/test/echo", echo)
@@ -104,11 +119,21 @@ def add_test_routes(app: web.Application) -> None:
     app.router.add_get("/test/ws", socket)
     app.router.add_get("/test/boom", boom)
     app.router.add_get("/test/moved", moved)
+    app.router.add_get("/test/bad-json", bad_json)
+
+
+def sessions_for(context: ServerContext, clock: object = None) -> Sessions:
+    """Sessions that accept TOKEN, with the context's idle hours and, when given, `clock`."""
+    idle = context.config.config.server.session_idle_hours
+    if clock is None:
+        return Sessions(TOKEN, idle_hours=idle)
+    return Sessions(TOKEN, idle_hours=idle, clock=clock)  # type: ignore[arg-type]
 
 
 def make_app(folder: Path, **server: object) -> web.Application:
-    """The real app, around a fresh context, with the test-only routes."""
-    app = create_app(server_context(folder, **server))
+    """The real app, around a fresh context, accepting TOKEN, with the test-only routes."""
+    context = server_context(folder, **server)
+    app = create_app(context, sessions_for(context))
     add_test_routes(app)
     return app
 
@@ -117,12 +142,14 @@ type Client = TestClient[web.Request, web.Application]
 
 
 @asynccontextmanager
-async def client_for(app: web.Application, ssl: SSLContext | None = None) -> AsyncGenerator[Client]:
+async def client_for(
+    app: web.Application, ssl: SSLContext | None = None, *, token: bool = True
+) -> AsyncGenerator[Client]:
     """A client of `app`, served on 127.0.0.1 on a free port, over TLS with `ssl`, with the
-    server's own access log."""
+    server's own access log, sending TOKEN on every request unless `token` is False."""
     server = TestServer(app)
     await server.start_server(ssl=ssl, access_log_class=AccessLogger, access_log=ACCESS)
-    async with TestClient(server) as client:
+    async with TestClient(server, headers=AUTH if token else None) as client:
         yield client
 
 

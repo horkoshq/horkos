@@ -16,6 +16,7 @@ from pathlib import Path
 from aiohttp import WSCloseCode, web
 
 from horkos import __version__
+from horkos.access import RefusalLog, Sessions
 from horkos.config import LoadedConfig
 from horkos.json_data import JsonData
 from horkos.ledger import Clock, LedgerError, LedgerStore, system_clock
@@ -92,6 +93,9 @@ class RequestFacts:
     socket peer whose proxy isn't trusted."""
     scheme: str = "http"
     host: str = ""
+    auth: str = "none"
+    """Which credential the access step accepted: "token", "session:<8 hex of its digest>", or
+    "none" for an open route, or a WebSocket that must still sign in. Never a value."""
 
 
 class WebSockets:
@@ -126,6 +130,12 @@ CONTEXT = web.AppKey("horkos.context", ServerContext)
 
 WEBSOCKETS = web.AppKey("horkos.websockets", WebSockets)
 """The app's WebSocket registry."""
+
+SESSIONS = web.AppKey("horkos.sessions", Sessions)
+"""The app's credentials: its access token's digest, sign-in codes and browser sessions."""
+
+REFUSALS = web.AppKey("horkos.refusals", RefusalLog)
+"""The app's refusal log: the first refusal per client and reason in full, then a summary."""
 
 REQUEST = web.RequestKey("horkos.request", RequestFacts)
 """A request's RequestFacts. A cloned request shares the same object, so the access log, which

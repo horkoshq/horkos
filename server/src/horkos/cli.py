@@ -10,6 +10,7 @@ from typing import Annotated
 import typer
 
 from horkos import __version__
+from horkos.access.commands import register as register_access
 from horkos.backups.cli import register as register_backups
 from horkos.checks.cli import check_app
 from horkos.config.commands import config_app
@@ -51,6 +52,7 @@ app.add_typer(fake_app, name="fake")
 app.add_typer(sample_app, name="sample")
 register_serve(app)
 register_stop(app)
+register_access(app)
 register_logs(app)
 register_backups(app)
 

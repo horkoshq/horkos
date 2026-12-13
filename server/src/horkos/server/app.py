@@ -1,13 +1,23 @@
 """create_app(): the room server's app, built and nothing else: no I/O, no listening.
 
-It puts the context and the WebSocket registry on the app, runs the middleware chain in its fixed
-order, adds the routes, and closes the ledger at cleanup, after requests in progress end. Tests
-build apps freely, around any context, and add test-only routes before they start one.
+It puts the context, the credentials (Sessions), the refusal log and the WebSocket registry on the
+app, runs the middleware chain in its fixed order, adds the routes, ends every browser session
+when the server stops, and closes the ledger at cleanup, after requests in progress end. Tests
+build apps freely, around any context and Sessions, and add test-only routes before they start one.
 """
 
 from aiohttp import web
 
-from horkos.server.context import CONTEXT, WEBSOCKETS, ServerContext, WebSockets
+from horkos.access import RefusalLog, Sessions
+from horkos.server.context import (
+    CONTEXT,
+    REFUSALS,
+    SESSIONS,
+    WEBSOCKETS,
+    ServerContext,
+    WebSockets,
+)
+from horkos.server.middleware.access import access
 from horkos.server.middleware.errors import errors
 from horkos.server.middleware.host_check import host_check
 from horkos.server.middleware.limits import limits
@@ -18,10 +28,11 @@ from horkos.server.middleware.security_headers import add_security_headers
 from horkos.server.routes import add_routes
 
 
-def create_app(context: ServerContext) -> web.Application:
-    """The app for `context`. Every request passes request_id, proxy, host_check, origin_check
-    and limits, in that order, then the route inside errors; every response gets its request id
-    and the security headers as it is prepared."""
+def create_app(context: ServerContext, sessions: Sessions) -> web.Application:
+    """The app for `context`, accepting the credentials in `sessions`. Every request passes
+    request_id, proxy, host_check, origin_check, access and limits, in that order, then the route
+    inside errors; every response gets its request id and the security headers as it is
+    prepared."""
     server = context.config.config.server
     app = web.Application(
         middlewares=[
@@ -29,16 +40,20 @@ def create_app(context: ServerContext) -> web.Application:
             proxy(server),
             host_check(server),
             origin_check(server),
+            access(server),
             limits(server),
             errors,
         ],
         client_max_size=server.max_request_bytes,
     )
     app[CONTEXT] = context
+    app[SESSIONS] = sessions
+    app[REFUSALS] = RefusalLog()
     app[WEBSOCKETS] = WebSockets()
     app.on_response_prepare.append(add_request_id)
     app.on_response_prepare.append(add_security_headers)
     app.on_shutdown.append(_close_websockets)
+    app.on_shutdown.append(_end_sessions)
     app.on_cleanup.append(_close_ledger)
     add_routes(app)
     return app
@@ -46,6 +61,10 @@ def create_app(context: ServerContext) -> web.Application:
 
 async def _close_websockets(app: web.Application) -> None:
     await app[WEBSOCKETS].close_all()
+
+
+async def _end_sessions(app: web.Application) -> None:
+    app[SESSIONS].end_all("stopped")
 
 
 async def _close_ledger(app: web.Application) -> None:

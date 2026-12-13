@@ -122,14 +122,14 @@ def write_private(target: Path, text: str) -> None:
             file.write(text)
             file.flush()
             os.fsync(file.fileno())
-        _replace(temporary, target)
+        replace_atomically(temporary, target)
     except BaseException:
         with contextlib.suppress(OSError):
             os.remove(temporary)
         raise
 
 
-def _replace(source: str, target: Path, tries: int = 20) -> None:
+def replace_atomically(source: str, target: Path, tries: int = 20) -> None:
     """os.replace(), retried for a second on Windows, where it fails while a reader has the
     target open. POSIX lets a reader keep the old file and goes ahead at once."""
     for attempt in range(tries):  # pragma: no branch - the last try raises.

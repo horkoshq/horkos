@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from horkos.server import create_app
-from tests.server.kit import client_for, make_app, server_context
+from tests.server.kit import client_for, make_app, server_context, sessions_for
 
 
 @pytest.mark.asyncio
@@ -20,7 +20,7 @@ async def test_healthz_is_ok_while_the_ledger_is_open(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 async def test_healthz_is_503_with_a_problem_once_the_ledger_is_closed(tmp_path: Path) -> None:
     context = server_context(tmp_path)
-    async with client_for(create_app(context)) as client:
+    async with client_for(create_app(context, sessions_for(context))) as client:
         context.ledger.close()
         response = await client.get("/healthz")
         assert response.status == 503
@@ -30,9 +30,14 @@ async def test_healthz_is_503_with_a_problem_once_the_ledger_is_closed(tmp_path:
         )
 
 
-def test_the_shipped_app_has_only_healthz(tmp_path: Path) -> None:
-    app = create_app(server_context(tmp_path))
-    paths = {
-        info.get("path") for resource in app.router.resources() for info in [resource.get_info()]
-    }
-    assert paths == {"/healthz"}
+def test_the_shipped_app_has_only_these_routes(tmp_path: Path) -> None:
+    context = server_context(tmp_path)
+    app = create_app(context, sessions_for(context))
+    routes = {(route.method, route.resource.canonical) for route in app.router.routes()}  # type: ignore[union-attr]
+    assert routes == {
+        ("GET", "/healthz"), ("HEAD", "/healthz"),
+        ("GET", "/sign-in"), ("HEAD", "/sign-in"), ("GET", "/sign-in.js"), ("HEAD", "/sign-in.js"),
+        ("POST", "/api/auth/sign-in-codes"), ("POST", "/api/auth/session"),
+        ("GET", "/api/auth/session"), ("HEAD", "/api/auth/session"),
+        ("DELETE", "/api/auth/session"), ("POST", "/api/auth/token/rotate"),
+    }  # fmt: skip

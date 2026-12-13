@@ -57,3 +57,10 @@ Each log record's `event` names what kind of thing happened. Names are stable: f
 | `restore.rolled_back` | error | horkos.backups | A restore failed part way and was rolled back: the backup, what was put back, and the cause. |
 | `restore.recovered` | warning | horkos.backups | A restore the machine stopped part way was rolled back when the state lock was next taken: the backup, what was put back, the pre-restore backup. |
 | `restore.undone` | info | horkos.backups | horkos restore --undo put back the state before the last restore: the pre-restore backup used, its events, and the new pre-restore backup. |
+| `auth.token_created` | info | horkos.auth | The server made its access token and wrote the token file: the file's path, never the token. |
+| `auth.token_rotated` | info | horkos.auth | horkos token rotate made a new access token: how many browser sessions it ended. Never a value. |
+| `auth.code_issued` | info | horkos.auth | horkos open was given a sign-in code: how long it works. Never the code. |
+| `auth.session_started` | info | horkos.auth | A browser signed in with a sign-in code: the session's label, session:&lt;8 hex of its digest>, never its value. |
+| `auth.session_ended` | info | horkos.auth | A browser session ended: its label, and the reason: signed out, idle, rotated or stopped. |
+| `auth.refused` | warning | horkos.auth | A request without a valid credential was refused: the reason (missing, unknown, expired, in the URL, token only), method, path and client. The first per client and reason only. |
+| `auth.refused_summary` | warning | horkos.auth | At most once a minute, how many more requests were refused, by reason, after each client's first. |

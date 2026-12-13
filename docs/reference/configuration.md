@@ -270,6 +270,19 @@ server:
   shutdown_timeout: 10
 ```
 
+### `server.session_idle_hours`
+
+How long a browser signed in with horkos open stays signed in while unused, in hours, from 1 to 168. It also ends when you sign out, rotate the token or stop the server. There's no setting to turn the access token off, to keep it past a server start, or to put it in a URL: each would let a web page or another user on this machine drive the room.
+
+- **Type:** whole number, 1 to 168
+- **Default:** `12`
+- **Environment:** `HORKOS_SERVER__SESSION_IDLE_HOURS`
+
+```yaml
+server:
+  session_idle_hours: 12
+```
+
 ## logging
 
 How much Horkos logs, and how long it keeps the log files.
@@ -875,6 +888,7 @@ server:
   trust_socket_proxy: true
   max_request_bytes: 2097152
   shutdown_timeout: 20
+  session_idle_hours: 8
 logging:
   level: info
   console_level: warning

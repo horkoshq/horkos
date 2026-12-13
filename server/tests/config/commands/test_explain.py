@@ -83,6 +83,7 @@ def test_a_section_lists_its_values(tmp_path: Path) -> None:
         "server.trust_socket_proxy   false      default\n"
         "server.max_request_bytes    1048576    default\n"
         "server.shutdown_timeout     10.0       default\n"
+        "server.session_idle_hours   12         default\n"
     )
     assert "agents[0].id   reviewer  horkos.yaml:10:5" in explain("agents[].id")[1]
     assert "agents[0].role" in explain("agents[0]")[1]
@@ -151,7 +152,7 @@ def test_json_for_every_key_and_for_a_section(tmp_path: Path) -> None:
     document = json.loads(explain("--json")[1])
     assert document["file"] == "horkos.yaml"
     assert document["keys"][0]["key"] == "version"
-    assert len(document["keys"]) == 34
+    assert len(document["keys"]) == 35
     section = json.loads(explain("--json", "server")[1])
     assert [each["key"] for each in section["keys"]] == [
         "server.host",
@@ -162,6 +163,7 @@ def test_json_for_every_key_and_for_a_section(tmp_path: Path) -> None:
         "server.trust_socket_proxy",
         "server.max_request_bytes",
         "server.shutdown_timeout",
+        "server.session_idle_hours",
     ]
     defaults = json.loads(explain("--json", "--defaults")[1])
-    assert len(defaults["keys"]) == 43
+    assert len(defaults["keys"]) == 44

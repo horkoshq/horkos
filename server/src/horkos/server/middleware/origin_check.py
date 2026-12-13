@@ -8,8 +8,9 @@ So for those methods and for every upgrade, an Origin, when there is one, must b
 (its scheme and the Host that host_check passed) or one in server.allowed_origins, and
 Sec-Fetch-Site: cross-site is refused unless the Origin is one the operator allowed, since a page
 can't fake its Origin. Refusals are 403 problem details. A request with neither header isn't
-from a browser page, such as the CLI's or a script's, and passes: the access token (P1.1-7) will
-guard those. The server never sends CORS headers, so no other site can read its responses.
+from a browser page, such as the CLI's or a script's, and passes: the access step, next, holds
+those to the access token. The server never sends CORS headers, so no other site can read its
+responses.
 Sources, checked 12 Dec 2026: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Origin
 and https://web.dev/articles/fetch-metadata
 """

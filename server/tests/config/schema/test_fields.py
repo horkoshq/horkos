@@ -35,6 +35,7 @@ def test_every_key_in_order() -> None:
         "server.trust_socket_proxy",
         "server.max_request_bytes",
         "server.shutdown_timeout",
+        "server.session_idle_hours",
         "logging",
         "logging.level",
         "logging.console_level",

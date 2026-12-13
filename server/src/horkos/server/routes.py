@@ -1,12 +1,23 @@
 """The route table: every route the room server serves, added in one place.
 
-Later units add theirs to add_routes, so the whole surface of the server reads in one file. Only
-/healthz is here now. It says whether the server is serving and its ledger is open, for the desktop
-app, a service manager and your proxy, and nothing else: no version, no paths.
+Later units add theirs to add_routes, so the whole surface of the server reads in one file:
+
+    GET    /healthz                 open        whether the server serves and its ledger is open
+    GET    /sign-in, /sign-in.js    open        the sign-in page (horkos.server.auth_routes)
+    POST   /api/auth/sign-in-codes  token only  a one-time sign-in code, for horkos open
+    POST   /api/auth/session        a code      a browser session for a sign-in code
+    GET    /api/auth/session        either      which credential this is, and the session count
+    DELETE /api/auth/session        a session   sign out
+    POST   /api/auth/token/rotate   token only  a new token, every session ended
+
+Who may call each is the access step's rule (horkos.server.middleware.access): every route not in
+its OPEN_ROUTES needs the access token or a session. /healthz is for the desktop app, a service
+manager and your proxy, and says nothing else: no version, no paths.
 """
 
 from aiohttp import web
 
+from horkos.server.auth_routes import add_auth_routes
 from horkos.server.context import CONTEXT
 from horkos.server.problems import problem
 
@@ -23,3 +34,4 @@ async def healthz(request: web.Request) -> web.Response:
 def add_routes(app: web.Application) -> None:
     """Add every route to `app`. GET routes answer HEAD too."""
     app.router.add_get(HEALTH, healthz)
+    add_auth_routes(app)

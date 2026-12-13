@@ -1,12 +1,14 @@
-"""run_server(): lock the state folder, open the ledger, listen, wait for a stop request, stop.
+"""run_server(): lock the state folder, open the ledger, write the access token, listen, wait for
+a stop request, stop.
 
 Every way of asking it to stop, on every system, calls StopRequest.request_stop()
 (horkos.server.stopping), and every one ends in this one orderly stop: stop accepting connections,
-close each WebSocket with 1001 (going away), wait up to server.shutdown_timeout seconds for
-requests in progress and cut off the rest, close the ledger, remove the Unix socket, release the
-state folder's lock last, and exit 0. aiohttp's runner cleanup does the first four; serve() closes
-the ledger itself if the cleanup didn't, as when a closing console's deadline cut it short. A
-second request exits at once, with 1: the OS drops the lock. Source, checked 12 Dec 2026:
+close each WebSocket with 1001 (going away), wait up to server.shutdown_timeout seconds for requests
+in progress and cut off the rest, end every browser session, close the ledger, remove the Unix
+socket and the token file, release the state folder's lock last, and exit 0. aiohttp's runner
+cleanup does the first five; serve() closes the ledger itself if the cleanup didn't, as when a
+closing console's deadline cut it short. A second request exits at once, with 1: the OS drops the
+lock. Source, checked 12 Dec 2026:
 https://docs.aiohttp.org/en/stable/web_advanced.html#graceful-shutdown
 """
 
@@ -22,6 +24,7 @@ from typing import Any, Literal
 
 from aiohttp import web
 
+from horkos.access import remove_token
 from horkos.config import LoadedConfig, resolve_local_path
 from horkos.logs import (
     FOLDER,
@@ -37,6 +40,7 @@ from horkos.logs import (
     startup_fields,
     stop_logging,
 )
+from horkos.server.access_token import make_token
 from horkos.server.app import create_app
 from horkos.server.context import CONTEXT, ServeError, open_context
 from horkos.server.listeners import ListenPlan, remove_socket, start_listeners
@@ -155,21 +159,26 @@ def starting(
 
 def _run(loaded: LoadedConfig, options: ServeOptions, folder: Path, ledger: Path,
          plan: ListenPlan) -> None:  # fmt: skip
-    with claim_state(folder) as lock:  # Released last, after the ledger is closed.
+    """Lock, open the ledger, write the token, listen; then, once the listeners are closed, remove
+    the token and close the ledger. The lock is released last."""
+    with claim_state(folder) as lock:
         context = open_context(loaded, ledger)
-        ready = replace(options, on_ready=recording(lock, options.on_ready))
-        stop = StopRequest(loaded.config.server.shutdown_timeout)
-        crash = stop.from_thread  # A crash anywhere stops the server in order.
-
-        async def main() -> None:
-            asyncio.get_running_loop().set_exception_handler(loop_handler(crash))
-            with stops_installed(stop, lambda name: record(lock, stop_event=name)):
-                await serve(create_app(context), plan, ready, stop)
-
-        remove_hooks = install_hooks(crash)
+        remove_hooks: Callable[[], None] = lambda: None  # noqa: E731
         try:
+            sessions = make_token(loaded, folder)
+            ready = replace(options, on_ready=recording(lock, options.on_ready))
+            stop = StopRequest(loaded.config.server.shutdown_timeout)
+            crash = stop.from_thread  # A crash anywhere stops the server in order.
+
+            async def main() -> None:
+                asyncio.get_running_loop().set_exception_handler(loop_handler(crash))
+                with stops_installed(stop, lambda name: record(lock, stop_event=name)):
+                    await serve(create_app(context, sessions), plan, ready, stop)
+
+            remove_hooks = install_hooks(crash)
             asyncio.run(main())
         finally:
             remove_hooks()
+            remove_token(folder)  # A crash that skips this leaves a file no server accepts.
             if not context.ledger.closed:
                 context.ledger.close()

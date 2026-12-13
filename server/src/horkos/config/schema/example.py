@@ -25,6 +25,7 @@ def full_example() -> dict[str, Any]:
             "trust_socket_proxy": True,
             "max_request_bytes": 2097152,
             "shutdown_timeout": 20,
+            "session_idle_hours": 8,
         },
         "logging": {
             "level": "info",

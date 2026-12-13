@@ -111,4 +111,11 @@ SERVER_CASES: list[Case] = [
     refused("shutdown_timeout", 301),
     refused("shutdown_timeout", "10"),
     refused("shutdown_timeout", True),
+    # session_idle_hours
+    server("session_idle_hours", 1),
+    server("session_idle_hours", 168),
+    refused("session_idle_hours", 0),
+    refused("session_idle_hours", 169),
+    refused("session_idle_hours", "12"),
+    refused("session_idle_hours", 1.5),
 ]

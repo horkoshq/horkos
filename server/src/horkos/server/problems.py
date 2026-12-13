@@ -49,11 +49,13 @@ def problem(
     detail: str | None = None,
     *,
     error_id: str = "",
+    code: str = "",
     **headers: str,
 ) -> web.Response:
     """A problem detail response for `status`, with `detail` or the status's standard one, its
-    catalogue code, the request's id and, for a logged error, the error's id for `horkos logs
-    --error`. `headers` adds headers such as Allow, written with underscores."""
+    catalogue code (`code`, or the status's), the request's id and, for a logged error, the
+    error's id for `horkos logs --error`. `headers` adds headers such as Allow, written with
+    underscores: WWW_Authenticate is WWW-Authenticate."""
     phrase = HTTPStatus(status).phrase
     facts = request.get(REQUEST)
     body: dict[str, object] = {
@@ -61,7 +63,7 @@ def problem(
         "title": phrase,
         "status": status,
         "detail": detail or DETAILS.get(status, phrase + "."),
-        "code": CODES.get(status, "request.bad" if status < 500 else "internal.unexpected"),
+        "code": code or CODES.get(status, "request.bad" if status < 500 else "internal.unexpected"),
     }
     if facts is not None:
         body["request_id"] = facts.request_id
