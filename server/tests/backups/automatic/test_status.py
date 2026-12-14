@@ -20,7 +20,9 @@ from tests.backups.automatic.kit import Clock, clock, job_of
 from tests.backups.kit import Built, build
 
 __all__ = ["clock"]
-ROLES = "operator:\n  name: Dana Ortiz\n  handle: dana\npaths:\n  checkout: ~/code/acme\n"
+ROLES = (
+    "operator:\n  name: Dana Ortiz\n  handle: dana\nrepos:\n  - id: acme\n    path: ~/code/acme\n"
+)
 
 
 @pytest.fixture
@@ -30,7 +32,7 @@ def built(tmp_path: Path) -> Built:
 
 def configured(built: Built, automatic: str) -> LoadedConfig:
     """`built`'s project with `automatic` as its backups.automatic section."""
-    text = (f"version: 1\nproject:\n  name: Acme\n{ROLES}agents:\n  - id: a\n    role: roles/a.md\n"
+    text = (f"version: 2\nproject:\n  name: Acme\n{ROLES}agents:\n  - id: a\n    role: roles/a.md\n"
             f"backups:\n  automatic:\n{automatic}")  # fmt: skip
     file = built.config / "horkos.yaml"
     file.write_text(text, encoding="utf-8")

@@ -18,8 +18,9 @@ project:
 operator:
   name: Dana Ortiz
   handle: dana
-paths:
-  checkout: ~/code/acme
+repos:
+  - id: acme
+    path: ~/code/acme
 agents:
   - id: reviewer
     role: roles/reviewer.md
@@ -41,8 +42,9 @@ project:
 operator:
   name: Dana Ortiz
   handle: dana
-paths:
-  checkout: ~/code/acme
+repos:
+  - id: acme
+    path: ~/code/acme
 agents:
   - id: reviewer
     role: roles/reviewer.md

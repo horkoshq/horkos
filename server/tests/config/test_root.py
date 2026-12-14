@@ -9,6 +9,7 @@ from horkos.config import (
     OperatorSection,
     PathsSection,
     ProjectSection,
+    RepoEntry,
     ServerSection,
 )
 from tests.config.examples import Data, errors, fake_engine, full, minimal
@@ -27,10 +28,20 @@ def agent(agent_id: str, *, coordinator: bool = False) -> dict[str, object]:
 def test_the_minimal_config_fills_in_every_default() -> None:
     config = HorkosConfig.model_validate(minimal())
     assert config == HorkosConfig(
-        version=1,
+        version=2,
         project=ProjectSection(name="Acme"),
         operator=OperatorSection(name="Dana Ortiz", handle="dana"),
-        paths=PathsSection(checkout="~/code/acme", state=None),
+        repos=(
+            RepoEntry(
+                id="acme",
+                path="~/code/acme",
+                github=None,
+                remote="origin",
+                push_branch=None,
+                review="by-hash",
+            ),
+        ),
+        paths=PathsSection(state=None),
         server=ServerSection(host="127.0.0.1", port=8787),
         agents=(Agent(id="reviewer", name="reviewer", role="roles/reviewer.md"),),
         engine=ClaudeCodeEngine(auth="subscription", runtime="host"),
@@ -56,7 +67,7 @@ def test_an_empty_file_lists_the_required_sections() -> None:
         ("version", "Field required"),
         ("project", "Field required"),
         ("operator", "Field required"),
-        ("paths", "Field required"),
+        ("repos", "Field required"),
         ("agents", "Field required"),
     ]
 

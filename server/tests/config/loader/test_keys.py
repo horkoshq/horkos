@@ -20,7 +20,17 @@ def test_the_keys_are_read_from_the_models() -> None:
         "version": None,
         "project": {"name": None},
         "operator": {"name": None, "handle": None},
-        "paths": {"checkout": None, "state": None},
+        "repos": ListOf(
+            {
+                "id": None,
+                "path": None,
+                "github": None,
+                "remote": None,
+                "push_branch": None,
+                "review": None,
+            }
+        ),
+        "paths": {"state": None},
         "server": {
             "host": None,
             "port": None,
@@ -86,7 +96,7 @@ def test_the_keys_are_read_from_the_models() -> None:
 
 
 def test_the_required_sections_are_the_models_required_fields() -> None:
-    assert required_sections() == ["project", "operator", "paths", "agents"]
+    assert required_sections() == ["project", "operator", "repos", "agents"]
 
 
 def test_lookup_follows_keys_and_list_items() -> None:
@@ -116,7 +126,6 @@ def test_single_values_leave_lists_out() -> None:
         "project.name",
         "operator.name",
         "operator.handle",
-        "paths.checkout",
         "paths.state",
         "server.host",
         "server.port",

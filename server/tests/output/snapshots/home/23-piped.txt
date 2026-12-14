@@ -56,6 +56,18 @@
      horkos roles show <agent>
        Show an agent's
        role, filled in
+     horkos repos
+       List the
+       repositories and
+       their status
+     horkos repos add <path>
+       Add a repository
+       the room works
+       in
+     horkos repos remove <id>
+       Remove a
+       repository from
+       the room
      horkos serve
        Start the room
        server
@@ -110,6 +122,11 @@
        or PR title
        against the
        commit rules
+     horkos repos check
+       Check each
+       repo's folder,
+       remote and push
+       branch
    Try and test
      horkos fake run <script>
        Run a fake

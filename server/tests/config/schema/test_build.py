@@ -72,6 +72,7 @@ def test_each_rule_in_code_has_its_schema_form() -> None:
 def test_the_rules_it_cant_express_are_each_one_line() -> None:
     assert set(CANT_EXPRESS) == {
         "unique-agent-ids",
+        "unique-repos",
         "handle-not-agent-id",
         "log-total-holds-a-file",
         "role-files-exist",

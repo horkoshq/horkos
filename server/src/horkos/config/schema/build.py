@@ -25,6 +25,8 @@ DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
 CANT_EXPRESS = {
     "unique-agent-ids": "Each agent's id is used by one agent only.",
+    "unique-repos": "Each repo's id, path and github is used by one entry only: paths as "
+    "written, and github in any case, as GitHub reads it.",
     "handle-not-agent-id": "The operator's handle isn't also an agent's id.",
     "role-files-exist": "Each role file exists, is a file, and is inside the folder that holds "
     "horkos.yaml, even through a link.",

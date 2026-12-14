@@ -36,10 +36,11 @@ AUTH = {"Authorization": f"Bearer {TOKEN}"}
 def write_config(folder: Path, **server: object) -> Path:
     """horkos.yaml in `folder`, with its role file and `server` as its server section."""
     data = {
-        "version": 1,
+        "version": 2,
         "project": {"name": "Acme"},
         "operator": {"name": "Dana Ortiz", "handle": "dana"},
-        "paths": {"checkout": "~/code/acme", "state": "state"},
+        "repos": [{"id": "acme", "path": "~/code/acme"}],
+        "paths": {"state": "state"},
         "agents": [{"id": "reviewer", "role": ROLE}],
         "server": server,
     }

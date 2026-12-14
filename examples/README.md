@@ -14,7 +14,7 @@ Three complete Horkos projects to copy. Each folder holds a `horkos.yaml`, the r
 - **Use [Product team](product-team/README.md)** when changes regularly cross areas that need different expertise: a schema change, an API, a screen and its accessibility, the release. Drop the agents you don't need.
 - **Use [Docs only](docs-only/README.md)** for a handbook, a docs site or any writing project where every claim must be checked. It shows that Horkos isn't only for code.
 
-Every example is a starting point. Copy its folder into your project, set `paths.checkout` to your clone, and edit the role files to fit.
+Every example is a starting point. Copy its folder into your project, point each entry under `repos` at your clone, and edit the role files to fit.
 
 ## Try one
 
@@ -29,7 +29,7 @@ horkos roles show reviewer --config solo/horkos.yaml
 
 `config validate` checks the file. `config models` shows the model and effort each agent runs at, and where each came from. `roles check` checks each role file: its front matter, its sections, its words and its variables. `roles show` prints an agent's role with its variables filled in: exactly what that agent gets.
 
-`paths.checkout` points at a placeholder, such as `~/src/acme-notes`. The commands above don't need it to exist.
+Each path under `repos` points at a placeholder, such as `~/src/acme-notes`. The commands above don't need it to exist; `horkos repos check` says so, and what to do once you've cloned it. See [Repositories](../docs/reference/repositories.md).
 
 ## Where the role files come from
 

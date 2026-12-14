@@ -66,7 +66,8 @@ def test_plan_takes_the_steps_from_a_files_version() -> None:
     assert plan(1, FAKE_MIGRATIONS) == FAKE_MIGRATIONS
     assert plan(2, FAKE_MIGRATIONS) == FAKE_MIGRATIONS[1:]
     assert plan(3, FAKE_MIGRATIONS) == ()
-    assert plan(1) == ()
+    assert plan(1) == MIGRATIONS
+    assert plan(2) == ()
 
 
 def test_migrate_runs_each_step_in_order_and_sets_the_version_after_each(tmp_path: Path) -> None:

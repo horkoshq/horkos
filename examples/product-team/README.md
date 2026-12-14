@@ -29,6 +29,17 @@ If most of your changes stay in one area, start from the [solo](../solo/README.m
 
 **Why these presets.** `models.roles` sets each preset by role file name. The reviewers run `deep` because they are the last check before your GO: a bug they miss lands, and their findings decide what the builders do next. The builders run `balanced`, the everyday preset, because everything they write is read by at least one deep reviewer. The docs writer runs `fast`: its pages are short and task-based, and its examples are run, not reasoned about. The coordinator runs `deep` because one plan steers ten agents.
 
+## The repos
+
+Acme Commerce lives in two repositories, so `repos` has two entries:
+
+| Repo | Clone | GitHub | Who works there |
+| --- | --- | --- | --- |
+| `shop` | `~/src/acme-commerce` | `acme/commerce` | Everyone but Platform: the API, the web front end, the database's migrations, the tests and the docs. |
+| `infra` | `~/src/acme-infra` | `acme/infra` | Platform: the infrastructure as code, CI and the release pipeline. |
+
+`shop` is first, so it's the default: work that doesn't name its repo goes there. A unit for Platform names `infra`, such as with a `Repo: infra` line in its brief. Neither sets `push_branch`, so each lands on the branch its clone records as the remote's default, and both keep the default review, `by-hash`, because both ship. See [Repositories](../../docs/reference/repositories.md).
+
 ## How a unit flows
 
 1. You give the coordinator a goal, such as "let customers save items to a wishlist".
@@ -65,7 +76,7 @@ The commands above check and show the setup. The room that runs these agents com
 
 ## Adapt it
 
-- **Make it yours:** set `project.name`, `operator.name` and `operator.handle`, and point `paths.checkout` at your clone.
+- **Make it yours:** set `project.name`, `operator.name` and `operator.handle`, and point each repo's `path` at your clone and its `github` at your repository. One repository for everything? Remove `infra`, and Platform works in `shop`. `horkos repos check` confirms each clone has the remote and branch it expects.
 - **Drop an agent** you don't need: remove it from `agents` and its line from `models.roles`, then delete its role file. The coordinator's role tells it to ask you when a unit needs a review no agent covers.
 - **Rename an agent:** change its `name`, such as `API` to `Payments API`. Keep its `id`.
 - **Add a second builder of a kind**, such as a second frontend builder for a mobile web app: add an agent with a new id and the same `role`. Both share the role's preset.

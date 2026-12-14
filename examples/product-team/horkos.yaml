@@ -1,30 +1,39 @@
 # yaml-language-server: $schema=https://horkoshq.github.io/horkos/schema/horkos.schema.json
 # A product team of ten agents on a web shop: a coordinator, five builders, three reviewers and
 # a docs writer. See README.md for who does what and why each runs at its preset.
-version: 1
+version: 2
 project:
   name: Acme Commerce
 operator:
   name: Dana Ortiz
   handle: dana
-paths:
-  # Where your clone of the shop lives. Change it to yours.
-  checkout: ~/src/acme-commerce
+repos:
+  # The shop's code: the API, the web front end, the database and the docs. Every agent but
+  # Platform works here. It's first, so work that doesn't name its repo goes here.
+  - id: shop
+    # Where your clone of the shop lives. Change it to yours.
+    path: ~/src/acme-commerce
+    github: acme/commerce
+  # The infrastructure as code and the release pipeline, which Platform changes.
+  - id: infra
+    # Where your clone of the infrastructure lives. Change it to yours.
+    path: ~/src/acme-infra
+    github: acme/infra
 models:
-  default: { preset: balanced }
+  default: {preset: balanced}
   # By role file name. Reviewers are the last check before your GO, so they run deep. Builders
   # run balanced: their work is checked by the reviewers. Docs run fast.
   roles:
-    coordinator: { preset: deep }
-    backend-builder: { preset: balanced }
-    frontend-builder: { preset: balanced }
-    data-builder: { preset: balanced }
-    platform: { preset: balanced }
-    test-engineer: { preset: balanced }
-    reviewer: { preset: deep }
-    security-reviewer: { preset: deep }
-    accessibility-reviewer: { preset: deep }
-    docs-writer: { preset: fast }
+    coordinator: {preset: deep}
+    backend-builder: {preset: balanced}
+    frontend-builder: {preset: balanced}
+    data-builder: {preset: balanced}
+    platform: {preset: balanced}
+    test-engineer: {preset: balanced}
+    reviewer: {preset: deep}
+    security-reviewer: {preset: deep}
+    accessibility-reviewer: {preset: deep}
+    docs-writer: {preset: fast}
 agents:
   - id: coordinator
     name: Coordinator

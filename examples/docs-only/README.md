@@ -23,6 +23,10 @@ A docs team, a technical writer, or a developer who owns a docs site, who wants 
 
 **The editor's role differs from the library's.** In the [role library](../../docs/reference/roles/index.md), the docs editor only reviews, and a separate coordinator plans. A docs team this size needs no separate planner, so `roles/docs-editor.md` is written for this example: it plans and routes as well as edits. The comment at the top of its front matter says why it differs. The other role files are copies of the library's.
 
+## The repo
+
+The handbook is one repository, so `repos` has one entry, `handbook`: the clone at `~/src/acme-handbook`, on GitHub as `acme/handbook`. Its `review` stays `by-hash`, and the file says why: published docs ship to readers, so every page gets the full review, bound to each change's fingerprints. `plain` is for small repos with no fingerprint tooling, such as dotfiles or notes.
+
 ## How a unit flows
 
 1. You tell the editor what the handbook needs, such as "document how to rotate an API key".
@@ -55,7 +59,7 @@ The commands above check and show the setup. The room that runs these agents com
 
 ## Adapt it
 
-- **Make it yours:** set `project.name`, `operator.name` and `operator.handle`, and point `paths.checkout` at your docs repository.
+- **Make it yours:** set `project.name`, `operator.name` and `operator.handle`, and point the `handbook` repo's `path` at your clone of the docs and its `github` at your repository. Run `horkos repos check` to confirm it.
 - **Rename an agent:** change its `name`, such as `Guides writer` to `Tutorials writer`. Keep its `id`.
 - **Add a writer:** add an agent with a new id and `role: roles/docs-writer.md`. The editor's team list shows it at once.
 - **Use the library's split instead:** copy the library's coordinator and docs editor into `roles/`, give `coordinator: true` to a new coordinator agent, and point `editor` at the library's `docs-editor.md`.

@@ -12,6 +12,7 @@ from tests.config.examples import Data, fake_engine, full, minimal
 from tests.config.schema.case_kit import REMOVE, ROLE, Case, agent, agents, bad, ok, setting
 from tests.config.schema.cases_backups import BACKUPS_CASES
 from tests.config.schema.cases_logging import LOGGING_CASES
+from tests.config.schema.cases_repos import REPOS_CASES
 from tests.config.schema.cases_server import SERVER_CASES
 
 __all__ = ["CASES", "Case"]
@@ -59,22 +60,23 @@ def extra(*items: dict[str, Any], **choice: Any) -> Data:
 
 CASES: list[Case] = [
     # The whole file.
-    ok("minimal", "project operator paths agents", minimal()),
+    ok("minimal", "project operator repos agents", minimal()),
     ok("full", "server engine", full(), files=("roles/lead.md", "roles/builder.md", ROLE)),
-    bad("empty file", "project operator paths agents", {}),
+    bad("empty file", "project operator repos agents", {}),
     bad("unknown section", "project", setting("projects", {"name": "Acme"})),
     # version
-    ok("version 1", "version", setting("version", 1)),
+    ok("version 2", "version", setting("version", 2)),
+    bad("version 1, from an older Horkos", "version", setting("version", 1)),
     bad("no version", "version", setting("version", REMOVE)),
     bad("version 0", "version", setting("version", 0)),
-    bad("version 2, from a newer Horkos", "version", setting("version", 2)),
-    bad("version as text", "version", setting("version", "1")),
+    bad("version 3, from a newer Horkos", "version", setting("version", 3)),
+    bad("version as text", "version", setting("version", "2")),
     bad("version true", "version", setting("version", True)),
-    bad("version 1.5", "version", setting("version", 1.5)),
+    bad("version 2.5", "version", setting("version", 2.5)),
     bad(
         "version with a point",
         "version",
-        setting("version", 1.0),
+        setting("version", 2.0),
         cant_express="whole-number-with-point",
     ),
     # project
@@ -100,14 +102,7 @@ CASES: list[Case] = [
     bad("handle with a double hyphen", "operator.handle", setting("operator.handle", "da--na")),
     bad("handle ends with a hyphen", "operator.handle", setting("operator.handle", "dana-")),
     bad("empty handle", "operator.handle", setting("operator.handle", "")),
-    # paths
-    bad("no checkout", "paths.checkout", setting("paths.checkout", REMOVE)),
-    bad("empty checkout", "paths.checkout", setting("paths.checkout", "")),
-    ok("absolute checkout", "paths.checkout", setting("paths.checkout", "/srv/acme")),
-    ok("state set", "paths.state", setting("paths.state", "~/state/acme")),
-    ok("state null", "paths.state", setting("paths.state", None)),
-    bad("empty state", "paths.state", setting("paths.state", "")),
-    bad("state is a number", "paths.state", setting("paths.state", 3)),
+    *REPOS_CASES,
     *SERVER_CASES,
     *LOGGING_CASES,
     *BACKUPS_CASES,

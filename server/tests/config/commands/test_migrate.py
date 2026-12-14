@@ -10,7 +10,14 @@ import pytest
 from typer.testing import CliRunner, Result
 
 from horkos.cli import app
-from horkos.config import MIGRATIONS, ConfigDocument, KeyPath, Migration, set_value
+from horkos.config import (
+    CURRENT_VERSION,
+    MIGRATIONS,
+    ConfigDocument,
+    KeyPath,
+    Migration,
+    set_value,
+)
 from horkos.config.commands import migrate as command
 from tests.config.loader.files import MINIMAL, write
 from tests.config.migrations.fakes import FAKE_MIGRATIONS, V1, V3, use_fake_versions
@@ -128,11 +135,11 @@ def test_a_newer_file_needs_a_newer_horkos(tmp_path: Path) -> None:
 
 
 def test_a_file_without_a_version_gets_the_fix(tmp_path: Path) -> None:
-    write(tmp_path, MINIMAL.removeprefix("version: 1\n"))
+    write(tmp_path, MINIMAL.removeprefix("version: 2\n"))
     result = migrate()
     assert result.exit_code == 3
     assert "horkos.yaml has no version." in result.stdout
-    assert "fix: Add version: 1 as the first line." in result.stdout
+    assert "fix: Add version: 2 as the first line." in result.stdout
 
 
 def test_config_names_the_file(tmp_path: Path) -> None:
@@ -238,13 +245,13 @@ def test_a_read_only_file_is_left_alone_with_the_fix(tmp_path: Path) -> None:
     assert (tmp_path / "horkos.yaml").read_text(encoding="utf-8") == V1
 
 
-def test_the_real_registry_has_nothing_to_do(
+def test_the_real_registry_has_nothing_to_do_for_a_current_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("horkos.config.root.CURRENT_VERSION", 1)
-    monkeypatch.setattr("horkos.config.migrations.version.CURRENT_VERSION", 1)
+    monkeypatch.setattr("horkos.config.root.CURRENT_VERSION", CURRENT_VERSION)
+    monkeypatch.setattr("horkos.config.migrations.version.CURRENT_VERSION", CURRENT_VERSION)
     monkeypatch.setattr(command, "_registry", MIGRATIONS)
     write(tmp_path, MINIMAL)
     result = migrate("--check")
     assert result.exit_code == 0
-    assert result.stdout == "horkos.yaml is already version 1.\n"
+    assert result.stdout == "horkos.yaml is already version 2.\n"

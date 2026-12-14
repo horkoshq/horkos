@@ -16,10 +16,10 @@ Data = dict[str, Any]
 def minimal() -> Data:
     """The smallest valid config: only the required fields."""
     return {
-        "version": 1,
+        "version": 2,
         "project": {"name": "Acme"},
         "operator": {"name": "Dana Ortiz", "handle": "dana"},
-        "paths": {"checkout": "~/code/acme"},
+        "repos": [{"id": "acme", "path": "~/code/acme"}],
         "agents": [{"id": "reviewer", "role": "roles/reviewer.md"}],
     }
 

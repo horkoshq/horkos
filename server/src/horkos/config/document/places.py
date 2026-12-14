@@ -68,20 +68,33 @@ def key_place(document: ConfigDocument, path: KeyPath, done: str) -> Place:
 
 def keys_column(mapping: Node) -> int | None:
     """The column the keys of `mapping` are at, from any key read from the file: the keys of a
-    block mapping share one. None when an edit made every key in it."""
+    block mapping share one. None when an edit made every key in it, or made the mapping."""
+    lines = mapping.lc.data
     for key in list(mapping):
-        if key in mapping.lc.data:
+        if lines is not None and key in lines:
             return int(mapping.lc.key(key)[1])
     return None
 
 
 def child_column(document: ConfigDocument, path: KeyPath) -> int | None:
-    """The column the keys of the mapping at `path` go in, from where its own key is."""
+    """The column the keys of the mapping at `path` go in, from where its own key is. A list
+    item's keys start after its dash, at the list's sequence indent."""
     if not path.parts:
         return 0
+    column = _column_of(document, path)
+    if column is None or isinstance(path.parts[-1], int):
+        return column
+    return column + document.layout.mapping
+
+
+def _column_of(document: ConfigDocument, path: KeyPath) -> int | None:
+    """The column the item at `path` starts in: its key, or for a list item, its content."""
     place = find(document, path)
-    column = keys_column(place.container) if is_mapping(place.container) else None
-    return None if column is None else column + document.layout.mapping
+    if is_list(place.container):
+        parent = _column_of(document, path.parent) if path.parent.parts else 0
+        return None if parent is None else parent + document.layout.sequence
+    column = keys_column(place.container)
+    return column if column is not None else child_column(document, path.parent)
 
 
 def file_name(document: ConfigDocument) -> str:

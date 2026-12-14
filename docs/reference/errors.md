@@ -26,7 +26,8 @@ The code leads to its section here. The id leads to the error's record in the lo
 | [State folder](#state) | 6 |
 | [Ledger](#ledger) | 13 |
 | [Secrets](#secrets) | 7 |
-| [Configuration](#config) | 116 |
+| [Configuration](#config) | 123 |
+| [Repositories](#repos) | 9 |
 | [Checks](#check) | 7 |
 | [Sample repo](#sample) | 1 |
 | [Engines](#engine) | 10 |
@@ -801,6 +802,18 @@ What to do:
 
 - Write every as 1d or 7d, or remove at.
 
+### `config.branch-name` {#config-branch-name}
+
+**A branch name isn't valid.** A repo's push\_branch is a name git takes for a branch.
+
+Why it happens:
+
+- The message beside the code names the key or line at fault, and the value found.
+
+What to do:
+
+- Write one such as main, by git check-ref-format's rules.
+
 ### `config.cant-edit` {#config-cant-edit}
 
 **The key can't be changed that way.** The edit names a key that isn't in the file, or adds one that's already there.
@@ -935,6 +948,42 @@ Why it happens:
 What to do:
 
 - Rename one.
+
+### `config.duplicate-github` {#config-duplicate-github}
+
+**Two repos share a GitHub name.** Each GitHub repository is listed once, in any case.
+
+Why it happens:
+
+- The message beside the code names the key or line at fault, and the value found.
+
+What to do:
+
+- Remove one of the two entries.
+
+### `config.duplicate-repo-id` {#config-duplicate-repo-id}
+
+**Two repos share an id.** Each repo needs its own id.
+
+Why it happens:
+
+- The message beside the code names the key or line at fault, and the value found.
+
+What to do:
+
+- Rename one.
+
+### `config.duplicate-repo-path` {#config-duplicate-repo-path}
+
+**Two repos share a path.** Each clone is listed once.
+
+Why it happens:
+
+- The message beside the code names the key or line at fault, and the value found.
+
+What to do:
+
+- Remove one of the two entries.
 
 ### `config.duration` {#config-duration}
 
@@ -1224,6 +1273,18 @@ What to do:
 
 - Correct it.
 
+### `config.github-slug` {#config-github-slug}
+
+**A GitHub name isn't valid.** A repo's github is owner/name, as GitHub allows them.
+
+Why it happens:
+
+- The message beside the code names the key or line at fault, and the value found.
+
+What to do:
+
+- Write it as owner/name, such as acme/commerce.
+
 ### `config.handle-is-agent-id` {#config-handle-is-agent-id}
 
 **The operator's handle is an agent id.** The two must differ.
@@ -1454,6 +1515,18 @@ What to do:
 
 - Number them.
 
+### `config.no-repos` {#config-no-repos}
+
+**There are no repos.** A room needs at least one repository: the first is the default.
+
+Why it happens:
+
+- The message beside the code names the key or line at fault, and the value found.
+
+What to do:
+
+- Add one, with its id and path.
+
 ### `config.no-such-agent` {#config-no-such-agent}
 
 **The config has no such agent.** The command names an agent id horkos.yaml doesn't have.
@@ -1512,7 +1585,7 @@ Why it happens:
 
 What to do:
 
-- Start the file with version: 1 and the sections.
+- Start the file with version: 2 and the sections.
 
 ### `config.not-bool` {#config-not-bool}
 
@@ -1621,6 +1694,18 @@ Why it happens:
 What to do:
 
 - Add one.
+
+### `config.remote-name` {#config-remote-name}
+
+**A remote name isn't valid.** A repo's remote is a name git takes for a remote.
+
+Why it happens:
+
+- The message beside the code names the key or line at fault, and the value found.
+
+What to do:
+
+- Write one such as origin or upstream.
 
 ### `config.reserved-agent-id` {#config-reserved-agent-id}
 
@@ -1944,7 +2029,7 @@ Why it happens:
 
 What to do:
 
-- Add version: 1 at the top.
+- Add version: 2 at the top.
 
 ### `config.version-newer` {#config-version-newer}
 
@@ -2162,6 +2247,122 @@ Why it happens:
 What to do:
 
 - Remove the line.
+
+## Repositories {#repos}
+
+### `repos.ambiguous` {#repos-ambiguous}
+
+**The repo can't be told.** A commit is in more than one repository, as a fork and its upstream share history, and nothing else says which one the work is in.
+
+Why it happens:
+
+- Two repos are a fork and its upstream.
+
+What to do:
+
+- Name the repo: add a Repo: line to the prompt, such as Repo: shop.
+
+### `repos.bad-commit` {#repos-bad-commit}
+
+**That isn't a commit SHA.** A commit given to find a piece of work's repo isn't 7 to 40 hex digits, so it's never passed to git.
+
+Why it happens:
+
+- A branch name or an option where a SHA goes.
+
+What to do:
+
+- Give the commit's SHA.
+
+### `repos.cant-add` {#repos-cant-add}
+
+**The folder can't be added as a repo.** horkos repos add takes the top folder of a git working tree that repos doesn't list yet.
+
+Why it happens:
+
+- A folder inside a clone, a bare repository, or one listed already.
+
+What to do:
+
+- Pass the clone's top folder.
+- Or keep the entry that lists it already.
+
+### `repos.conflicting` {#repos-conflicting}
+
+**The evidence names two repos.** Two pieces of evidence about a piece of work's repo, such as the prompt's Repo: line and its commit, name different repositories. Horkos never picks one.
+
+Why it happens:
+
+- The prompt names the wrong repo.
+- The work runs in another repo's folder.
+
+What to do:
+
+- Correct the one that's wrong, as the message names them.
+
+### `repos.dubious-ownership` {#repos-dubious-ownership}
+
+**git refuses another user's repository.** git won't read a repository that belongs to another user unless safe.directory lists it. Horkos never changes that setting.
+
+Why it happens:
+
+- The clone was made by another user, or with sudo.
+
+What to do:
+
+- If you trust it, run git config --global --add safe.directory &lt;path>.
+- Or make the clone yours, such as with chown.
+
+### `repos.failed` {#repos-failed}
+
+**A repository can't be used.** Horkos can't use a repository in repos as it is configured.
+
+Why it happens:
+
+- A path, remote or branch that doesn't match the clone.
+
+What to do:
+
+- Run horkos repos check, which names each problem and its fix.
+
+### `repos.git-failed` {#repos-git-failed}
+
+**git can't read a repository.** Reading a repository with git failed, so its checks can't be trusted.
+
+Why it happens:
+
+- Git took more than 10 seconds, as on a disk that doesn't answer.
+- Git isn't installed, or is older than 2.34.
+
+What to do:
+
+- Check the disk, or install git 2.34 or later, then run horkos repos check.
+
+### `repos.last-repo` {#repos-last-repo}
+
+**The last repo can't be removed.** A room needs at least one repository under repos, so horkos repos remove keeps the last.
+
+Why it happens:
+
+- It's the only entry under repos.
+
+What to do:
+
+- Add the repository that replaces it first, with horkos repos add.
+
+### `repos.unknown` {#repos-unknown}
+
+**No repo has that id.** An id, or a prompt's Repo: line, names no repository in repos. Horkos never falls back to the default for it.
+
+Why it happens:
+
+- A typo in the id.
+- A repo renamed in horkos.yaml after work recorded its old id.
+
+What to do:
+
+- Use an id that horkos repos lists.
+- Add the repository with horkos repos add.
 
 ## Checks {#check}
 

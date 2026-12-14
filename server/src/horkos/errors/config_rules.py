@@ -22,6 +22,19 @@ RULE_ROWS: tuple[tuple[str, str, str, str], ...] = (
     ("handle-is-agent-id", "The operator's handle is an agent id", "The two must differ.",
      "rename one."),
     ("no-agents", "There are no agents", "A room needs at least one agent.", "add one."),
+    ("no-repos", "There are no repos", "A room needs at least one repository: the first is "
+     "the default.", "add one, with its id and path."),
+    ("duplicate-repo-id", "Two repos share an id", "Each repo needs its own id.", "rename one."),
+    ("duplicate-repo-path", "Two repos share a path", "Each clone is listed once.",
+     "remove one of the two entries."),
+    ("duplicate-github", "Two repos share a GitHub name", "Each GitHub repository is listed "
+     "once, in any case.", "remove one of the two entries."),
+    ("github-slug", "A GitHub name isn't valid", "A repo's github is owner/name, as GitHub "
+     "allows them.", "write it as owner/name, such as acme/commerce."),
+    ("remote-name", "A remote name isn't valid", "A repo's remote is a name git takes for a "
+     "remote.", "write one such as origin or upstream."),
+    ("branch-name", "A branch name isn't valid", "A repo's push_branch is a name git takes for "
+     "a branch.", "write one such as main, by git check-ref-format's rules."),
     ("role-not-markdown", "A role file isn't Markdown", "An agent's role must name a .md file.",
      "point it at a Markdown file."),
     ("role-file-missing", "A role file is missing", "The role file named isn't there.",

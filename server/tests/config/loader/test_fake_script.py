@@ -10,7 +10,7 @@ from horkos.engines.fake import FakeScript, Match, Rule, Say, Silent
 from tests.config.loader.files import MINIMAL, load, problems
 
 FAKE = MINIMAL + "engine:\n  kind: fake\n  script: fake.yaml\n"
-SCRIPT_LINE = "horkos.yaml:14:11: engine.script"
+SCRIPT_LINE = "horkos.yaml:15:11: engine.script"
 SCRIPT = """\
 rules:
   - when: {agent: reviewer}

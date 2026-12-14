@@ -26,6 +26,8 @@ INTERNAL = {
     "horkos.config.loader.yaml_data._StopError": "the YAML reader's own control flow",
     "horkos.engines.contract.handler.HandlerError": "the engine contract tests' own failure",
     "horkos.backups.manifest.ManifestError": "caught by verify, a VerifyFailed naming its check",
+    "horkos.git_tool.GitToolError": "caught by the sample builder and the repos runner, each "
+    "raising its own coded error: a SampleError or a GitReadError",
 }
 """Exceptions that never reach a user, so carry no code, with what becomes of them."""
 CODED_WHERE_RAISED = ("LedgerError", "SecretsError", "CheckError")
@@ -80,7 +82,7 @@ def test_each_entry_reads_well(entry: ErrorCode) -> None:
 
 
 def test_codes_are_unique_across_both_tables() -> None:
-    files = ("catalogue.py", "access_codes.py", "backup_codes.py")
+    files = ("catalogue.py", "access_codes.py", "backup_codes.py", "repo_codes.py")
     source = "".join((SOURCE / "errors" / each).read_text(encoding="utf-8") for each in files)
     written = re.findall(r'entry\("([a-z0-9.-]+)"', source)
     assert len(written) == len(set(written)) == len(ENTRIES)  # dict() would drop a repeat.

@@ -51,19 +51,19 @@ def test_layers_change_no_shared_value(tmp_path: Path) -> None:
 
 
 def test_a_value_replaces_whatever_the_file_had_there(tmp_path: Path) -> None:
-    document = read(tmp_path, "server: 8800\npaths:\n  checkout: {a: 1}\n")
+    document = read(tmp_path, "server: 8800\npaths:\n  state: {a: 1}\n")
     layered = layer(
         document,
         [
             env("server.port", 1, "HORKOS_SERVER__PORT"),
-            env("paths.checkout", "x", "HORKOS_PATHS__CHECKOUT"),
+            env("paths.state", "x", "HORKOS_PATHS__STATE"),
         ],
         {},
         config_keys(),
     )
     assert layered.data["server"] == {"port": 1}
-    assert layered.data["paths"] == {"checkout": "x"}
-    assert KeyPath.parse("paths.checkout.a") not in layered.origins
+    assert layered.data["paths"] == {"state": "x"}
+    assert KeyPath.parse("paths.state.a") not in layered.origins
     assert layered.origins[KeyPath.parse("server")].key == Source.environment("HORKOS_SERVER__PORT")
 
 

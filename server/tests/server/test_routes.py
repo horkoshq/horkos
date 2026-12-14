@@ -40,4 +40,5 @@ def test_the_shipped_app_has_only_these_routes(tmp_path: Path) -> None:
         ("POST", "/api/auth/sign-in-codes"), ("POST", "/api/auth/session"),
         ("GET", "/api/auth/session"), ("HEAD", "/api/auth/session"),
         ("DELETE", "/api/auth/session"), ("POST", "/api/auth/token/rotate"),
+        ("GET", "/api/repos"), ("HEAD", "/api/repos"),
     }  # fmt: skip

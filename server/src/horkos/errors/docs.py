@@ -23,7 +23,8 @@ AREAS = {
     "internal": "Unexpected errors", "input": "Input", "server": "Server",
     "request": "Requests", "auth": "Access token", "client": "CLI to server",
     "state": "State folder", "ledger": "Ledger", "secrets": "Secrets",
-    "config": "Configuration", "check": "Checks", "sample": "Sample repo", "engine": "Engines",
+    "config": "Configuration", "repos": "Repositories", "check": "Checks",
+    "sample": "Sample repo", "engine": "Engines",
     "logs": "Logs", "backup": "Backups", "restore": "Restores",
 }  # fmt: skip
 """Each area's heading, in the page's order."""

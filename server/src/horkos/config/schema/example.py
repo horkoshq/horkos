@@ -7,10 +7,36 @@ from typing import Any
 def full_example() -> dict[str, Any]:
     """A config that sets every key, as the plain data its YAML loads to. A fresh copy each call."""
     return {
-        "version": 1,
+        "version": 2,
         "project": {"name": "Acme"},
         "operator": {"name": "Dana Ortiz", "handle": "dana"},
-        "paths": {"checkout": "~/code/acme", "state": "~/horkos-state/acme"},
+        "repos": [
+            {
+                "id": "shop",
+                "path": "~/src/acme-commerce",
+                "github": "acme/commerce",
+                "remote": "origin",
+                "push_branch": "main",
+                "review": "by-hash",
+            },
+            {
+                "id": "infra",
+                "path": "~/src/acme-infra",
+                "github": "acme/infra",
+                "remote": "upstream",
+                "push_branch": "develop",
+                "review": "by-hash",
+            },
+            {
+                "id": "dotfiles",
+                "path": "~/src/team-dotfiles",
+                "github": "acme/team-dotfiles",
+                "remote": "origin",
+                "push_branch": "main",
+                "review": "plain",
+            },
+        ],
+        "paths": {"state": "~/horkos-state/acme"},
         "server": {
             "host": "::1",
             "port": 9000,

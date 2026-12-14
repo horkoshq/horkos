@@ -1,23 +1,28 @@
 # yaml-language-server: $schema=https://horkoshq.github.io/horkos/schema/horkos.schema.json
 # A documentation project with four agents: an editor who coordinates, two writers and a
 # fact-checker. No code is built here. See README.md for how the four work together.
-version: 1
+version: 2
 project:
   name: Acme Handbook
 operator:
   name: Dana Ortiz
   handle: dana
-paths:
-  # Where your clone of the handbook lives. Change it to yours.
-  checkout: ~/src/acme-handbook
+repos:
+  - id: handbook
+    # Where your clone of the handbook lives. Change it to yours.
+    path: ~/src/acme-handbook
+    github: acme/handbook
+    # Published docs ship to readers, so they get the full review, bound to each change's
+    # fingerprints. plain is for repos such as dotfiles or notes.
+    review: by-hash
 models:
-  default: { preset: balanced }
+  default: {preset: balanced}
   # The editor plans and has the last word on clarity, and the fact-checker reads code to check
   # every claim: both run deep. Writers run fast, because every page they write is checked twice.
   roles:
-    docs-editor: { preset: deep }
-    fact-checker: { preset: deep }
-    docs-writer: { preset: fast }
+    docs-editor: {preset: deep}
+    fact-checker: {preset: deep}
+    docs-writer: {preset: fast}
 agents:
   - id: editor
     name: Editor

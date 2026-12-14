@@ -25,7 +25,7 @@ def test_from_paths_state(ledger: Path) -> None:
 
 def test_paths_state_from_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
-    write(tmp_path, MINIMAL.replace("~/code/acme\n", "~/code/acme\n  state: ~/horkos-state/acme\n"))
+    write(tmp_path, MINIMAL + "paths:\n  state: ~/horkos-state/acme\n")
     result = runner.invoke(app, ["ledger", "path"])
     assert result.stdout == f"{tmp_path / 'home' / 'horkos-state' / 'acme' / 'ledger.db'}\n"
 

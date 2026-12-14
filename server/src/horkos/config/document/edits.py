@@ -68,7 +68,8 @@ def rename_key(document: ConfigDocument, path: KeyPath, name: str) -> None:
         raise EditError(f"{file_name(document)} already has {path.parent.child(name)}.")
     index, value = place.index, mapping[place.key]
     comments = mapping.ca.items.pop(place.key, None)
-    line = mapping.lc.data.pop(place.key, None)
+    lines = mapping.lc.data  # None in a mapping an edit made: it has no lines yet.
+    line = lines.pop(place.key, None) if lines is not None else None
     del mapping[place.key]
     mapping.insert(index, name, value)
     if comments is not None:
@@ -76,8 +77,8 @@ def rename_key(document: ConfigDocument, path: KeyPath, name: str) -> None:
         line_end = comments[2]
         if line_end is not None and line_end.value.startswith("#"):  # Keep its distance.
             set_column(line_end, line_end.start_mark.column + len(name) - len(str(place.key)))
-    if line is not None:
-        mapping.lc.data[name] = line
+    if lines is not None and line is not None:
+        lines[name] = line
 
 
 def move_key(

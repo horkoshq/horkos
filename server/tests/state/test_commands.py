@@ -45,11 +45,11 @@ def test_path_with_json(state_home: Path) -> None:
 
 
 def test_path_set_by_paths_state(project: Path) -> None:
-    write(project, MINIMAL.replace("~/code/acme\n", "~/code/acme\n  state: état\n"))
+    write(project, MINIMAL + "paths:\n  state: état\n")
     result = runner.invoke(app, ["state", "path"])
     assert result.stdout.splitlines() == [
         str(project / "état"),
-        "Chosen by   paths.state, set at horkos.yaml:9:3",
+        "Chosen by   paths.state, set at horkos.yaml:14:3",
     ]
 
 

@@ -22,6 +22,10 @@ Add a specialist when a kind of change keeps needing more than the general revie
 
 `models.default` sets `balanced` for everyone, and `models.roles` raises the reviewer to `deep`.
 
+## The repo
+
+Acme Notes is one repository, so `repos` has one entry, `notes`: the clone at `~/src/acme-notes`, on GitHub as `acme/notes`. Every agent works in it. It has no `push_branch`, so work lands on the branch your clone records as the remote's default, and its review is `by-hash`, the default, because the app ships to people.
+
 ## How a unit flows
 
 1. You tell the coordinator what you want, such as "let people share a note by link, read-only".
@@ -60,7 +64,7 @@ The commands above check and show the setup. The room that runs these agents com
 
 ## Adapt it
 
-- **Make it yours:** set `project.name`, `operator.name` and `operator.handle`, and point `paths.checkout` at your clone. Every role picks up the new names through its variables.
+- **Make it yours:** set `project.name`, `operator.name` and `operator.handle`, and point the `notes` repo's `path` at your clone and its `github` at your repository. Every role picks up the new names through its variables. `horkos repos check` then tells you whether the clone has the remote and branch it expects.
 - **Rename an agent:** change its `name`. Keep its `id`: another id means another agent.
 - **Add an agent:** copy a role from the [role library](../../docs/reference/roles/index.md) into `roles/`, and add it under `agents`. For a security reviewer:
 

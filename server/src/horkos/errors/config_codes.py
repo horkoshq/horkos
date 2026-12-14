@@ -36,7 +36,7 @@ FILE_ROWS: tuple[tuple[str, str, str, str], ...] = (
      "remove what doesn't belong in it."),
     ("empty-file", "The config file is empty", "horkos.yaml holds nothing.", "write the config."),
     ("not-a-mapping", "The config isn't a mapping", "The file's top level isn't keys and values.",
-     "start the file with version: 1 and the sections."),
+     "start the file with version: 2 and the sections."),
     ("not-utf8", "A line isn't UTF-8", "A file holds bytes that aren't UTF-8 text.",
      "save it as UTF-8."),
     ("yaml-syntax", "The YAML can't be read", "The file breaks YAML's syntax.",
@@ -60,7 +60,7 @@ FILE_ROWS: tuple[tuple[str, str, str, str], ...] = (
     ("yaml-too-many-values", "The file holds too many values", "It's over the count Horkos "
      "reads, as an alias bomb would be.", "remove what doesn't belong."),
     ("version-missing", "version is missing", "The file doesn't say its format version.",
-     "add version: 1 at the top."),
+     "add version: 2 at the top."),
     ("version-not-whole", "version isn't a whole number", "version must be 1, 2...",
      "write a whole number."),
     ("version-below-1", "version is below 1", "Formats start at version 1.", "write version: 1."),

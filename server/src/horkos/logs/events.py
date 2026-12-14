@@ -146,3 +146,18 @@ r("auth.refused", "warning", AUTH, "A request without a valid credential was ref
 r("auth.refused_summary", "warning", AUTH, "At most once a minute, how many more requests were "
   "refused, by reason, after each client's first.")
 # fmt: on
+REPOS = "horkos.repos"
+r(
+    "repos.loaded",
+    "info",
+    REPOS,
+    "The server read repos at start: the ids, the default, and how "
+    "many problems horkos repos check finds.",
+)
+r(
+    "repos.check_problem",
+    "warning",
+    REPOS,
+    "At start, a repo has a problem: the repo, the check, "
+    "the message and its fix. The server still starts; from P1.8 agents won't run in that repo.",
+)

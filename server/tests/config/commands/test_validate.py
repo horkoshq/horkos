@@ -31,7 +31,7 @@ def test_every_problem_compiler_style_then_a_summary(tmp_path: Path) -> None:
         "✗ horkos.yaml:6:11      operator.handle",
         "    Dana isn't a valid id. Use lowercase letters, digits and single hyphens, starting "
         "with a letter, such as dana or reviewer-2.",
-        "✗ horkos.yaml:11:11     agents[0].role",
+        "✗ horkos.yaml:12:11     agents[0].role",
         "    roles\\reviewer.md uses backslashes. Use forward slashes, such as roles/reviewer.md, "
         "so the config works on every system.",
         "✗ HORKOS_SERVER__PORT   server.port",

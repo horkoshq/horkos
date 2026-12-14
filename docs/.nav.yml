@@ -23,6 +23,7 @@ nav:
       - Behind a proxy: guides/behind-a-proxy.md
   - Reference:
       - Configuration: reference/configuration.md
+      - Repositories: reference/repositories.md
       - JSON Schema: schema/horkos.schema.json
       - Ledger: reference/ledger.md
       - State folder: reference/state-folder.md
