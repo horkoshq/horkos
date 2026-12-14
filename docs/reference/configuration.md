@@ -17,7 +17,8 @@ read [Configuration](../get-started/configuration.md). Editors check the file ag
 | --- | --- | --- |
 | [`project`](#project) | yes | The project this room works on. |
 | [`operator`](#operator) | yes | The one person who gives the GO. |
-| [`paths`](#paths) | yes | Where the project's code is, and where Horkos keeps its own files. |
+| [`repos`](#repos) | yes | Every repository the room works in: what each is called, where your clone is, where finished work is pushed, and how strictly its work is reviewed. The first is the default repo: work with no other evidence of its repo goes there. |
+| [`paths`](#paths) | no | Where Horkos keeps its own files. |
 | [`server`](#server) | no | Where the room server listens. |
 | [`logging`](#logging) | no | How much Horkos logs, and how long it keeps the log files. |
 | [`backups`](#backups) | no | Where horkos backup writes, the age keys it encrypts to by default, and the schedule of automatic backups. |
@@ -29,12 +30,12 @@ read [Configuration](../get-started/configuration.md). Editors check the file ag
 
 The version of this file's format, not of Horkos. When an editor flags it, run horkos config migrate to update the file to the format this Horkos reads.
 
-- **Type:** whole number, one of `1`
+- **Type:** whole number, one of `2`
 - **Required:** yes
 - **Environment:** not settable from the environment
 
 ```yaml
-version: 1
+version: 2
 ```
 
 ## project
@@ -93,25 +94,102 @@ operator:
   handle: dana
 ```
 
-## paths
+## repos
 
-Where the project's code is, and where Horkos keeps its own files.
+Every repository the room works in: what each is called, where your clone is, where finished work is pushed, and how strictly its work is reviewed. The first is the default repo: work with no other evidence of its repo goes there.
 
-- **Type:** section
+- **Type:** list, at least 1 item
 - **Required:** yes
+- **Environment:** not settable from the environment
 
-### `paths.checkout`
+### `repos[].id`
 
-The project's git checkout: the folder the agents work in.
+The repository's name in the room: agents write it, units record it and prompts name it, as in Repo: shop. Lowercase words joined by hyphens, like an agent's id. Keep it once work uses it: work recorded under the old id no longer finds its repo after a rename.
+
+- **Type:** text, 1 to 32 characters
+- **Rules:** Use lowercase letters, digits and single hyphens, starting with a letter.
+- **Required:** yes
+- **Environment:** not settable from the environment
+
+```yaml
+repos:
+  - id: shop
+```
+
+### `repos[].path`
+
+The top folder of your clone, the one that holds .git. It's read from the folder that holds horkos.yaml, and ~ means your home folder. It must be the top of a working tree: not a folder inside one, and not a bare repository. horkos repos check says when it isn't.
 
 - **Type:** text, not empty
 - **Required:** yes
-- **Environment:** `HORKOS_PATHS__CHECKOUT`
+- **Environment:** not settable from the environment
 
 ```yaml
-paths:
-  checkout: ~/code/acme
+repos:
+  - path: ~/src/acme-commerce
 ```
+
+### `repos[].github`
+
+The repository on GitHub, as owner/name. Optional for now: watching pushes and checks (P3.4) needs it. horkos repos check warns when it doesn't match the remote's URL.
+
+- **Type:** text or null
+- **Rules:** owner/name, such as acme/commerce: the owner up to 39 letters, digits and single hyphens, the name up to 100 letters, digits, ., - and _, with no .git.
+- **Default:** `null`
+- **Environment:** not settable from the environment
+
+```yaml
+repos:
+  - github: acme/commerce
+```
+
+### `repos[].remote`
+
+The remote that finished work is pushed to and read from. Set it for a fork or a mirror whose remote has another name, such as upstream. When it's wrong, horkos repos check names the remotes the clone has.
+
+- **Type:** text
+- **Rules:** A remote name git takes, such as origin or upstream.
+- **Default:** `origin`
+- **Environment:** not settable from the environment
+
+```yaml
+repos:
+  - remote: upstream
+```
+
+### `repos[].push_branch`
+
+The branch a push lands on after your GO, and the base new work starts from: <remote>/<push_branch>. When it's unset, Horkos uses the remote's default branch, as your clone recorded it in refs/remotes/<remote>/HEAD. Set it when you land on another branch, such as develop. horkos repos check says when the clone hasn't recorded a default, or hasn't fetched the branch.
+
+- **Type:** text or null
+- **Rules:** A branch name git takes, such as main or release/2.1: no spaces, no ~ ^ : ? * [ or backslash, no .., not starting with - or ending with .
+- **Default:** `null`
+- **Environment:** not settable from the environment
+
+```yaml
+repos:
+  - push_branch: main
+```
+
+### `repos[].review`
+
+How strictly the room binds reviews to code here. Both modes need a review and your GO. by-hash binds a verdict to the change's fingerprints, so it survives a rebase that doesn't change the change, and adds the conformance matrix and sensitive paths: use it for anything that ships. plain binds it to the commit's SHA alone: use it for small repos with no fingerprint tooling, such as dotfiles or notes.
+
+- **Type:** text, one of `by-hash`, `plain`
+- **Default:** `by-hash`
+- **Environment:** not settable from the environment
+
+```yaml
+repos:
+  - review: plain
+```
+
+## paths
+
+Where Horkos keeps its own files.
+
+- **Type:** section
+- **Required:** no
 
 ### `paths.state`
 
@@ -983,14 +1061,32 @@ Every key set, with the editor comment on the first line.
 
 ```yaml
 # yaml-language-server: $schema=https://horkoshq.github.io/horkos/schema/horkos.schema.json
-version: 1
+version: 2
 project:
   name: Acme
 operator:
   name: Dana Ortiz
   handle: dana
+repos:
+  - id: shop
+    path: ~/src/acme-commerce
+    github: acme/commerce
+    remote: origin
+    push_branch: main
+    review: by-hash
+  - id: infra
+    path: ~/src/acme-infra
+    github: acme/infra
+    remote: upstream
+    push_branch: develop
+    review: by-hash
+  - id: dotfiles
+    path: ~/src/team-dotfiles
+    github: acme/team-dotfiles
+    remote: origin
+    push_branch: main
+    review: plain
 paths:
-  checkout: ~/code/acme
   state: ~/horkos-state/acme
 server:
   host: ::1

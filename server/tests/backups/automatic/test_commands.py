@@ -22,7 +22,7 @@ from tests.config.loader.files import MINIMAL, write
 from tests.ledger.helpers import fill
 
 runner = CliRunner()
-COMMENTED = MINIMAL.replace("version: 1\n", "# Acme's room.\nversion: 1  # Keep this.\n")
+COMMENTED = MINIMAL.replace("version: 2\n", "# Acme's room.\nversion: 2  # Keep this.\n")
 
 
 @pytest.fixture
@@ -71,7 +71,7 @@ def test_enable_shows_the_diff_it_writes_and_keeps_the_comments(
     result = auto("enable", "--every", "1h", "--keep-last", "3", "--folder", str(disk), "--yes")
     assert result.exit_code == 0, result.stderr
     after = text(project)
-    assert after.startswith("# Acme's room.\nversion: 1  # Keep this.\n")
+    assert after.startswith("# Acme's room.\nversion: 2  # Keep this.\n")
     added = [line[1:] for line in result.stdout.splitlines()
              if line.startswith("+") and not line.startswith("+++")]  # fmt: skip
     assert all(line in after.splitlines() for line in added)

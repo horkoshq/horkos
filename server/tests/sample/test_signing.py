@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from horkos.git_tool import find_git
 from horkos.sample import SampleError
 from horkos.sample import signing as signing_module
-from horkos.sample.git import find_git
 from horkos.sample.signing import (
     INSTALL_SSH_KEYGEN,
     PRINCIPAL,
@@ -20,7 +20,7 @@ from horkos.sample.signing import (
     install_key,
     signing_config,
 )
-from tests.sample.test_git import nowhere
+from tests.test_git_tool import nowhere
 
 ROOT = Path(__file__).resolve().parents[3]
 DATA = files("horkos.sample") / "data"

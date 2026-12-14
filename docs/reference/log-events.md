@@ -73,3 +73,5 @@ Each log record's `event` names what kind of thing happened. Names are stable: f
 | `auth.session_ended` | info | horkos.auth | A browser session ended: its label, and the reason: signed out, idle, rotated or stopped. |
 | `auth.refused` | warning | horkos.auth | A request without a valid credential was refused: the reason (missing, unknown, expired, in the URL, token only), method, path and client. The first per client and reason only. |
 | `auth.refused_summary` | warning | horkos.auth | At most once a minute, how many more requests were refused, by reason, after each client's first. |
+| `repos.loaded` | info | horkos.repos | The server read repos at start: the ids, the default, and how many problems horkos repos check finds. |
+| `repos.check_problem` | warning | horkos.repos | At start, a repo has a problem: the repo, the check, the message and its fix. The server still starts; from P1.8 agents won't run in that repo. |

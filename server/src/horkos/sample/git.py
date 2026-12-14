@@ -7,8 +7,8 @@ user's config, not the system's, not the locale, the time zone, the umask or the
 
 `Git` runs git with an environment built from nothing: only the variables below, each with the
 reason it is there, and a fixed set of config values passed through GIT_CONFIG_COUNT. It never
-runs a shell: every command is a list of arguments. The git version is checked once, against
-the version SSH signing needs.
+runs a shell: every command is a list of arguments. horkos.git_tool finds git and checks its
+version once, against the version SSH signing needs.
 
 Sources, checked 12 Dec 2026 against git 2.56 and its manual pages:
 - git(1), ENVIRONMENT VARIABLES: GIT_CONFIG_NOSYSTEM, GIT_CONFIG_GLOBAL, GIT_CONFIG_SYSTEM, and the
@@ -18,30 +18,17 @@ Sources, checked 12 Dec 2026 against git 2.56 and its manual pages:
   status.showUntrackedFiles, commit.gpgSign and tag.gpgSign. https://git-scm.com/docs/git-config
 - Git for Windows' installer writes core.autocrlf=true to its system config by default:
   https://github.com/git-for-windows/build-extra/blob/main/installer/install.iss
-- SSH signing arrived in git 2.34.0: Documentation/RelNotes/2.34.0.adoc in
-  https://github.com/git/git
 """
 
 import os
-import re
-import shutil
 import subprocess
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from functools import cache
 from pathlib import Path
 
+from horkos.git_tool import find_git
 from horkos.sample.errors import SampleError
 from horkos.secrets import child_environment
-
-MINIMUM_GIT = (2, 34, 0)
-"""The oldest git that can sign commits with SSH keys (gpg.format=ssh)."""
-
-INSTALL_GIT = (
-    "Linux: install git 2.34 or later from your distribution, such as: sudo apt install git",
-    "macOS: brew install git, or xcode-select --install",
-    "Windows: winget install --id Git.Git",
-)
 
 # Every git command gets these, whatever the machine's own config says. Each line says what would
 # change without it.
@@ -147,62 +134,6 @@ def environment(isolation: Isolation, config: Mapping[str, str]) -> dict[str, st
         env[f"GIT_CONFIG_KEY_{index}"] = key
         env[f"GIT_CONFIG_VALUE_{index}"] = value
     return env
-
-
-def parse_version(text: str) -> tuple[int, int, int]:
-    """The version in `git --version` output: `git version 2.47.1.windows.1` is (2, 47, 1)."""
-    found = re.match(r"git version (\d+)\.(\d+)(?:\.(\d+))?", text.strip())
-    if found is None:
-        raise SampleError(f"can't read the git version from {text.strip()!r}", INSTALL_GIT)
-    major, minor, patch = found.groups(default="0")
-    return int(major), int(minor), int(patch)
-
-
-def check_version(text: str) -> None:
-    """Raise a SampleError if the `git --version` output names a git older than MINIMUM_GIT."""
-    version = parse_version(text)
-    if version < MINIMUM_GIT:
-        have = ".".join(map(str, version))
-        need = ".".join(map(str, MINIMUM_GIT[:2]))
-        raise SampleError(
-            f"git {have} is too old: the sample repo needs git {need} or later, to sign commits "
-            "with SSH keys",
-            INSTALL_GIT,
-        )
-
-
-LAUNCHED_GIT_FOLDERS = ("mingw64", "clangarm64", "mingw32")
-"""Where Git for Windows keeps the real git.exe, for x64, arm64 and 32-bit installs."""
-
-
-def skip_launcher(program: str) -> str:
-    """The git that `program` starts, when it is Git for Windows' launcher; else `program`.
-
-    On Windows, the git on PATH is usually the launcher in Git\\cmd or Git\\bin, which starts
-    Git\\mingw64\\bin\\git.exe: two processes for every command, and starting a process is
-    slow on Windows. Running the real one directly halves that. It finds its DLLs beside it, and
-    the only program it starts here, ssh-keygen, is named by its full path.
-    """
-    git_root = Path(program).resolve().parent.parent
-    for folder in LAUNCHED_GIT_FOLDERS:
-        real = git_root / folder / "bin" / Path(program).name
-        if real.is_file():
-            return str(real)
-    return program
-
-
-@cache
-def find_git() -> str:
-    """The git program's full path, checked once to be new enough. Raises SampleError."""
-    found = shutil.which("git")
-    if found is None:
-        raise SampleError("git is not installed, or not on PATH", INSTALL_GIT)
-    program = skip_launcher(found)
-    result = subprocess.run(  # noqa: S603  A list of arguments, no shell.
-        [program, "--version"], env=child_environment(), capture_output=True, text=True, check=False
-    )
-    check_version(result.stdout)
-    return program
 
 
 @dataclass(frozen=True, slots=True)

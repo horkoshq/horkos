@@ -70,6 +70,7 @@ from horkos.config.model_choice import (
     table_in_use,
     using_table,
 )
+from horkos.config.refnames import branch_problem, github_problem, remote_problem
 from horkos.config.root import HorkosConfig
 from horkos.config.schema import (
     CANT_EXPRESS,
@@ -101,6 +102,7 @@ from horkos.config.sections.models import Choice, ExtraModel, ModelsSection, Pre
 from horkos.config.sections.operator import OperatorSection
 from horkos.config.sections.paths import PathsSection
 from horkos.config.sections.project import ProjectSection
+from horkos.config.sections.repos import RepoEntry, Repos, ReviewMode
 from horkos.config.sections.server import LOOPBACK_HOSTS, ServerSection, TlsFiles
 from horkos.config.types import DisplayName, EffortLevel, Identifier, ModelName, PresetName
 from horkos.config.writer import (
@@ -177,7 +179,10 @@ __all__ = [
     "PresetName",
     "ProjectSection",
     "RenameKey",
+    "RepoEntry",
+    "Repos",
     "Resolved",
+    "ReviewMode",
     "ServerSection",
     "SetBy",
     "SetValue",
@@ -188,6 +193,7 @@ __all__ = [
     "YamlValue",
     "apply_plan",
     "backup_path",
+    "branch_problem",
     "build_schema",
     "check_choices",
     "check_registry",
@@ -201,6 +207,7 @@ __all__ = [
     "find_facts",
     "full_example",
     "get_value",
+    "github_problem",
     "has_efforts",
     "load_config",
     "migrate",
@@ -214,6 +221,7 @@ __all__ = [
     "read_version",
     "read_yaml_value",
     "reference_page",
+    "remote_problem",
     "rename_key",
     "replace_file",
     "resolve",

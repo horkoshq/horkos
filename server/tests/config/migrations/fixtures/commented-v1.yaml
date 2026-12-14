@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=https://horkoshq.github.io/horkos/schema/horkos.schema.json
+# Acme's room.
+
+version: 1  # The format of this file.
+project:
+  name: Acme
+operator:
+  name: Dana Ortiz
+  handle: dana
+
+# Where things are.
+paths:
+  # The clone the agents work in.
+  checkout: ~/code/Acme Shop  # Mine, not the team's.
+  # Horkos's own files.
+  state: ~/horkos-state/acme
+
+agents:
+  - id: reviewer
+    role: roles/reviewer.md

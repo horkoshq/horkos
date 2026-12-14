@@ -1,4 +1,4 @@
-"""The paths section: where the project's code is, and where Horkos keeps its files."""
+"""The paths section: where Horkos keeps its own files. Your code's clones are under repos."""
 
 from pydantic import Field
 
@@ -7,10 +7,7 @@ from horkos.config.types import LocalPath
 
 
 class PathsSection(ConfigModel):
-    """Where the project's code is, and where Horkos keeps its own files."""
-
-    checkout: LocalPath = Field(examples=["~/code/acme"])
-    """The project's git checkout: the folder the agents work in."""
+    """Where Horkos keeps its own files. The clones of your code are listed under repos."""
 
     state: LocalPath | None = Field(default=None, examples=["~/horkos-state/acme"])
     """The folder where Horkos keeps this project's state: its ledger and its lock. When it's

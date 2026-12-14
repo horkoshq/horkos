@@ -1,21 +1,23 @@
 # yaml-language-server: $schema=https://horkoshq.github.io/horkos/schema/horkos.schema.json
 # One developer, three agents: the coordinator plans, the builder builds, the reviewer reviews.
 # See README.md for how the three work together and how to adapt them.
-version: 1
+version: 2
 project:
   name: Acme Notes
 operator:
   name: Dana Ortiz
   handle: dana
-paths:
-  # Where your clone of the app lives. Change it to yours.
-  checkout: ~/src/acme-notes
+repos:
+  - id: notes
+    # Where your clone of the app lives. Change it to yours.
+    path: ~/src/acme-notes
+    github: acme/notes
 models:
   # Every agent starts from the balanced preset. The reviewer runs deeper: it is the last check
   # before your GO.
-  default: { preset: balanced }
+  default: {preset: balanced}
   roles:
-    reviewer: { preset: deep }
+    reviewer: {preset: deep}
 agents:
   - id: coordinator
     name: Coordinator

@@ -140,7 +140,7 @@ def test_an_unknown_key_suggests_the_closest_variable() -> None:
     [
         ("HORKOS_SERVER__PORT__X", "HORKOS_SERVER__PORT, which sets server.port"),
         ("HORKOS_SERVER____PORT", "HORKOS_SERVER__PORT, which sets server.port"),
-        ("HORKOS_PATH__CHECKOUT", "HORKOS_PATHS__CHECKOUT, which sets paths.checkout"),
+        ("HORKOS_PATH__STATE", "HORKOS_PATHS__STATE, which sets paths.state"),
     ],
 )
 def test_an_unknown_key_suggests_a_close_one(name: str, closest: str) -> None:
@@ -226,4 +226,4 @@ def test_a_secret_looking_name_is_spotted(name: str, secret: bool) -> None:
 
 def test_each_key_path_has_one_variable() -> None:
     assert variable_for(KeyPath.parse("server.port")) == "HORKOS_SERVER__PORT"
-    assert variable_for(KeyPath.parse("paths.checkout")) == "HORKOS_PATHS__CHECKOUT"
+    assert variable_for(KeyPath.parse("paths.state")) == "HORKOS_PATHS__STATE"

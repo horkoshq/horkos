@@ -50,13 +50,13 @@ def test_one_line_per_agent_then_the_default_and_the_engine(tmp_path: Path) -> N
     assert code == 0
     assert out.splitlines() == [
         "api       opus          high    model from the reviewer role's preset careful "
-        "(horkos.yaml:14:17), effort from the agent (horkos.yaml:20:5)",
+        "(horkos.yaml:15:17), effort from the agent (horkos.yaml:21:5)",
         "release   haiku         low     model and effort from the agent's preset fast "
-        "(horkos.yaml:23:5)",
-        "scout     claude-new-1  medium  model from the agent (horkos.yaml:26:5), effort from "
-        "the default's preset balanced (horkos.yaml:10:14)",
-        "plain     sonnet        medium  model from the agent (horkos.yaml:29:5), effort from "
-        "the default's preset balanced (horkos.yaml:10:14)",
+        "(horkos.yaml:24:5)",
+        "scout     claude-new-1  medium  model from the agent (horkos.yaml:27:5), effort from "
+        "the default's preset balanced (horkos.yaml:11:14)",
+        "plain     sonnet        medium  model from the agent (horkos.yaml:30:5), effort from "
+        "the default's preset balanced (horkos.yaml:11:14)",
         "",
         "Default: preset balanced. Engine: claude-code.",
     ]
@@ -80,7 +80,7 @@ def test_a_value_from_the_environment_names_its_variable(tmp_path: Path) -> None
 def test_no_effort_set_is_left_to_the_engine(tmp_path: Path) -> None:
     write(tmp_path, MINIMAL + "models:\n  default: {model: opus}\n")
     assert models()[1].splitlines()[0] == (
-        "reviewer   opus  engine default  model from the default (horkos.yaml:13:13), "
+        "reviewer   opus  engine default  model from the default (horkos.yaml:14:13), "
         "effort left to the engine"
     )
 
@@ -93,7 +93,7 @@ def test_an_engine_with_no_effort_levels_says_so_once(tmp_path: Path) -> None:
         document = json.loads(models("--json")[1])
     assert code == 0
     assert out.splitlines() == [
-        "reviewer   wide-2  model from the default's preset deep (horkos.yaml:15:13)",
+        "reviewer   wide-2  model from the default's preset deep (horkos.yaml:16:13)",
         "",
         "Default: preset deep. Engine: managed-agents. Effort: none (this engine has no effort "
         "levels).",
@@ -120,7 +120,7 @@ def test_json_gives_the_same_fields(tmp_path: Path) -> None:
         "role": "reviewer",
         "preset": "careful",
         "key": "models.roles.reviewer.preset",
-        "source": {"kind": "file", "path": "horkos.yaml", "line": 14, "column": 17, "name": ""},
+        "source": {"kind": "file", "path": "horkos.yaml", "line": 15, "column": 17, "name": ""},
     }
     assert api["effort_from"]["key"] == "agents[0].effort"
 
@@ -129,7 +129,7 @@ def test_problems_print_as_validate_prints_them(tmp_path: Path) -> None:
     write(tmp_path, MINIMAL + "models:\n  default: {preset: turbo}\n")
     code, out, err = models()
     assert code == 3
-    assert out.splitlines()[0] == "✗ horkos.yaml:13:21   models.default.preset"
+    assert out.splitlines()[0] == "✗ horkos.yaml:14:21   models.default.preset"
     assert "There's no preset turbo." in out
     assert err.startswith("error: 1 problem in horkos.yaml.\n")
 

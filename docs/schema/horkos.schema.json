@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://horkoshq.github.io/horkos/schema/horkos.schema.json",
   "title": "horkos.yaml",
-  "description": "The whole of horkos.yaml: the project, its operator, its agents and how they run.",
+  "description": "The whole of horkos.yaml: the project, its operator, its repositories, its agents and how they run.",
   "$defs": {
     "Agent": {
       "additionalProperties": false,
@@ -824,16 +824,8 @@
     },
     "PathsSection": {
       "additionalProperties": false,
-      "description": "Where the project's code is, and where Horkos keeps its own files.",
+      "description": "Where Horkos keeps its own files. The clones of your code are listed under repos.",
       "properties": {
-        "checkout": {
-          "description": "The project's git checkout: the folder the agents work in.",
-          "examples": [
-            "~/code/acme"
-          ],
-          "minLength": 1,
-          "type": "string"
-        },
         "state": {
           "anyOf": [
             {
@@ -851,9 +843,6 @@
           ]
         }
       },
-      "required": [
-        "checkout"
-      ],
       "title": "PathsSection",
       "type": "object"
     },
@@ -942,6 +931,94 @@
         "name"
       ],
       "title": "ProjectSection",
+      "type": "object"
+    },
+    "RepoEntry": {
+      "additionalProperties": false,
+      "description": "One repository the room works in: what it's called, where your clone is, where finished work is pushed, and how strictly its work is reviewed.",
+      "properties": {
+        "id": {
+          "description": "The repository's name in the room: agents write it, units record it and prompts name it, as in Repo: shop. Lowercase words joined by hyphens, like an agent's id. Keep it once work uses it: work recorded under the old id no longer finds its repo after a rename.",
+          "examples": [
+            "shop"
+          ],
+          "maxLength": 32,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "patternErrorMessage": "Use lowercase letters, digits and single hyphens, starting with a letter.",
+          "type": "string"
+        },
+        "path": {
+          "description": "The top folder of your clone, the one that holds .git. It's read from the folder that holds horkos.yaml, and ~ means your home folder. It must be the top of a working tree: not a folder inside one, and not a bare repository. horkos repos check says when it isn't.",
+          "examples": [
+            "~/src/acme-commerce"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "github": {
+          "anyOf": [
+            {
+              "pattern": "^(?=[^/]{1,39}/)[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*/(?!\\.{1,2}$)(?![\\s\\S]*\\.[gG][iI][tT]$)[A-Za-z0-9._-]{1,100}$",
+              "patternErrorMessage": "owner/name, such as acme/commerce: the owner up to 39 letters, digits and single hyphens, the name up to 100 letters, digits, ., - and _, with no .git.",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The repository on GitHub, as owner/name. Optional for now: watching pushes and checks (P3.4) needs it. horkos repos check warns when it doesn't match the remote's URL.",
+          "examples": [
+            "acme/commerce"
+          ]
+        },
+        "remote": {
+          "default": "origin",
+          "description": "The remote that finished work is pushed to and read from. Set it for a fork or a mirror whose remote has another name, such as upstream. When it's wrong, horkos repos check names the remotes the clone has.",
+          "examples": [
+            "upstream"
+          ],
+          "pattern": "^(?!-)(?![\\s\\S]*(?:\\.\\.|@\\{|//))(?!/)(?![\\s\\S]*/$)(?![\\s\\S]*(?:^|/)\\.)(?![\\s\\S]*\\.lock(?:/|$))[^\\x00-\\x20\\x7f~^:?*\\[\\\\]+$",
+          "patternErrorMessage": "A remote name git takes, such as origin or upstream.",
+          "type": "string"
+        },
+        "push_branch": {
+          "anyOf": [
+            {
+              "pattern": "^(?!-)(?!HEAD$)(?![\\s\\S]*(?:\\.\\.|@\\{|//))(?!/)(?![\\s\\S]*[/.]$)(?![\\s\\S]*(?:^|/)\\.)(?![\\s\\S]*\\.lock(?:/|$))[^\\x00-\\x20\\x7f~^:?*\\[\\\\]+$",
+              "patternErrorMessage": "A branch name git takes, such as main or release/2.1: no spaces, no ~ ^ : ? * [ or backslash, no .., not starting with - or ending with .",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The branch a push lands on after your GO, and the base new work starts from: <remote>/<push_branch>. When it's unset, Horkos uses the remote's default branch, as your clone recorded it in refs/remotes/<remote>/HEAD. Set it when you land on another branch, such as develop. horkos repos check says when the clone hasn't recorded a default, or hasn't fetched the branch.",
+          "examples": [
+            "main",
+            "develop"
+          ]
+        },
+        "review": {
+          "default": "by-hash",
+          "description": "How strictly the room binds reviews to code here. Both modes need a review and your GO. by-hash binds a verdict to the change's fingerprints, so it survives a rebase that doesn't change the change, and adds the conformance matrix and sensitive paths: use it for anything that ships. plain binds it to the commit's SHA alone: use it for small repos with no fingerprint tooling, such as dotfiles or notes.",
+          "enum": [
+            "by-hash",
+            "plain"
+          ],
+          "examples": [
+            "plain"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "path"
+      ],
+      "title": "RepoEntry",
       "type": "object"
     },
     "ServerSection": {
@@ -1160,10 +1237,10 @@
   "additionalProperties": false,
   "properties": {
     "version": {
-      "const": 1,
+      "const": 2,
       "description": "The version of this file's format, not of Horkos. When an editor flags it, run horkos config migrate to update the file to the format this Horkos reads.",
       "examples": [
-        1
+        2
       ],
       "type": "integer"
     },
@@ -1174,8 +1251,17 @@
       "$ref": "#/$defs/OperatorSection",
       "description": "The one person who gives the GO."
     },
+    "repos": {
+      "description": "Every repository the room works in: what each is called, where your clone is, where finished work is pushed, and how strictly its work is reviewed. The first is the default repo: work with no other evidence of its repo goes there.",
+      "items": {
+        "$ref": "#/$defs/RepoEntry"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
     "paths": {
-      "$ref": "#/$defs/PathsSection"
+      "$ref": "#/$defs/PathsSection",
+      "description": "Where Horkos keeps its own files."
     },
     "server": {
       "$ref": "#/$defs/ServerSection",
@@ -1321,7 +1407,7 @@
     "version",
     "project",
     "operator",
-    "paths",
+    "repos",
     "agents"
   ],
   "type": "object"

@@ -15,7 +15,7 @@ PORT = MINIMAL + "server:\n  port: 8800\n"
 def test_the_minimal_config_loads(tmp_path: Path) -> None:
     loaded = load(tmp_path)
     assert loaded.config.project.name == "Acme"
-    assert loaded.config.paths.checkout == "~/code/acme"  # Stored as written.
+    assert loaded.config.repos[0].path == "~/code/acme"  # Stored as written.
     assert loaded.file == tmp_path / "horkos.yaml"
     assert loaded.folder == tmp_path
     assert loaded.file.is_absolute()
@@ -25,7 +25,7 @@ def test_server_port_from_each_layer(tmp_path: Path) -> None:
     environ = {"HORKOS_SERVER__PORT": "9000"}
     flags = {"server.port": (9100, "--port")}
     assert load(tmp_path).source_of("server.port") == Source.default()
-    assert load(tmp_path, PORT).source_of("server.port") == Source.file(SHOWN, 13, 3)
+    assert load(tmp_path, PORT).source_of("server.port") == Source.file(SHOWN, 14, 3)
     by_environment = load(tmp_path, PORT, environ=environ)
     assert by_environment.config.server.port == 9000
     assert by_environment.source_of("server.port") == Source.environment("HORKOS_SERVER__PORT")
@@ -59,8 +59,15 @@ def test_every_key_path_has_a_source(tmp_path: Path) -> None:
         "operator": "horkos.yaml:4:1",
         "operator.name": "horkos.yaml:5:3",
         "operator.handle": "horkos.yaml:6:3",
-        "paths": "horkos.yaml:7:1",
-        "paths.checkout": "horkos.yaml:8:3",
+        "repos": "horkos.yaml:7:1",
+        "repos[0]": "horkos.yaml:8:5",
+        "repos[0].id": "horkos.yaml:8:5",
+        "repos[0].path": "horkos.yaml:9:5",
+        "repos[0].github": "default",
+        "repos[0].remote": "default",
+        "repos[0].push_branch": "default",
+        "repos[0].review": "default",
+        "paths": "default",
         "paths.state": "default",
         "server": "default",
         "server.host": "default",
@@ -96,20 +103,20 @@ def test_every_key_path_has_a_source(tmp_path: Path) -> None:
         "backups.automatic.keep_days": "default",
         "backups.automatic.encrypt": "default",
         "backups.automatic.with_logs": "default",
-        "agents": "horkos.yaml:9:1",
-        "agents[0]": "horkos.yaml:10:5",
-        "agents[0].id": "horkos.yaml:10:5",
+        "agents": "horkos.yaml:10:1",
+        "agents[0]": "horkos.yaml:11:5",
+        "agents[0].id": "horkos.yaml:11:5",
         "agents[0].name": "default",
-        "agents[0].role": "horkos.yaml:11:5",
+        "agents[0].role": "horkos.yaml:12:5",
         "agents[0].coordinator": "default",
         "agents[0].preset": "default",
         "agents[0].model": "default",
         "agents[0].effort": "default",
-        "agents[1]": "horkos.yaml:12:5",
-        "agents[1].id": "horkos.yaml:12:5",
+        "agents[1]": "horkos.yaml:13:5",
+        "agents[1].id": "horkos.yaml:13:5",
         "agents[1].name": "default",
-        "agents[1].role": "horkos.yaml:13:5",
-        "agents[1].coordinator": "horkos.yaml:14:5",
+        "agents[1].role": "horkos.yaml:14:5",
+        "agents[1].coordinator": "horkos.yaml:15:5",
         "agents[1].preset": "default",
         "agents[1].model": "default",
         "agents[1].effort": "default",
@@ -139,7 +146,7 @@ SAMPLES: dict[str, tuple[str, dict[str, str], str]] = {
     "syntax error": (
         MINIMAL + "server:\n  host: ::1\n port: 1\n",
         {},
-        "horkos.yaml:14:2: This line is indented differently from the lines around it. "
+        "horkos.yaml:15:2: This line is indented differently from the lines around it. "
         "Line it up with the other keys at its level, using spaces.",
     ),
     "duplicate key": (
@@ -164,20 +171,20 @@ SAMPLES: dict[str, tuple[str, dict[str, str], str]] = {
     "reserved agent id": (
         MINIMAL.replace("id: reviewer", "id: room"),
         {},
-        "horkos.yaml:10:9: agents[0].id: Agent id room is reserved: it means the room itself. "
+        "horkos.yaml:11:9: agents[0].id: Agent id room is reserved: it means the room itself. "
         "Choose another id.",
     ),
     "unknown key": (
         PORT.replace("port:", "prot:"),
         {},
-        "horkos.yaml:13:3: server.prot: server has no key prot. "
+        "horkos.yaml:14:3: server.prot: server has no key prot. "
         "Did you mean port? Rename it, or remove it.",
     ),
     "missing section": (
-        MINIMAL.replace("paths:\n  checkout: ~/code/acme\n", ""),
+        MINIMAL.replace("repos:\n  - id: acme\n    path: ~/code/acme\n", ""),
         {},
-        "horkos.yaml:1:1: paths: This section is required, but it's missing. "
-        "Add paths: at the top level.",
+        "horkos.yaml:1:1: repos: This section is required, but it's missing. "
+        "Add repos: at the top level.",
     ),
     "bad environment override": (
         MINIMAL,
@@ -187,13 +194,13 @@ SAMPLES: dict[str, tuple[str, dict[str, str], str]] = {
     "missing role file": (
         MINIMAL.replace("roles/reviewer.md", "roles/builder.md"),
         {},
-        "horkos.yaml:11:11: agents[0].role: The role file roles/builder.md doesn't exist. "
+        "horkos.yaml:12:11: agents[0].role: The role file roles/builder.md doesn't exist. "
         "It's read from {folder}. Create it, or correct the path.",
     ),
     "value out of range": (
         PORT.replace("8800", "70000"),
         {},
-        "horkos.yaml:13:9: server.port: Must be at most 65535, got 70000.",
+        "horkos.yaml:14:9: server.port: Must be at most 65535, got 70000.",
     ),
 }
 
@@ -210,7 +217,7 @@ def test_problems_from_every_stage_come_together_in_file_order(tmp_path: Path) -
         line.split(": ")[0] for line in problems(tmp_path, text, environ={"HORKOS_X__Y": "1"})
     ] == [
         "horkos.yaml:3:9",
-        "horkos.yaml:11:11",
+        "horkos.yaml:12:11",
         "HORKOS_X__Y",
     ]
 

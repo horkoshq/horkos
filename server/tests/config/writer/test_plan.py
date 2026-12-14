@@ -52,7 +52,7 @@ def test_a_plan_with_problems_keeps_the_loaders_problems(tmp_path: Path) -> None
     plan = plan_change(file, (SetValue(key("server.port"), 80000),))
     assert not plan.ok
     assert [str(problem) for problem in plan.problems] == [
-        "horkos.yaml:20:9: server.port: Must be at most 65535, got 80000."
+        "horkos.yaml:21:9: server.port: Must be at most 65535, got 80000."
     ]
     assert "+  port: 80000  # The default." in plan.diff
 

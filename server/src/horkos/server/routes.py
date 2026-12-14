@@ -9,6 +9,7 @@ Later units add theirs to add_routes, so the whole surface of the server reads i
     GET    /api/auth/session        either      which credential this is, and the session count
     DELETE /api/auth/session        a session   sign out
     POST   /api/auth/token/rotate   token only  a new token, every session ended
+    GET    /api/repos               either      every repo and its checks (repo_routes)
 
 Who may call each is the access step's rule (horkos.server.middleware.access): every route not in
 its OPEN_ROUTES needs the access token or a session. /healthz is for the desktop app, a service
@@ -20,6 +21,7 @@ from aiohttp import web
 from horkos.server.auth_routes import add_auth_routes
 from horkos.server.context import CONTEXT
 from horkos.server.problems import problem
+from horkos.server.repo_routes import add_repo_routes
 
 HEALTH = "/healthz"
 
@@ -35,3 +37,4 @@ def add_routes(app: web.Application) -> None:
     """Add every route to `app`. GET routes answer HEAD too."""
     app.router.add_get(HEALTH, healthz)
     add_auth_routes(app)
+    add_repo_routes(app)

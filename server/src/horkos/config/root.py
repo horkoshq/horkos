@@ -17,9 +17,10 @@ from horkos.config.sections.models import ModelsSection
 from horkos.config.sections.operator import OperatorSection
 from horkos.config.sections.paths import PathsSection
 from horkos.config.sections.project import ProjectSection
+from horkos.config.sections.repos import Repos
 from horkos.config.sections.server import ServerSection
 
-CURRENT_VERSION: Final = 1
+CURRENT_VERSION: Final = 2
 """The version of horkos.yaml's format that this Horkos reads. It counts changes to the file's
 format, not releases of Horkos. Raise it only with a migration that takes a file of the version
 before to this one: see "Changing the config format" in CONTRIBUTING.md."""
@@ -110,7 +111,8 @@ horkos.config.schema."""
 
 
 class HorkosConfig(ConfigModel):
-    """The whole of horkos.yaml: the project, its operator, its agents and how they run."""
+    """The whole of horkos.yaml: the project, its operator, its repositories, its agents and how
+    they run."""
 
     version: FormatVersion = Field(
         examples=[CURRENT_VERSION], json_schema_extra={"const": CURRENT_VERSION}
@@ -124,8 +126,13 @@ class HorkosConfig(ConfigModel):
     operator: OperatorSection
     """The one person who gives the GO."""
 
-    paths: PathsSection
-    """Where the project's code is, and where Horkos keeps its own files."""
+    repos: Repos
+    """Every repository the room works in: what each is called, where your clone is, where
+    finished work is pushed, and how strictly its work is reviewed. The first is the default
+    repo: work with no other evidence of its repo goes there."""
+
+    paths: PathsSection = Field(default_factory=PathsSection)
+    """Where Horkos keeps its own files."""
 
     server: ServerSection = Field(default_factory=ServerSection)
     """Where the room server listens."""

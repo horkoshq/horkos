@@ -16,10 +16,11 @@ from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
+from horkos.git_tool import GitToolError, find_git
 from horkos.output import ExitCode
 from horkos.sample.clock import Clock
 from horkos.sample.errors import SampleError
-from horkos.sample.git import Git, Isolation, find_git
+from horkos.sample.git import Git, Isolation
 from horkos.sample.manifest import Manifest, Situation, read_manifest
 from horkos.sample.people import Person, identity
 from horkos.sample.signing import (
@@ -37,7 +38,10 @@ INITIAL_BRANCH = "main"
 def _runner(folder: Path) -> Generator[Git]:
     """A Git for `folder`, with a private folder for HOME, temp files and the key copy, deleted
     when the block ends."""
-    program = find_git()
+    try:
+        program = find_git()
+    except GitToolError as error:
+        raise SampleError(error.what, error.fix) from error
     ssh_keygen = find_ssh_keygen(program)
     with tempfile.TemporaryDirectory(prefix="horkos-sample-") as private:
         isolation = Isolation(Path(private))

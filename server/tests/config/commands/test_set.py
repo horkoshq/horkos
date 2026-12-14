@@ -16,7 +16,7 @@ PORT_DIFF = "\n".join(
     [
         "--- horkos.yaml (now)",
         "+++ horkos.yaml (after)",
-        "@@ -17,7 +17,7 @@",
+        "@@ -18,7 +18,7 @@",
         " # The server the room runs on.",
         " server:",
         "   # The port it listens on.",
@@ -135,7 +135,7 @@ def test_a_value_that_fails_the_checks_shows_the_problems_and_writes_nothing(
     assert "+  port: 80000  # The default." in lines
     assert lines[-3:] == [
         "Problems",
-        "✗ horkos.yaml:20:9   server.port",
+        "✗ horkos.yaml:21:9   server.port",
         "    Must be at most 65535, got 80000.",
     ]
     assert result.stderr == (

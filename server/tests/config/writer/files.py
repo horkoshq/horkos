@@ -7,7 +7,7 @@ CONFIG = """\
 # yaml-language-server: $schema=https://horkoshq.github.io/horkos/schema/horkos.schema.json
 # Acme's room.
 
-version: 1  # The format of this file.
+version: 2  # The format of this file.
 
 # The project, as the room shows it.
 project:
@@ -17,8 +17,9 @@ operator:
   name: Dana Ortiz
   handle: dana  # Dana's handle.
 
-paths:
-  checkout: ~/code/acme  # The main checkout.
+repos:
+  - id: acme
+    path: ~/code/acme  # The main clone.
 
 # The server the room runs on.
 server:

@@ -11,14 +11,15 @@ from horkos.config.loader.layers import Flags
 from horkos.config.loader.read_yaml import YamlDocument, read_yaml
 
 MINIMAL = """\
-version: 1
+version: 2
 project:
   name: Acme
 operator:
   name: Dana Ortiz
   handle: dana
-paths:
-  checkout: ~/code/acme
+repos:
+  - id: acme
+    path: ~/code/acme
 agents:
   - id: reviewer
     role: roles/reviewer.md

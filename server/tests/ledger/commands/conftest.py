@@ -30,9 +30,7 @@ def ledger(tmp_path: Path) -> Path:
     """horkos.yaml with paths.state set, and a ledger there with seven events."""
     write(
         tmp_path,
-        MINIMAL.replace(
-            "  checkout: ~/code/acme\n", f"  checkout: ~/code/acme\n  state: {STATE}\n"
-        ),
+        MINIMAL + f"paths:\n  state: {STATE}\n",
     )
     (tmp_path / STATE).mkdir()
     path = tmp_path / STATE / "ledger.db"

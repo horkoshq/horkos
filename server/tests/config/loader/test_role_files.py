@@ -7,7 +7,7 @@ import pytest
 from horkos.config import ConfigLoadError, load_config
 from tests.config.loader.files import MINIMAL, load, problems, write
 
-ROLE_LINE = "horkos.yaml:11:11: agents[0].role"
+ROLE_LINE = "horkos.yaml:12:11: agents[0].role"
 
 
 def with_role(role: str) -> str:

@@ -24,14 +24,15 @@ def library_role(name: str) -> str:
 
 
 HEAD = """\
-version: 1
+version: 2
 project:
   name: Acme Notes
 operator:
   name: Dana Ortiz
   handle: dana
-paths:
-  checkout: ~/src/acme-notes
+repos:
+  - id: notes
+    path: ~/src/acme-notes
 """
 
 

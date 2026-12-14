@@ -5,28 +5,29 @@ description: "horkos.yaml: what it holds, how Horkos finds it, how to override i
 
 # Configuration
 
-A project's room is set up in one file, `horkos.yaml`, at the top of the project's folder. It names the project, you as the operator, the agents in the room and what runs them. Each agent follows a role file: a Markdown file inside the same folder that tells the agent what it does.
+A project's room is set up in one file, `horkos.yaml`, at the top of the project's folder. It names the project, you as the operator, the repositories the room works in, the agents in the room and what runs them. Each agent follows a role file: a Markdown file inside the same folder that tells the agent what it does.
 
-Today, only the `horkos config` commands read `horkos.yaml`. Nothing else in Horkos reads it yet.
+The `horkos config` and `horkos repos` commands read `horkos.yaml`, and so does the room server when it starts.
 
 ## A minimal file
 
 ```yaml
 # yaml-language-server: $schema=https://horkoshq.github.io/horkos/schema/horkos.schema.json
-version: 1
+version: 2
 project:
   name: Acme
 operator:
   name: Dana Ortiz
   handle: dana
-paths:
-  checkout: ~/code/acme
+repos:
+  - id: acme
+    path: ~/code/acme
 agents:
   - id: reviewer
     role: roles/reviewer.md
 ```
 
-These are the keys you must set. Every other key has a default. `version` is the version of the file's format: see [Versions and upgrades](#versions-and-upgrades). With this file, `roles/reviewer.md` must exist beside `horkos.yaml`. The first line is a comment for your editor: see [Editor setup](#editor-setup). The [configuration reference](../reference/configuration.md) lists every key, its type, its default and its rules.
+These are the keys you must set. Every other key has a default. `version` is the version of the file's format: see [Versions and upgrades](#versions-and-upgrades). `repos` lists the clones of your code that the room works in, with an id for each: see [Repositories](../reference/repositories.md). With this file, `roles/reviewer.md` must exist beside `horkos.yaml`. The first line is a comment for your editor: see [Editor setup](#editor-setup). The [configuration reference](../reference/configuration.md) lists every key, its type, its default and its rules.
 
 Horkos reads the file as YAML 1.2. `yes`, `no`, `on` and `off` are text, not true or false. Write `true` and `false`.
 
@@ -61,7 +62,7 @@ HORKOS_SERVER__PORT=8800 horkos config explain server.port
 
 The value reads like an unquoted YAML value: `8800` is a number and `true` is true. Put quotes inside the value to keep it text: `HORKOS_PROJECT__NAME="'3.10'"`.
 
-Lists, such as `agents`, can't be set from the environment, and neither can the keys inside them. A variable can only name an item by its place in the list, so adding or removing an agent would quietly change which agent it sets. Edit lists in `horkos.yaml`.
+Lists, such as `agents` and `repos`, can't be set from the environment, and neither can the keys inside them. A variable can only name an item by its place in the list, so adding or removing an agent would quietly change which agent it sets. Edit lists in `horkos.yaml`.
 
 A variable that names no key is an error, not something to ignore, so a typo can't go unnoticed. Variables with no double underscore, such as `HORKOS_CONFIG`, are settings of the tool, not overrides. No API key or token goes in `horkos.yaml` or an override: Horkos refuses a value shaped like a documented token, and a key named like a secret, such as `api_key`, at its line. Store secrets with `horkos secret set`, or in `HORKOS_SECRET_<NAME>` variables on a server, as [Secrets](../reference/secrets.md) explains.
 
@@ -109,7 +110,7 @@ $ HORKOS_SERVER__PORT=80000 horkos config validate
 ✗ horkos.yaml:7:11      operator.handle
     Dana isn't a valid id. Use lowercase letters, digits and single hyphens,
     starting with a letter, such as dana or reviewer-2.
-✗ horkos.yaml:12:11     agents[0].role
+✗ horkos.yaml:13:11     agents[0].role
     roles\reviewer.md uses backslashes. Use forward slashes, such as
     roles/reviewer.md, so the config works on every system.
 ✗ HORKOS_SERVER__PORT   server.port
@@ -144,7 +145,7 @@ Without a key, it lists every key with its value and source. With `--defaults`, 
 $ horkos config set server.port 8800 --yes
 --- horkos.yaml (now)
 +++ horkos.yaml (after)
-@@ -12,4 +12,4 @@
+@@ -13,4 +13,4 @@
      role: roles/reviewer.md
  server:
    # Another app uses 8787.
@@ -160,7 +161,7 @@ The value is read as YAML reads it: `8800` is a number, and `'"8800"'` is text. 
 $ horkos config unset server.port --yes
 --- horkos.yaml (now)
 +++ horkos.yaml (after)
-@@ -10,6 +10,3 @@
+@@ -11,6 +11,3 @@
  agents:
    - id: reviewer
      role: roles/reviewer.md
@@ -217,6 +218,22 @@ reviewer   sonnet  medium  model and effort from the default's preset balanced
 Default: preset balanced. Engine: claude-code.
 ```
 
+## Repositories
+
+`repos` lists each clone of your code the room works in. Each has an `id` that prompts and units use, and a `path`; the first is the default repo. Add `github`, a `remote` other than `origin`, a `push_branch` other than the remote's default, or `review: plain` only when you need them:
+
+```yaml
+repos:
+  - id: shop
+    path: ~/src/acme-commerce
+    github: acme/commerce
+  - id: infra
+    path: ~/src/acme-infra
+    push_branch: develop
+```
+
+`horkos repos add <path>` adds a clone, reading what it can from it, and `horkos repos check` checks that each entry is the top of a real clone with the remote and branch it names, read-only and offline. [Repositories](../reference/repositories.md) explains each field and what goes wrong when it's wrong.
+
 ## Role files
 
 Each agent's `role` names a role file: Markdown that tells the agent what its job is, with YAML front matter (`title`, `summary`, `suggested_preset` and `reviews`) and the sections Mission, You own, You never, How you work, Definition of done, Stop and ask the operator when, and Your team. Start from the [role library](../reference/roles/index.md) or an [example](examples/index.md).
@@ -244,7 +261,7 @@ Two variables set a level, and they differ. `HORKOS_LOGGING__LEVEL` overrides th
 
 ## Versions and upgrades
 
-`version` is the version of the file's format, not of Horkos. This Horkos reads version 1, the only version so far, and an optional key added with a default never needs a new one. When a release does change the format, it refuses an older file and checks nothing more until you run `horkos config migrate`. That command shows each step and the change, checks the result, then asks before writing it, and keeps the old file beside it as `horkos.yaml.v1.bak`. `--yes` skips the question, and `--check` exits with 1 when the file needs migrating, for CI. A file from a newer Horkos is refused too: update Horkos.
+`version` is the version of the file's format, not of Horkos. This Horkos reads version 2, which moved version 1's `paths.checkout` into `repos`. An optional key added with a default never needs a new version. When a release changes the format, it refuses an older file and checks nothing more until you run `horkos config migrate`. That command shows each step and the change, checks the result, then asks before writing it, and keeps the old file beside it as `horkos.yaml.v1.bak`. `--yes` skips the question, and `--check` exits with 1 when the file needs migrating, for CI. A file from a newer Horkos is refused too: update Horkos.
 
 ## Next
 

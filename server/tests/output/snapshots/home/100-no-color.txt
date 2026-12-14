@@ -24,6 +24,9 @@
      horkos secret check            Check that a secure keychain works here
      horkos roles check             Check the role files
      horkos roles show <agent>      Show an agent's role, filled in
+     horkos repos                   List the repositories and their status
+     horkos repos add <path>        Add a repository the room works in
+     horkos repos remove <id>       Remove a repository from the room
      horkos serve                   Start the room server
      horkos stop                    Stop the room server
    Every day
@@ -44,6 +47,8 @@
                                     machine
      horkos check commit-title      Check a commit or PR title against the
                                     commit rules
+     horkos repos check             Check each repo's folder, remote and push
+                                    branch
    Try and test
      horkos fake run <script>       Run a fake engine script and see each event
      horkos sample create <path>    Create a made-up project repo to try Horkos

@@ -74,15 +74,16 @@ COMMENTED = """\
 # yaml-language-server: $schema=https://horkoshq.github.io/horkos/schema/horkos.schema.json
 # Acme's room.
 
-version: 1  # The format of this file.
+version: 2  # The format of this file.
 project:
   # The project's name, as the room shows it.
   name: "Acme"  # In double quotes.
 operator: {name: 'Dana Ortiz', handle: dana}  # A flow mapping, in single quotes.
 
 
-paths:
-  checkout: ~/code/acme
+repos:
+  - id: acme
+    path: ~/code/acme
 agents:
   # The first agent leads.
   - id: lead
@@ -176,6 +177,7 @@ def test_a_file_the_loader_refuses_is_refused_with_its_place(tmp_path: Path) -> 
         ('{\n  "a": 1,\n  "b": [\n    2\n  ]\n}\n', '{"a": 1, "b": [2]}\n'),
         ('a: "\\u00c9coles"\n', 'a: "\u00c9coles"\n'),
         ('a: "Ac\\u0085me"\n', 'a: "Ac\\Nme"\n'),
+        ("a: { b: 1 }\nc: [ 1, 2 ]\n", "a: {b: 1}\nc: [1, 2]\n"),
     ],
     ids=[
         "a null written ~ or null is left empty",
@@ -190,6 +192,7 @@ def test_a_file_the_loader_refuses_is_refused_with_its_place(tmp_path: Path) -> 
         "a mapping or list in braces over several lines is joined into one",
         "an escaped character that can be printed is written as itself",
         "an escape YAML has a short form for is written short",
+        "spaces just inside braces or brackets are removed",
     ],
 )
 def test_what_a_round_trip_still_changes(text: str, after: str, tmp_path: Path) -> None:

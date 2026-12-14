@@ -12,6 +12,7 @@ from aiohttp import web
 
 from horkos.access import RefusalLog, Sessions
 from horkos.backups.automatic import install, job_for
+from horkos.repos import RepoRegistry
 from horkos.server.context import (
     CONTEXT,
     REFUSALS,
@@ -28,6 +29,7 @@ from horkos.server.middleware.origin_check import origin_check
 from horkos.server.middleware.proxy import proxy
 from horkos.server.middleware.request_id import add_request_id, request_id
 from horkos.server.middleware.security_headers import add_security_headers
+from horkos.server.repo_routes import REPOS
 from horkos.server.routes import add_routes
 
 
@@ -53,6 +55,7 @@ def create_app(context: ServerContext, sessions: Sessions) -> web.Application:
     app[SESSIONS] = sessions
     app[REFUSALS] = RefusalLog()
     app[WEBSOCKETS] = WebSockets()
+    app[REPOS] = RepoRegistry.from_config(context.config)
     app.on_response_prepare.append(add_request_id)
     app.on_response_prepare.append(add_security_headers)
     app.on_shutdown.append(_close_websockets)

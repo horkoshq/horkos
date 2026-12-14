@@ -326,7 +326,7 @@ Edit `templates/roles/` only, then run `just roles-copy`. `scripts/copy-roles.py
 
 ## Adding an example
 
-An example is a folder in `examples/` with a `horkos.yaml` at version 1, a `roles/` folder and a `README.md`, for a team someone would really run, with Acme as the project and Dana as the operator. Its README says who it's for, gives the team as a table of agent, role, preset and why, walks one unit through the agents in five or six steps, and shows how to try it and adapt it. List its library roles under `EXAMPLES` in `scripts/copy-roles.py` and in `.horkos/generated.txt`. A role the example writes itself starts its front matter with a comment saying why it differs from the library's: keep those rare. Publish the README with a page in `docs/get-started/examples/`, add it to the nav and to `pages` in `mkdocs.yml`, and run `just examples-check`, which `just check` and CI run on every example.
+An example is a folder in `examples/` with a `horkos.yaml` at the current version, a `roles/` folder and a `README.md`, for a team someone would really run, with Acme as the project and Dana as the operator. Its README says who it's for, gives the team as a table of agent, role, preset and why, walks one unit through the agents in five or six steps, and shows how to try it and adapt it. List its library roles under `EXAMPLES` in `scripts/copy-roles.py` and in `.horkos/generated.txt`. A role the example writes itself starts its front matter with a comment saying why it differs from the library's: keep those rare. Publish the README with a page in `docs/get-started/examples/`, add it to the nav and to `pages` in `mkdocs.yml`, and run `just examples-check`, which `just check` and CI run on every example.
 
 ## Branches
 

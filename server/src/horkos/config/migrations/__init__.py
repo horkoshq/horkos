@@ -9,13 +9,13 @@ from collections.abc import Sequence
 
 from horkos.config.document import ConfigDocument, get_value, set_value
 from horkos.config.loader.keys import VERSION_KEY
+from horkos.config.migrations import v1_to_v2
 from horkos.config.migrations.registry import Migration, check_registry
 from horkos.config.migrations.version import FileVersion, read_version
 from horkos.config.root import CURRENT_VERSION
 
-MIGRATIONS: tuple[Migration, ...] = ()
-"""Every step, in order: the one from version 1, then from 2, up to CURRENT_VERSION - 1.
-Version 1 is the first, so there are none yet."""
+MIGRATIONS: tuple[Migration, ...] = (v1_to_v2.MIGRATION,)
+"""Every step, in order: the one from version 1, then from 2, up to CURRENT_VERSION - 1."""
 
 
 def plan(from_version: int, registry: Sequence[Migration] = MIGRATIONS) -> tuple[Migration, ...]:

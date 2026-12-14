@@ -56,6 +56,18 @@
      \e[36mhorkos roles show <agent>\e[0m
        Show an agent's
        role, filled in
+     \e[36mhorkos repos\e[0m
+       List the
+       repositories and
+       their status
+     \e[36mhorkos repos add <path>\e[0m
+       Add a repository
+       the room works
+       in
+     \e[36mhorkos repos remove <id>\e[0m
+       Remove a
+       repository from
+       the room
      \e[36mhorkos serve\e[0m
        Start the room
        server
@@ -110,6 +122,11 @@
        or PR title
        against the
        commit rules
+     \e[36mhorkos repos check\e[0m
+       Check each
+       repo's folder,
+       remote and push
+       branch
    Try and test
      \e[36mhorkos fake run <script>\e[0m
        Run a fake

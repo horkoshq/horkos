@@ -9,12 +9,12 @@ from horkos.config import CURRENT_VERSION, ConfigLoadError, HorkosConfig, load_c
 from tests.config.examples import minimal
 from tests.config.loader.files import MINIMAL, problems, write
 
-BODY = MINIMAL.removeprefix("version: 1\n")
+BODY = MINIMAL.removeprefix("version: 2\n")
 """The minimal file without its version line."""
 
 
-def test_this_horkos_reads_version_1() -> None:
-    assert CURRENT_VERSION == 1
+def test_this_horkos_reads_version_2() -> None:
+    assert CURRENT_VERSION == 2
 
 
 @pytest.mark.parametrize(
@@ -23,42 +23,42 @@ def test_this_horkos_reads_version_1() -> None:
         (
             BODY,
             "horkos.yaml:1:1: version: horkos.yaml has no version. "
-            "Add version: 1 as the first line.",
+            "Add version: 2 as the first line.",
         ),
         (
             "# Acme.\n" + BODY + "version: one\n",
-            "horkos.yaml:12:10: version: version is one, but it must be a whole number. "
-            "Write it as version: 1, on the first line.",
+            "horkos.yaml:13:10: version: version is one, but it must be a whole number. "
+            "Write it as version: 2, on the first line.",
         ),
         (
-            "version: '1'\n" + BODY,
-            'horkos.yaml:1:10: version: version is "1", in quotes, but it must be a whole '
-            "number. Write it as version: 1, on the first line.",
+            "version: '2'\n" + BODY,
+            'horkos.yaml:1:10: version: version is "2", in quotes, but it must be a whole '
+            "number. Write it as version: 2, on the first line.",
         ),
         (
-            "version: 1.0\n" + BODY,
-            "horkos.yaml:1:10: version: version is 1.0, but it must be a whole number. "
-            "Write it as version: 1, on the first line.",
+            "version: 2.0\n" + BODY,
+            "horkos.yaml:1:10: version: version is 2.0, but it must be a whole number. "
+            "Write it as version: 2, on the first line.",
         ),
         (
             "version: true\n" + BODY,
             "horkos.yaml:1:10: version: version is true, but it must be a whole number. "
-            "Write it as version: 1, on the first line.",
+            "Write it as version: 2, on the first line.",
         ),
         (
             "version:\n" + BODY,
             "horkos.yaml:1:1: version: version is empty, but it must be a whole number. "
-            "Write it as version: 1, on the first line.",
+            "Write it as version: 2, on the first line.",
         ),
         (
-            "version: [1]\n" + BODY,
+            "version: [2]\n" + BODY,
             "horkos.yaml:1:10: version: version is a list, but it must be a whole number. "
-            "Write it as version: 1, on the first line.",
+            "Write it as version: 2, on the first line.",
         ),
         (
             "version: 0\n" + BODY,
             "horkos.yaml:1:10: version: version is 0, but versions start at 1. "
-            "Write it as version: 1, on the first line.",
+            "Write it as version: 2, on the first line.",
         ),
     ],
     ids=["missing", "a word", "in quotes", "with a point", "true", "empty", "a list", "zero"],
@@ -88,14 +88,14 @@ def test_an_older_version_stops_loading_with_the_fix(
 def test_a_newer_version_stops_loading_with_the_fix(tmp_path: Path) -> None:
     found = problems(tmp_path, BODY + "version: 7\nbad: key\n")
     assert found == [
-        "horkos.yaml:11:10: version: horkos.yaml is version 7, from a newer Horkos. Update Horkos."
+        "horkos.yaml:12:10: version: horkos.yaml is version 7, from a newer Horkos. Update Horkos."
     ]
 
 
 def test_no_file_is_migrated_in_memory_while_loading(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("horkos.config.migrations.version.CURRENT_VERSION", 2)
+    monkeypatch.setattr("horkos.config.migrations.version.CURRENT_VERSION", 3)
     write(tmp_path, MINIMAL)
     with pytest.raises(ConfigLoadError) as caught:
         load_config(environ={}, cwd=tmp_path)
@@ -104,8 +104,8 @@ def test_no_file_is_migrated_in_memory_while_loading(
 
 
 def test_the_model_takes_only_the_current_version() -> None:
-    assert HorkosConfig.model_validate(minimal()).version == 1
-    for value in (2, 0, True, 1.0, "1"):
+    assert HorkosConfig.model_validate(minimal()).version == 2
+    for value in (1, 3, 0, True, 2.0, "2"):
         with pytest.raises(ValueError, match="version"):
             HorkosConfig.model_validate(minimal() | {"version": value})
 
@@ -129,7 +129,7 @@ def test_read_version_reads_an_older_file(tmp_path: Path, monkeypatch: pytest.Mo
         ("version: x\n", "version_not_whole"),
         ("version: {a: 1}\n", "version_not_whole"),
         ("version: -1\n", "version_below_1"),
-        ("version: 2\n", "version_newer"),
+        ("version: 3\n", "version_newer"),
         ("version: [\n", "yaml_syntax"),
     ],
 )

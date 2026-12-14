@@ -40,12 +40,14 @@ from horkos.logs import (
     startup_fields,
     stop_logging,
 )
+from horkos.repos import RepoRegistry
 from horkos.server.access_token import make_token
 from horkos.server.app import create_app
 from horkos.server.context import CONTEXT, ServeError, open_context
 from horkos.server.listeners import ListenPlan, remove_socket, start_listeners
 from horkos.server.listeners import tls_context as make_tls
 from horkos.server.logs import ACCESS, AccessLogger
+from horkos.server.repo_routes import report_repos
 from horkos.server.state_folder import claim_state, locate, record, recording
 from horkos.server.stopping import StopRequest, stops_installed
 
@@ -163,6 +165,7 @@ def _run(loaded: LoadedConfig, options: ServeOptions, folder: Path, ledger: Path
     the token and close the ledger. The lock is released last."""
     with claim_state(folder) as lock:
         context = open_context(loaded, ledger, folder)
+        report_repos(RepoRegistry.from_config(loaded))
         remove_hooks: Callable[[], None] = lambda: None  # noqa: E731
         try:
             sessions = make_token(loaded, folder)
