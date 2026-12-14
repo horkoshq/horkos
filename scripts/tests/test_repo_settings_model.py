@@ -42,6 +42,7 @@ TOGGLES_ON = {
     "private_vulnerability_reporting": True,
     "vulnerability_alerts": True,
 }
+ACTIONS_SET = {"fork_pr_contributor_approval": "all_external_contributors"}
 STATUS_CHECKS = {
     "type": "required_status_checks",
     "parameters": {
@@ -61,7 +62,7 @@ def fixture(name: str) -> Any:
 
 def live_documents() -> dict[str, Any]:
     return {
-        REPOSITORY_FILE: export_repository(fixture("repository.json"), TOGGLES_ON),
+        REPOSITORY_FILE: export_repository(fixture("repository.json"), TOGGLES_ON, ACTIONS_SET),
         "ruleset-main.json": export_ruleset(fixture("ruleset-29294254.json")),
     }
 
@@ -97,7 +98,7 @@ class StableExportTest(unittest.TestCase):
         self.assertEqual(dump(json.loads(text)), text)
 
     def test_repository_settings(self) -> None:
-        document = export_repository(fixture("repository.json"), TOGGLES_ON)
+        document = export_repository(fixture("repository.json"), TOGGLES_ON, ACTIONS_SET)
         self.assertEqual(document["default_branch"], "main")
         self.assertEqual(document["merge"]["squash_merge_commit_title"], "PR_TITLE")
         self.assertIs(document["merge"]["allow_merge_commit"], False)
@@ -105,6 +106,7 @@ class StableExportTest(unittest.TestCase):
             document["security"],
             {**TOGGLES_ON, "secret_scanning": True, "secret_scanning_push_protection": True},
         )
+        self.assertEqual(document["actions"], ACTIONS_SET)
         for dropped in ("id", "node_id", "permissions", "merge_commit_title", "created_at"):
             self.assertNotIn(f'"{dropped}"', dump(document))
 
@@ -202,6 +204,21 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(
             self.plan_steps(),
             [("PUT", "vulnerability-alerts", None), ("PUT", "automated-security-fixes", None)],
+        )
+
+    def test_fork_approval_uses_its_endpoint(self) -> None:
+        self.files[REPOSITORY_FILE]["actions"]["fork_pr_contributor_approval"] = (
+            "first_time_contributors"
+        )
+        self.assertEqual(
+            self.plan_steps(),
+            [
+                (
+                    "PUT",
+                    "actions/permissions/fork-pr-contributor-approval",
+                    {"approval_policy": "first_time_contributors"},
+                )
+            ],
         )
 
     def test_changed_ruleset_is_replaced_whole(self) -> None:

@@ -1,4 +1,7 @@
 {
+  "actions": {
+    "fork_pr_contributor_approval": "all_external_contributors"
+  },
   "default_branch": "main",
   "features": {
     "has_discussions": true,

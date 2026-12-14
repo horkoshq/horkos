@@ -23,6 +23,14 @@ name: CI
 # comes from the pull request, so the runner must not read it as workflow commands. Steps run with
 # bash, Git Bash on Windows; the recipes a step starts run in the shell the justfile names.
 #
+# macOS legs run on Depot's macOS runners (depot-macos-latest, Apple silicon) for pushes to main and
+# for pull requests from this repository's own branches, because GitHub's macOS runners can queue
+# past a job's timeout. Pull requests from forks stay on GitHub's macos-latest, so they never run
+# on the project's Depot account. A fork's pull request runs its own copy of this file, so the
+# repository requires a maintainer's approval before any fork's workflows run
+# (fork_pr_contributor_approval in .github/repo-settings/repository.json): read any change to
+# .github/ before approving. The job names keep `macos-latest`, so no required check changes.
+#
 # Each job's timeout holds its slowest measured run on every system at least four times over,
 # Windows included: Server 2.5 minutes, Web 1, Desktop 3.5 with a cold Cargo cache, Hooks 2.5
 # and Tooling 3 with cold hook environments.
@@ -47,7 +55,11 @@ defaults:
 jobs:
   server:
     name: Server (${{ matrix.os }}, Python ${{ matrix.python }})
-    runs-on: ${{ matrix.os }}
+    runs-on: >-
+      ${{ matrix.os == 'macos-latest'
+      && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository)
+      && 'depot-macos-latest' || matrix.os }}
     timeout-minutes: 15
     permissions:
       contents: read
@@ -173,7 +185,11 @@ jobs:
 
   web:
     name: Web (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    runs-on: >-
+      ${{ matrix.os == 'macos-latest'
+      && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository)
+      && 'depot-macos-latest' || matrix.os }}
     timeout-minutes: 15
     permissions:
       contents: read
@@ -210,7 +226,11 @@ jobs:
 
   desktop:
     name: Desktop (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    runs-on: >-
+      ${{ matrix.os == 'macos-latest'
+      && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository)
+      && 'depot-macos-latest' || matrix.os }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -306,7 +326,11 @@ jobs:
   # timeout stopping a real process tree (taskkill on Windows). See scripts/ci/prove_tooling.py.
   tooling:
     name: Tooling (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    runs-on: >-
+      ${{ matrix.os == 'macos-latest'
+      && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository)
+      && 'depot-macos-latest' || matrix.os }}
     timeout-minutes: 15
     permissions:
       contents: read

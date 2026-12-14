@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Any
 
 from repo_settings_model import (
+    ACTIONS,
     PAGES_FILE,
     REPOSITORY_FILE,
     TOGGLES,
@@ -174,6 +175,7 @@ def read_live(gh: Gh) -> tuple[dict[str, Any], dict[str, int]]:
     # The calls are independent, so they run at once, a few at a time, well under the rate limit.
     with ThreadPoolExecutor(max_workers=6) as pool:
         toggles = {key: pool.submit(gh.enabled, path) for key, path in TOGGLES.items()}
+        actions = {key: pool.submit(gh.get, path) for key, (path, _) in ACTIONS.items()}
         repo = pool.submit(gh.get, "")
         # A repository without Pages answers 404: pages.json is then absent from the live side.
         pages = pool.submit(gh.optional, "pages")
@@ -181,7 +183,9 @@ def read_live(gh: Gh) -> tuple[dict[str, Any], dict[str, int]]:
         summaries = gh.paginate("rulesets?includes_parents=false&per_page=100")
         rulesets = list(pool.map(gh.get, [f"rulesets/{item['id']}" for item in summaries]))
         states = {key: future.result() for key, future in toggles.items()}
-        documents: dict[str, Any] = {REPOSITORY_FILE: export_repository(repo.result(), states)}
+        settings = {key: future.result()[ACTIONS[key][1]] for key, future in actions.items()}
+        live = export_repository(repo.result(), states, settings)
+        documents: dict[str, Any] = {REPOSITORY_FILE: live}
         if (site := pages.result()) is not None:
             documents[PAGES_FILE] = export_pages(site)
     ids: dict[str, int] = {}

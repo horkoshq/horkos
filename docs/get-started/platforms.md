@@ -7,7 +7,7 @@ Horkos treats Linux, macOS and native Windows as equals. Everything a contributo
 | System | Versions | Architectures | Tested in CI |
 | --- | --- | --- | --- |
 | Linux | Distributions with glibc and the Tauri 2 packages, such as Ubuntu 22.04 and later and Debian 12 and later | x86_64, aarch64 | Ubuntu x86_64 (`ubuntu-latest`) |
-| macOS | The releases Apple still updates | Apple silicon (arm64), Intel (x86_64) | `macos-latest`, Apple silicon |
+| macOS | The releases Apple still updates | Apple silicon (arm64), Intel (x86_64) | Apple silicon: Depot's `depot-macos-latest` for this repository's own branches, GitHub's `macos-latest` for forks |
 | Windows | Windows 10 (22H2) and Windows 11 | x86_64, arm64 | Windows Server x86_64 (`windows-latest`), Windows 11 arm64 (`windows-11-arm`) |
 
 Windows means native Windows, not WSL. WSL runs the Linux setup and works as Linux does.
