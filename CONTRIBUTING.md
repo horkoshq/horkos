@@ -94,7 +94,7 @@ When a hook changes a file, the commit stops. Check the change, stage it and com
 
 ## Continuous integration
 
-The CI workflow, `.github/workflows/ci.yml`, runs on every pull request and every push to `main`. It runs on Linux (`ubuntu-latest`), macOS (`macos-latest`) and Windows (`windows-latest`):
+The CI workflow, `.github/workflows/ci.yml`, runs on every pull request and every push to `main`. It runs on Linux (`ubuntu-latest`), macOS and Windows (`windows-latest`). macOS runs on Depot's Apple silicon runners (`depot-macos-latest`) for pushes to `main` and pull requests from this repository's own branches, and on GitHub's `macos-latest` for pull requests from forks, so no fork runs on the project's Depot account:
 
 - **Server:** `server-lint`, `server-typecheck`, `server-test`, `examples-check`, `scripts-test` and `docs-build`, on Python 3.12 and 3.13 on Linux, and on Python 3.13 on macOS and Windows. One run uploads the coverage report as an artifact.
 - **Web:** `web-setup`, `web-lint`, `web-typecheck`, `web-test` and `web-build`.

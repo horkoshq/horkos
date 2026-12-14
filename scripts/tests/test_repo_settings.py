@@ -31,6 +31,9 @@ def fixture(name: str) -> Any:
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
+APPROVAL = "actions/permissions/fork-pr-contributor-approval"
+
+
 class FakeGh(repo_settings.Gh):
     """Answers from the recorded responses, and applies each write to them, as GitHub would."""
 
@@ -43,6 +46,7 @@ class FakeGh(repo_settings.Gh):
             "automated-security-fixes": True,
             "private-vulnerability-reporting": True,
         }
+        self.approval = {"approval_policy": "all_external_contributors"}
         # GitHub Pages is off until a test turns it on, as on the repository today.
         self.pages: dict[str, Any] | None = None
         self.writes: list[tuple[str, str]] = []
@@ -59,6 +63,11 @@ class FakeGh(repo_settings.Gh):
             return 200, self.ruleset
         if path == "pages":
             return self.pages_request(method, body)
+        if path == APPROVAL and method == "GET":
+            return 200, dict(self.approval)
+        if path == APPROVAL and method == "PUT":
+            self.approval = dict(body)
+            return 204, None
         if path == "vulnerability-alerts" and method == "GET":
             return (204 if self.toggles[path] else 404), None
         if path in self.toggles and method == "GET":
@@ -208,6 +217,25 @@ class ModesTest(ModesBase):
             self.assertEqual(self.run_mode("apply", TtyInput()), 0)
         self.assertEqual(self.gh.writes, [("PUT", f"rulesets/{RULESET_ID}")])
         self.assertIn("Nothing to apply", self.out.getvalue())
+        self.assertEqual(self.run_mode("check"), 0)
+
+    def test_apply_sets_the_fork_approval_policy(self) -> None:
+        # A fork's pull request runs its own copy of the workflows, so this policy is what keeps
+        # an edited workflow off the Depot runners until a maintainer has read it.
+        self.gh.approval = {"approval_policy": "first_time_contributors"}
+        file = self.directory / REPOSITORY_FILE
+        self.run_mode("export")
+        document = json.loads(file.read_text(encoding="utf-8"))
+        self.assertEqual(
+            document["actions"], {"fork_pr_contributor_approval": "first_time_contributors"}
+        )
+        document["actions"]["fork_pr_contributor_approval"] = "all_external_contributors"
+        file.write_text(dump(document), encoding="utf-8")
+        self.assertEqual(self.run_mode("check"), 1)
+        with mock.patch("builtins.input", return_value="y"):
+            self.assertEqual(self.run_mode("apply", TtyInput()), 0)
+        self.assertEqual(self.gh.writes, [("PUT", APPROVAL)])
+        self.assertEqual(self.gh.approval, {"approval_policy": "all_external_contributors"})
         self.assertEqual(self.run_mode("check"), 0)
 
 

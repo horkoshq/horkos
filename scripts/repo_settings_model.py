@@ -57,6 +57,18 @@ TOGGLES = {
 }
 
 
+# Actions settings, each with its endpoint under repos/{repo}/ and the field it reads and writes.
+# fork_pr_contributor_approval decides which pull requests from forks wait for a maintainer to
+# approve their workflow runs: all_external_contributors keeps a fork's edited workflow from
+# running on this repository's runners, such as the Depot macOS runners, until someone has read it.
+ACTIONS = {
+    "fork_pr_contributor_approval": (
+        "actions/permissions/fork-pr-contributor-approval",
+        "approval_policy",
+    ),
+}
+
+
 class SettingsError(Exception):
     """A problem the user must fix: what went wrong, and how to fix it."""
 
@@ -123,8 +135,11 @@ def ruleset_file(name: str) -> str:
     return f"{RULESET_PREFIX}{slug or 'unnamed'}.json"
 
 
-def export_repository(repo: dict[str, Any], toggles: dict[str, bool]) -> dict[str, Any]:
-    """repository.json from GET /repos/{repo} and the three toggles read from their endpoints."""
+def export_repository(
+    repo: dict[str, Any], toggles: dict[str, bool], actions: dict[str, Any]
+) -> dict[str, Any]:
+    """repository.json from GET /repos/{repo}, the three toggles and the Actions settings, each
+    read from its own endpoint."""
     document: dict[str, Any] = {"default_branch": repo["default_branch"]}
     for group, keys in REPOSITORY_GROUPS.items():
         document[group] = {key: repo[key] for key in keys}
@@ -133,6 +148,7 @@ def export_repository(repo: dict[str, Any], toggles: dict[str, bool]) -> dict[st
         key: (analysis.get(key) or {}).get("status") == "enabled" for key in SECURITY_AND_ANALYSIS
     }
     document["security"] = {**security, **toggles}
+    document["actions"] = dict(actions)
     return normalize(document)
 
 
@@ -156,6 +172,7 @@ def validate_repository(document: Any) -> None:
     groups: dict[str, tuple[str, ...]] = {
         **REPOSITORY_GROUPS,
         "security": (*SECURITY_AND_ANALYSIS, *TOGGLES),
+        "actions": tuple(ACTIONS),
     }
     top = {"default_branch", *groups}
     fix = "Run `just repo-settings-export` to see the expected layout."
@@ -261,6 +278,7 @@ def plan(diffs: list[Diff], files: dict[str, Any], ruleset_ids: dict[str, int]) 
     patch: dict[str, Any] = {}
     analysis: dict[str, Any] = {}
     toggles: dict[str, bool] = {}
+    actions: dict[str, Any] = {}
     rulesets: set[str] = set()
     pages: dict[str, Any] = {}
     create_pages = False
@@ -274,6 +292,8 @@ def plan(diffs: list[Diff], files: dict[str, Any], ruleset_ids: dict[str, int]) 
             rulesets.add(item.file)
         elif item.path == ("default_branch",) or item.path[0] in REPOSITORY_GROUPS:
             patch[key] = item.want
+        elif item.path[0] == "actions":
+            actions[key] = item.want
         elif key in SECURITY_AND_ANALYSIS:
             analysis[key] = {"status": "enabled" if item.want else "disabled"}
         else:
@@ -290,6 +310,9 @@ def plan(diffs: list[Diff], files: dict[str, Any], ruleset_ids: dict[str, int]) 
     for key in TOGGLES:
         if toggles.get(key) is True:
             steps.append(Step("PUT", TOGGLES[key], None, f"enable {key}"))
+    for key, value in sorted(actions.items()):
+        endpoint, field = ACTIONS[key]
+        steps.append(Step("PUT", endpoint, {field: value}, f"set {key} to {value}"))
     steps += _pages_steps(files.get(PAGES_FILE), create_pages, pages)
     for name in sorted(rulesets):
         document = normalize(files[name])
