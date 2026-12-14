@@ -14,12 +14,14 @@ copyright: Copyright 2026 Thomas Bernier and contributors. Apache-2.0.
 
 docs_dir: docs
 site_dir: site
-# Templates and the theme script, and the generated rule list and situations table that
-# docs/reference/engines.md and docs/reference/sample-repo.md include: not pages of their own.
+# Templates and the theme script, the generated rule list and situations table that
+# docs/reference/engines.md and docs/reference/sample-repo.md include, and the vendor folder's
+# README: not pages of their own.
 exclude_docs: |
   overrides/
   reference/engine-rules.md
   reference/sample-situations.md
+  assets/vendor/README.md
 
 theme:
   name: material
@@ -76,6 +78,11 @@ extra_css:
   - assets/brand/tokens/css/scale.css
   - assets/stylesheets/extra.css
 
+# Draws the ```mermaid diagrams with Mermaid served from the site, never a CDN: see the header of
+# docs/assets/javascripts/diagrams.js.
+extra_javascript:
+  - assets/javascripts/diagrams.js
+
 extra:
   # The "Made with Zensical" line in the footer is a link, not a request: it stays.
   social:
@@ -118,7 +125,15 @@ markdown_extensions:
       line_spans: __span
       pygments_lang_class: true
   - pymdownx.inlinehilite
-  - pymdownx.superfences
+  # ```mermaid blocks become <div class="horkos-diagram">, which docs/assets/javascripts/diagrams.js
+  # draws. Not the theme's `mermaid` class: the theme fetches Mermaid from unpkg.com for it. The
+  # format is a dotted name, which Zensical resolves, so this file stays plain YAML
+  # (https://zensical.org/docs/authoring/diagrams/).
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: horkos-diagram
+          format: pymdownx.superfences.fence_div_format
   - pymdownx.tabbed:
       alternate_style: true
       combine_header_slug: true

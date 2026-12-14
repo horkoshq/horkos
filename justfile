@@ -74,13 +74,23 @@ dev: web-dev
 # scripts/docs_site.py runs it from the repository root. The build is offline and takes about a
 # second, so `check` runs it. See "Documentation" in CONTRIBUTING.md.
 
+# Both copy Mermaid from web/node_modules into docs/assets/vendor/ first, so they need
+# `just web-setup`. The privacy check opens every page in Chromium, which Playwright installs
+# once: `uv --directory server run --locked --group docs playwright install --only-shell chromium`.
+
 # Serve the docs site on http://localhost:8000, rebuilding on every change
 docs:
+    uv run --no-project python scripts/copy-docs-vendor.py
     {{ docs_run }} serve
 
-# Build the docs site into site/ in strict mode, then check every internal link and anchor in it
+# Build the docs site into site/ in strict mode, then check its links, diagram labels and outside loads
 docs-build:
+    uv run --no-project python scripts/copy-docs-vendor.py
     {{ docs_run }} build
+
+# Open every page built in site/ in headless Chromium, failing on any request to another host
+docs-privacy-check:
+    {{ docs_run }} privacy
 
 # The schema and the reference are listed in .horkos/generated.txt with these same commands, so
 # `check-generated` fails when they drift from the models. See "Adding a config section".

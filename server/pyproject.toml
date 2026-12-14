@@ -48,8 +48,10 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.17.7",
 ]
-# The docs site's generator, run by `just docs` and `just docs-build`. Its only pin is uv.lock.
+# The docs site's generator, run by `just docs` and `just docs-build`, and Playwright, which
+# `just docs-privacy-check` drives Chromium with. Their only pin is uv.lock.
 docs = [
+    "playwright>=1.66.0",
     "zensical>=0.1.6",
 ]
 

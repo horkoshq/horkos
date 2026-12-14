@@ -85,7 +85,7 @@ Horkos's logs stay in the state folder on your machine, readable by you alone, a
 
 ## The docs site
 
-The docs site, [horkoshq.github.io/horkos](https://horkoshq.github.io/horkos/), is a static site on GitHub Pages, with no analytics or cookies from Horkos and nothing loaded from other sites; GitHub may log your visits, as [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) says.
+The docs site, [horkoshq.github.io/horkos](https://horkoshq.github.io/horkos/), is a static site on GitHub Pages, with no analytics or cookies from Horkos and nothing loaded from other sites: even the script that draws its diagrams is served from the site itself, and the site's build fails on any request to another site; GitHub may log your visits, as [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) says.
 
 ## How this statement changes
 

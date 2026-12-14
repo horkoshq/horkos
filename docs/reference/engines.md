@@ -11,22 +11,34 @@ The [fake engine](fake-engine.md) is built: it runs no model and follows a scrip
 
 ## One turn with a tool call
 
-```text
- Room                          Session (engine)                   Model
-  |                                  |                                |
-  | turn(input, tools) ------------->|                                |
-  |                                  |--- instructions + input ------>|
-  |<--------- TextDelta("Let me ")   |<---------- streamed text ------|
-  |<--------- MessageDone("Let me check.")                            |
-  |                                  |<---- call lookup {query} ------|
-  |<--------- ToolCallStarted(call)  |                                |
-  |<========= await tools(call) =====|                                |
-  |========== ToolResult ===========>|                                |
-  |<--------- ToolCallFinished(id, result)                            |
-  |                                  |--- the result ---------------->|
-  |<--------- TextDelta, MessageDone |<---------- the reply ----------|
-  |<--------- TurnEnded(completed, usage)                             |
-  |                                  |                                |
+```mermaid
+sequenceDiagram
+    accTitle: One turn with a tool call
+    accDescr {
+        The room calls turn with the input and its tool handler. The session sends the
+        instructions and input to the model, and streams its text back to the room as TextDelta
+        and MessageDone. The model calls the lookup tool: the session emits ToolCallStarted,
+        awaits the room's handler, which returns a ToolResult, and emits ToolCallFinished. The
+        session sends the result to the model, streams its reply as TextDelta and MessageDone,
+        and ends the turn with TurnEnded, completed, with its usage.
+    }
+    participant Room
+    participant Session as Session (engine)
+    participant Model
+    Room->>Session: turn(input, tools)
+    Session->>Model: instructions + input
+    Model-->>Session: streamed text
+    Session-->>Room: TextDelta("Let me ")
+    Session-->>Room: MessageDone("Let me check.")
+    Model-->>Session: call lookup {query}
+    Session-->>Room: ToolCallStarted(call)
+    Session->>Room: await tools(call)
+    Room-->>Session: ToolResult
+    Session-->>Room: ToolCallFinished(id, result)
+    Session->>Model: the result
+    Model-->>Session: the reply
+    Session-->>Room: TextDelta, MessageDone
+    Session-->>Room: TurnEnded(completed, usage)
 ```
 
 The engine drives the tool call: it awaits the handler the room passed to the turn, and the room never submits a result on its own. A handler that raises, or a call to a tool the spec doesn't declare, becomes an error result for the model, and the turn goes on.

@@ -30,6 +30,8 @@ desktop/src-tauri/gen/schemas/
 # The docs site: Zensical builds into site/ and keeps its build cache in .cache/
 site/
 .cache/
+# Third-party files the site serves, copied from web/node_modules by scripts/copy-docs-vendor.py.
+docs/assets/vendor/*/
 
 # Environment files
 .env

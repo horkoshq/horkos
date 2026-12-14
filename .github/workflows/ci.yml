@@ -158,7 +158,13 @@ jobs:
         run: scripts/ci/without-workflow-commands.sh just scripts-test
 
       # The Docs workflow builds the site on Linux and publishes it. This proves the same recipe
-      # works on macOS and Windows too.
+      # works on macOS and Windows too. The site serves Mermaid from web/node_modules.
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup-pnpm
+
+      - name: Install the web dependencies
+        run: scripts/ci/without-workflow-commands.sh just web-setup
+
       - name: Build the docs site
         env:
           NO_COLOR: "1"
