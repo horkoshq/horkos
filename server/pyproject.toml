@@ -46,6 +46,7 @@ dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
+    "pytest-xdist>=3.9.0",
     "ruff>=0.17.7",
 ]
 # The docs site's generator, run by `just docs` and `just docs-build`, and Playwright, which
@@ -105,6 +106,16 @@ addopts = [
     "--import-mode=importlib",
     "--cov",
     "--cov-report=term-missing",
+    # pytest-xdist runs the tests in parallel, one worker per CPU. worksteal moves queued tests
+    # from a busy worker to an idle one, since some tests (the sample repo, the property tests,
+    # live servers) take far longer than most. Every test is independent: each has its own
+    # temporary folders, state root and free port. Pass -n 0 to run in one process, for a
+    # debugger or -s. Source, checked 14 Dec 2026:
+    # https://pytest-xdist.readthedocs.io/en/stable/distribution.html
+    "-n",
+    "auto",
+    "--dist",
+    "worksteal",
     # pytester runs the engine contract suite against broken engines in tests/engines/.
     "-p",
     "pytester",

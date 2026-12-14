@@ -10,6 +10,11 @@ operator:
 paths:
   # Where your clone of the shop lives. Change it to yours.
   checkout: ~/src/acme-commerce
+rooms:
+  # Two rooms can be active at once, such as a release and the next feature. From P1.8, each
+  # active room runs a session for every agent, so ten agents in two rooms is twenty sessions:
+  # raise this only as far as your seats, rate limits and budget go.
+  max_active: 2
 models:
   default: { preset: balanced }
   # By role file name. Reviewers are the last check before your GO, so they run deep. Builders

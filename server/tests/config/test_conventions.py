@@ -43,7 +43,8 @@ def reachable_models() -> list[type[BaseModel]]:
         if model not in seen:
             seen.append(model)
             for field in model.model_fields.values():
-                queue.extend(models_in(field.annotation))
+                # Sorted, so every process, whatever its hash seed, collects the same tests.
+                queue.extend(sorted(models_in(field.annotation), key=lambda model: model.__name__))
     return seen
 
 
@@ -58,7 +59,7 @@ FIELDS = [
 def test_the_walk_reaches_every_section() -> None:
     names = {model.__name__ for model in MODELS}
     assert {"HorkosConfig", "Agent", "RepoEntry", "FakeEngine", "ManagedAgentsEngine"} <= names
-    assert len(MODELS) == 18
+    assert len(MODELS) == 19
 
 
 @pytest.mark.parametrize("model", MODELS, ids=lambda model: model.__name__)

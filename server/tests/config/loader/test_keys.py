@@ -67,6 +67,15 @@ def test_the_keys_are_read_from_the_models() -> None:
                 "with_logs": None,
             },
         },
+        "rooms": {
+            "id_prefix": None,
+            "default_title": None,
+            "title_max_chars": None,
+            "reason_max_chars": None,
+            "max_active": None,
+            "start_with_one": None,
+            "reason_required": ListOf(None),
+        },
         "agents": ListOf(
             {
                 "id": None,
@@ -151,6 +160,12 @@ def test_single_values_leave_lists_out() -> None:
         "backups.automatic.keep_days",
         "backups.automatic.encrypt",
         "backups.automatic.with_logs",
+        "rooms.id_prefix",
+        "rooms.default_title",
+        "rooms.title_max_chars",
+        "rooms.reason_max_chars",
+        "rooms.max_active",
+        "rooms.start_with_one",
         "engine.kind",
         "engine.script",
         "engine.time_scale",

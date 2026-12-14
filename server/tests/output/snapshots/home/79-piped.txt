@@ -22,6 +22,13 @@
      horkos serve                   Start the room server
      horkos stop                    Stop the room server
    Every day
+     horkos rooms                   List the rooms and their status
+     horkos rooms show <room>       Show a room and its history
+     horkos rooms new               Open a room
+     horkos rooms rename <room>     Rename a room
+     horkos rooms pause <room>      Pause a room
+     horkos rooms resume <room>     Resume a room
+     horkos rooms end <room>        End a room for good
      horkos open                    Sign a browser in to the room
      horkos logs                    Read the logs, or one error in full
      horkos backup                  Make a verified backup

@@ -22,6 +22,13 @@
      \e[36mhorkos serve\e[0m                   Start the room server
      \e[36mhorkos stop\e[0m                    Stop the room server
    Every day
+     \e[36mhorkos rooms\e[0m                   List the rooms and their status
+     \e[36mhorkos rooms show <room>\e[0m       Show a room and its history
+     \e[36mhorkos rooms new\e[0m               Open a room
+     \e[36mhorkos rooms rename <room>\e[0m     Rename a room
+     \e[36mhorkos rooms pause <room>\e[0m      Pause a room
+     \e[36mhorkos rooms resume <room>\e[0m     Resume a room
+     \e[36mhorkos rooms end <room>\e[0m        End a room for good
      \e[36mhorkos open\e[0m                    Sign a browser in to the room
      \e[36mhorkos logs\e[0m                    Read the logs, or one error in full
      \e[36mhorkos backup\e[0m                  Make a verified backup

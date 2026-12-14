@@ -10,7 +10,7 @@ under WEBSOCKETS, so any route that upgrades registers its socket for the orderl
 import asyncio
 import weakref
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from aiohttp import WSCloseCode, web
@@ -22,6 +22,7 @@ from horkos.json_data import JsonData
 from horkos.ledger import Clock, LedgerError, LedgerStore, system_clock
 from horkos.logs import event
 from horkos.output import ExitCode
+from horkos.rooms import ReplayError, RoomService, start_rooms
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +38,8 @@ class ServerContext:
     """The server's version. It is never sent in a response."""
     state: Path | None = None
     """The state folder, for the automatic backups' scheduler; None in tests that need none."""
+    rooms: RoomService = field(kw_only=True)
+    """The rooms, and their one writer, loaded from the ledger by open_context."""
 
 
 class ServeError(Exception):
@@ -61,8 +64,8 @@ class ServeError(Exception):
 
 
 def open_context(loaded: LoadedConfig, ledger: Path, state: Path | None = None) -> ServerContext:
-    """The context, with the ledger at `ledger` opened, created or migrated. The state folder's
-    lock must be held already."""
+    """The context, with the ledger at `ledger` opened, created or migrated, and its rooms loaded
+    (horkos.rooms.start). The state folder's lock must be held already."""
     try:
         store = LedgerStore.create(ledger, migrate="auto")
     except (LedgerError, OSError) as error:
@@ -73,15 +76,16 @@ def open_context(loaded: LoadedConfig, ledger: Path, state: Path | None = None) 
         fix = fix or "check the ledger's path."
         raise ServeError(what, fix, code=code, exit_code=ExitCode.FAILED) from error
     if (done := store.migrated) is not None:
-        event(
-            "ledger.migrated",
-            f"Migrated the ledger from version {done.from_version} to {done.to_version}; the "
-            f"backup is {done.backup}.",
-            from_version=done.from_version,
-            to_version=done.to_version,
-            backup=done.backup,
-        )
-    return ServerContext(loaded, store, system_clock, __version__, state)
+        event("ledger.migrated", f"Migrated the ledger from version {done.from_version} to "
+              f"{done.to_version}; the backup is {done.backup}.", from_version=done.from_version,
+              to_version=done.to_version, backup=done.backup)  # fmt: skip
+    try:  # Horkos never guesses a room's state: an impossible history stops the start.
+        rooms = start_rooms(store, loaded.config.rooms, system_clock)
+    except (ReplayError, LedgerError) as error:
+        store.close()
+        failed = ExitCode.FAILED
+        raise ServeError(error.what, error.fix, code=error.code, exit_code=failed) from error
+    return ServerContext(loaded, store, system_clock, __version__, state, rooms=rooms)
 
 
 @dataclass(slots=True)

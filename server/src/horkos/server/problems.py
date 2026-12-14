@@ -10,6 +10,7 @@ Source: https://www.rfc-editor.org/rfc/rfc9457.html, checked 12 Dec 2026.
 """
 
 import json
+from collections.abc import Mapping
 from http import HTTPStatus
 
 from aiohttp import web
@@ -50,12 +51,14 @@ def problem(
     *,
     error_id: str = "",
     code: str = "",
+    extra: Mapping[str, object] | None = None,
     **headers: str,
 ) -> web.Response:
     """A problem detail response for `status`, with `detail` or the status's standard one, its
     catalogue code (`code`, or the status's), the request's id and, for a logged error, the
-    error's id for `horkos logs --error`. `headers` adds headers such as Allow, written with
-    underscores: WWW_Authenticate is WWW-Authenticate."""
+    error's id for `horkos logs --error`. `extra` adds extension members, such as a refusal's
+    fix or a room's current revision: written by Horkos, never taken from input. `headers` adds
+    headers such as Allow, written with underscores: WWW_Authenticate is WWW-Authenticate."""
     phrase = HTTPStatus(status).phrase
     facts = request.get(REQUEST)
     body: dict[str, object] = {
@@ -69,6 +72,7 @@ def problem(
         body["request_id"] = facts.request_id
     if error_id:
         body["error_id"] = error_id
+    body |= {name: value for name, value in (extra or {}).items() if name not in body}
     return web.Response(
         status=status,
         text=json.dumps(body, ensure_ascii=True),

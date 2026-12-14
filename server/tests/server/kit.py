@@ -10,6 +10,7 @@ import json
 import subprocess
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from datetime import UTC
 from pathlib import Path
 from ssl import SSLContext
 
@@ -18,7 +19,8 @@ from aiohttp.test_utils import TestClient, TestServer
 
 from horkos.access import Sessions, new_access_token
 from horkos.config import LoadedConfig, load_config
-from horkos.ledger import LedgerStore
+from horkos.ledger import LedgerStore, system_clock
+from horkos.rooms import RoomService, load_book
 from horkos.server import ServerContext, create_app
 from horkos.server.context import REQUEST, WEBSOCKETS
 from horkos.server.logs import ACCESS, AccessLogger
@@ -60,10 +62,17 @@ OPENED: list[LedgerStore] = []
 never starts never runs its cleanup, and Python 3.13 warns about an unclosed SQLite connection."""
 
 
+def context_for(loaded: LoadedConfig, ledger: LedgerStore) -> ServerContext:
+    """The one way the tests build a context: around `ledger`, with its rooms read from it, as
+    open_context does, but no first room opened, so a test's ledger holds only what it writes."""
+    rooms = RoomService(ledger, loaded.config.rooms, system_clock, UTC, load_book(ledger.reader))
+    return ServerContext(loaded, ledger, lambda: 0, VERSION, rooms=rooms)
+
+
 def server_context(folder: Path, **server: object) -> ServerContext:
     ledger = LedgerStore.create(folder / "ledger.db")
     OPENED.append(ledger)
-    return ServerContext(loaded_config(folder, **server), ledger, lambda: 0, VERSION)
+    return context_for(loaded_config(folder, **server), ledger)
 
 
 async def echo(request: web.Request) -> web.Response:

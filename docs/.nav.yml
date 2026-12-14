@@ -24,6 +24,7 @@ nav:
   - Reference:
       - Configuration: reference/configuration.md
       - Repositories: reference/repositories.md
+      - Rooms: reference/rooms.md
       - JSON Schema: schema/horkos.schema.json
       - Ledger: reference/ledger.md
       - State folder: reference/state-folder.md

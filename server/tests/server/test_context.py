@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from aiohttp import WSMsgType
 
+from horkos.ledger import LedgerStore, NewEvent
 from horkos.output import ExitCode
 from horkos.server import ServeError
 from horkos.server.context import WEBSOCKETS, RequestFacts, open_context
@@ -66,6 +67,28 @@ def test_an_os_error_opening_the_ledger_is_refused_with_a_fix(
         "check the ledger's path.",
         ExitCode.FAILED,
     )
+
+
+def test_the_context_holds_the_rooms_with_the_first_one_open(tmp_path: Path) -> None:
+    """open_context loads the rooms, so create_app needs no I/O: the first room is there."""
+    context = open_context(loaded_config(tmp_path), tmp_path / "ledger.db")
+    context.ledger.close()
+    assert list(context.rooms.book.rooms) == ["R-1"]
+
+
+def test_an_impossible_room_history_stops_the_server(tmp_path: Path) -> None:
+    """Horkos never guesses a room's state: the start is refused with the seq, and the ledger
+    is closed, so nothing writes to it."""
+    ledger = tmp_path / "ledger.db"
+    with LedgerStore.create(ledger) as store:
+        store.append(NewEvent("room:R-9", "room.ended", "dana", {"reason": None, "via": "x"}))
+    with pytest.raises(ServeError) as caught:
+        open_context(loaded_config(tmp_path), ledger)
+    assert (caught.value.code, caught.value.exit_code) == ("rooms.bad-history", ExitCode.FAILED)
+    assert "at event 1" in caught.value.what
+    assert caught.value.fix.startswith("run horkos ledger check")
+    with LedgerStore.open(ledger) as again:  # Closed: a new writer opens it.
+        assert again.stats().count == 1
 
 
 def test_request_facts_start_as_plain_http_with_no_client() -> None:

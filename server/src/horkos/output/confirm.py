@@ -4,7 +4,7 @@ Source: design/guidelines/05-terminal-and-cli.md, "No-colour and plain fallbacks
 prints the tip SHA and asks the operator to type its 9 characters. There is deliberately no flag
 that skips the prompt, and it refuses to run when standard input is not a terminal, so no script,
 pipe or agent can answer it. A yes or no question refuses the same way; a command that asks one
-takes --yes, for scripts.
+takes --yes, for scripts. ask_line asks for a line of text, such as a reason, the same way.
 """
 
 import sys
@@ -71,6 +71,20 @@ def confirm_typed(
     if not answer:
         out.emit("")  # The input was closed: end the prompt's line.
     return answer.strip() == expected
+
+
+def ask_line(out: Console, question: str, *, stdin: TextIO | None = None) -> str | None:
+    """Ask `question` and return the line typed, trimmed: "" for Enter alone or closed input.
+    None when standard input isn't a terminal, so the caller refuses with its own fix, such as
+    the flag that gives the answer: no script or pipe answers a question meant for a person."""
+    source = stdin or sys.stdin
+    if not is_tty(source):
+        return None
+    write(out.stdout, f"{clean(question)} ")
+    answer = _read(source)
+    if not answer:
+        out.emit("")  # The input was closed: end the prompt's line.
+    return answer.strip()
 
 
 def _read(source: TextIO) -> str:

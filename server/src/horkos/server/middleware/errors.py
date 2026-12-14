@@ -23,8 +23,9 @@ async def errors(request: web.Request, handler: Handler) -> web.StreamResponse:
     except web.HTTPException as error:
         if error.status < 400:
             raise  # A redirect, or a response a route raised on purpose.
-        allow = {"Allow": error.headers["Allow"]} if "Allow" in error.headers else {}
-        return problem(request, error.status, **allow)
+        if "Allow" in error.headers:
+            return problem(request, error.status, Allow=error.headers["Allow"])
+        return problem(request, error.status)
     except Exception as error:  # CancelledError isn't one: a cancelled request stays cancelled.
         method, path = one_line(request.method), one_line(request.rel_url.path)
         error_id = log_error(

@@ -60,7 +60,8 @@ typecheck: server-typecheck web-typecheck
 [parallel]
 test: server-test web-test desktop-test scripts-test
 
-# Check the 500-line rule, the design file hashes and the ADRs, build the docs site, check the examples, then run lint, typecheck and test for the server, web, desktop and scripts
+# Check the 500-line rule, the design file hashes and the ADRs, build the docs site, check the examples, and run lint, typecheck and test for the server, web, desktop and scripts, all at once: none reads what another writes
+[parallel]
 check: check-lines check-hashes check-adrs docs-build examples-check lint typecheck test
 
 # Build the server packages, the web bundle and the desktop app

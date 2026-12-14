@@ -28,6 +28,7 @@ The code leads to its section here. The id leads to the error's record in the lo
 | [Secrets](#secrets) | 7 |
 | [Configuration](#config) | 123 |
 | [Repositories](#repos) | 9 |
+| [Rooms](#rooms) | 9 |
 | [Checks](#check) | 7 |
 | [Sample repo](#sample) | 1 |
 | [Engines](#engine) | 10 |
@@ -2363,6 +2364,127 @@ What to do:
 
 - Use an id that horkos repos lists.
 - Add the repository with horkos repos add.
+
+## Rooms {#rooms}
+
+### `rooms.bad-history` {#rooms-bad-history}
+
+**The ledger's room history is impossible.** The room events in the ledger can't have happened, such as a change to a room that was never opened, so the server won't start: Horkos never guesses a room's state.
+
+Why it happens:
+
+- A tool other than Horkos wrote to the ledger.
+- A bug in Horkos.
+
+What to do:
+
+- Run horkos ledger check.
+- Report the event's seq with the bug report form, <https://github.com/horkoshq/horkos/issues/new?template=bug_report.yml>.
+
+This is a Horkos bug: it's for us to fix, not you.
+
+### `rooms.bad-reason` {#rooms-bad-reason}
+
+**The reason can't be used.** A reason is one line of 1 to rooms.reason\_max\_chars characters, with no control characters or bidirectional controls.
+
+Why it happens:
+
+- An empty or long reason.
+- A hidden control character.
+
+What to do:
+
+- Send a shorter reason, typed again by hand.
+
+### `rooms.bad-title` {#rooms-bad-title}
+
+**The title can't be used.** A title is one line of 1 to rooms.title\_max\_chars characters, after whitespace is collapsed, with no control characters or bidirectional controls, which can make text read differently from what it holds.
+
+Why it happens:
+
+- An empty or long title.
+- A title pasted with a hidden control character, such as U+202E.
+
+What to do:
+
+- Send a shorter title, typed again by hand.
+
+### `rooms.changed` {#rooms-changed}
+
+**The room changed since it was read.** A change sent with If-Match named a revision the room has moved past, so it was refused rather than applied to a stale view. The problem detail holds the current revision.
+
+Why it happens:
+
+- Someone changed the room in another window or program.
+
+What to do:
+
+- Reload the room, check it, and decide again.
+
+### `rooms.ended` {#rooms-ended}
+
+**The room has ended.** An ended room is finished for good and kept to read: it can be renamed, but never paused or resumed. There's no reopening.
+
+Why it happens:
+
+- The room was ended, by you or in another window.
+
+What to do:
+
+- Open a new room with horkos rooms new.
+
+### `rooms.key-reused` {#rooms-key-reused}
+
+**The Idempotency-Key was used for another request.** A retried creation must send the same title and paused as the first. This key opened a room with a different title or status.
+
+Why it happens:
+
+- A client reused a key for a new room.
+
+What to do:
+
+- Send a new key for each new room.
+
+### `rooms.not-found` {#rooms-not-found}
+
+**No room has that id or number.** A room is named by its id, such as R-3, in any case, or by its number alone, and none matches. There's no fuzzy match.
+
+Why it happens:
+
+- A typo in the id.
+- A number no room has yet.
+
+What to do:
+
+- Run horkos rooms --all to list every room, with its id and number.
+
+### `rooms.reason-required` {#rooms-reason-required}
+
+**The change needs a reason.** rooms.reason\_required lists this change, so it's recorded only with a reason.
+
+Why it happens:
+
+- No --reason was given, and there's no terminal to ask in.
+
+What to do:
+
+- Give one with --reason.
+- Or remove the change from rooms.reason\_required in horkos.yaml.
+
+### `rooms.too-many-active` {#rooms-too-many-active}
+
+**Too many rooms would be active.** Opening an active room, or resuming one, would make more rooms active than rooms.max\_active allows. From P1.8 each active room runs a session for every agent.
+
+Why it happens:
+
+- Another room is active.
+- Rooms.max\_active was lowered.
+
+What to do:
+
+- Pause or end an active room first.
+- Open the room paused, with --paused.
+- Raise rooms.max\_active in horkos.yaml, then restart the server.
 
 ## Checks {#check}
 
