@@ -155,7 +155,7 @@ def test_run_makes_one_then_skips_unchanged_both_exit_0(state: Path) -> None:
     assert made.stdout.startswith(
         "Automatic backups are off: this runs one now, with the configured rules.\nMade "
     )
-    assert ": 3 events, " in made.stdout
+    assert ": 3 events and no files, " in made.stdout
     skipped = auto("run")
     assert skipped.exit_code == 0
     assert "No backup was made: no event was added since the last." in skipped.stdout

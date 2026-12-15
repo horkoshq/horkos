@@ -64,7 +64,8 @@ def test_a_backup_goes_to_backups_in_the_state_folder(state: Path) -> None:
     assert lines[0].split() == ["Backup", str(made)]
     assert lines[2].split() == ["Events", "4,", "to", "seq", "4"]
     assert re.fullmatch(r"Last event +\d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC", lines[3])
-    assert lines[4].split() == ["Encrypted", "no"]
+    assert lines[4].split() == ["Files", "no", "files"]
+    assert lines[5].split() == ["Encrypted", "no"]
     assert lines[1].split()[0] == "Size"
     assert lines[1].endswith("KiB")
     assert lines[-1] == f"Verified. Run horkos backup verify {made} to check it again."
@@ -79,6 +80,7 @@ def test_json_gives_one_document(state: Path) -> None:
     assert document == {
         "command": "horkos backup", "ok": True, "path": str(made), "size": made.stat().st_size,
         "events": 4, "last_seq": 4, "last_event_time": document["last_event_time"],
+        "files": 0, "file_bytes": 0, "missing": 0, "damaged": 0,
         "encrypted": False, "verified": True,
     }  # fmt: skip
     assert str(document["last_event_time"]).endswith("Z")

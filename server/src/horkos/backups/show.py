@@ -1,9 +1,10 @@
 """horkos backup show: what a backup holds, in plain words, and its config snapshot to compare.
 
 show_backup reads the manifest through the same checks as verify, without opening the ledger:
-when it was made, which project, how many events up to when, what's included, and the config
-snapshot's files. With --config DIR it writes that snapshot into DIR, which must be new or empty,
-so it can be compared with `diff`: it never writes anywhere else. An encrypted backup is
+when it was made, which project, how many events up to when, what's included, the files it holds
+and any it left out, and the config snapshot's files. With --config DIR it writes that snapshot
+into DIR, which must be new or empty, so it can be compared with `diff`: it never writes anywhere
+else. An encrypted backup is
 decrypted only into an owner-only folder in the system's temporary folder, removed when it ends.
 """
 
@@ -24,6 +25,7 @@ from horkos.backups.manifest import Manifest
 from horkos.backups.options import IdentityOption, StdinOption, opt
 from horkos.backups.verify import open_plain
 from horkos.ledger import iso_time
+from horkos.ledger.commands.stats import file_size
 from horkos.output import Console
 
 BackupArgument = Annotated[Path, typer.Argument(help="The backup file.", show_default=False)]
@@ -115,5 +117,17 @@ def describe(manifest: Manifest) -> list[tuple[str, str]]:
         ("Events", f"{facts.events}, seq {facts.first_seq} to {facts.last_seq}{last}"),
         ("Schema", f"version {facts.schema_version}"),
         ("Includes", ", ".join(parts)),
+        ("Files", held_words(manifest)),
         *([("Config", ", ".join(config))] if config else []),
     ]
+
+
+def held_words(manifest: Manifest) -> str:
+    """`12, 48.2 MiB, 1 missing, left out`, or why there are none."""
+    held = manifest.held_files
+    if held is None:
+        return "none: made before backups held files"
+    words = [f"{held.count}, {file_size(held.bytes)}" if held.count else "none"]
+    for count, why in ((len(held.missing), "missing"), (len(held.damaged), "damaged")):
+        words += [f"{count} {why}, left out"] if count else []
+    return ", ".join(words)

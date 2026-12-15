@@ -94,7 +94,7 @@ def test_json_with_yes_gives_the_preview_and_the_result(state: Path, older: Path
     assert document == {
         "command": "horkos restore", "backup": str(older), "events": 4, "current_events": 6,
         "difference": document["difference"], "dangerous": True, "ok": True, "applied": True,
-        "pre_restore": str(pre),
+        "files_held": 0, "files_filled": 0, "files_missing": 0, "pre_restore": str(pre),
     }  # fmt: skip
 
 

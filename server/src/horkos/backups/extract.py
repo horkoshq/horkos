@@ -27,7 +27,8 @@ from typing import BinaryIO, cast
 
 from horkos.backups import contents as c
 from horkos.backups.errors import VerifyFailed
-from horkos.backups.manifest import Manifest, ManifestError, digest_line, parse
+from horkos.backups.manifest import Manifest, ManifestError, digest_line
+from horkos.backups.manifest_read import parse
 from horkos.backups.members import Fail, check_member, copy_member, inside, read_member
 
 HEADER_BUDGET = 1024 * 1024

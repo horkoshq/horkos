@@ -12,7 +12,7 @@ from typer.testing import CliRunner
 
 from horkos.backups import Keys
 from horkos.backups.errors import BackupError
-from horkos.backups.manifest import ProjectFacts
+from horkos.backups.manifest import HeldFiles, ProjectFacts
 from horkos.backups.show import describe, show_backup
 from horkos.cli import app
 from tests.backups.kit import CONFIG, Built, age_key, backup, build
@@ -91,6 +91,7 @@ def test_describe_a_backup_in_plain_words(made: Path) -> None:
         "Events",
         "Schema",
         "Includes",
+        "Files",
         "Config",
     ]
     words = dict(facts)
@@ -118,14 +119,24 @@ def test_describe_a_bare_backup(made: Path) -> None:
         "Events": "0, seq 0 to 0",
         "Schema": f"version {manifest.ledger.schema_version}",
         "Includes": "the ledger, no config snapshot, the logs",
+        "Files": "none",
     }
+
+
+def test_the_files_line_says_what_a_backup_holds_and_left_out(made: Path) -> None:
+    """The danger: show hiding that a backup left a file out, or that an old one holds none."""
+    manifest = show_backup(made, None)
+    two = replace(manifest, held_files=HeldFiles(12, 50_540_544, ("3f" * 32,), ("4e" * 32,)))
+    assert dict(describe(two))["Files"] == "12, 48.2 MiB, 1 missing, left out, 1 damaged, left out"
+    old = replace(manifest, format=1, held_files=None)
+    assert dict(describe(old))["Files"] == "none: made before backups held files"
 
 
 def test_the_show_command_in_words_and_with_config(built: Built, made: Path) -> None:
     result = runner.invoke(app, ["backup", "show", str(made)])
     assert result.exit_code == 0, result.stderr
     assert [line.split()[0] for line in result.stdout.splitlines()] == [
-        "Made", "Project", "Events", "Schema", "Includes", "Config"]  # fmt: skip
+        "Made", "Project", "Events", "Schema", "Includes", "Files", "Config"]  # fmt: skip
     into = built.root / "into"
     result = runner.invoke(app, ["backup", "show", str(made), "--config", str(into)])
     assert result.exit_code == 0, result.stderr

@@ -1,7 +1,8 @@
 """horkos restore's preview, and the question after it.
 
 The preview says what the backup holds, what the state folder holds now, the difference in plain
-words, which files are replaced, and where the pre-restore backup goes. Losing events is the
+words, the files: in the backup, taken from this folder, missing from both (file_restore.py),
+which files are replaced, and where the pre-restore backup goes. Losing events is the
 dangerous case, and only there the person types the project's name, with the output kit's typed
 confirmation; otherwise it's yes or no. --yes answers for a script, and without a terminal a
 question is refused, as everywhere. With --json, the preview is the document's fields.
@@ -9,8 +10,9 @@ question is refused, as everywhere. With --json, the preview is the document's f
 
 import typer
 
+from horkos.backups.file_restore import count_files
 from horkos.backups.prepare import Prepared
-from horkos.backups.preview import difference, moment
+from horkos.backups.preview import difference, files_words, moment
 from horkos.backups.settings import backups_folder
 from horkos.output import Console, ExitCode, JsonValue, ask, confirm_typed
 
@@ -20,6 +22,7 @@ def show(out: Console, prepared: Prepared) -> dict[str, JsonValue]:
     request, manifest = prepared.request, prepared.verified.manifest
     words, dangerous = difference(manifest.ledger, prepared.current)
     state = request.sources.state
+    files = count_files(prepared.verified, state)
     preview: dict[str, JsonValue] = {
         "command": "horkos restore",
         "backup": str(request.backup),
@@ -27,6 +30,9 @@ def show(out: Console, prepared: Prepared) -> dict[str, JsonValue]:
         "current_events": prepared.current.events if prepared.current else None,
         "difference": words,
         "dangerous": dangerous,
+        "files_held": files.held,
+        "files_filled": files.filled,
+        "files_missing": files.missing,
     }
     if out.json_mode:
         return preview
@@ -37,7 +43,8 @@ def show(out: Console, prepared: Prepared) -> dict[str, JsonValue]:
             ("", moment(manifest.ledger)),
             ("Current", moment(prepared.current) if prepared.current else "no ledger"),
             ("", words),
-            ("Replaces", f"ledger.db and project.json in {state}"),
+            ("Files", files_words(files, manifest.held_files is None)),
+            ("Replaces", f"ledger.db, project.json and files/ in {state}"),
             ("First", first if prepared.current else "nothing to back up: there's no ledger"),
         ]
     )

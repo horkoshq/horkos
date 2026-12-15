@@ -21,8 +21,8 @@ The layout, in the state folder:
 A stored file's name is its SHA-256 as 64 lowercase hex digits, in a folder named by its first
 two, so no folder holds more than 256 folders, and every name is one any system can hold: no name
 a person typed ever touches the disk. incoming/ is in the same files/ folder, so the move into
-sha256/ is os.replace on one file system, which is atomic. files/ isn't in a backup yet: P1.3-6e
-adds it.
+sha256/ is os.replace on one file system, which is atomic. A backup holds each file its ledger
+records (horkos.backups.file_reader).
 
 The package, in the order an upload flows through it:
 
@@ -40,7 +40,7 @@ The package, in the order an upload flows through it:
     describe.py a file as JSON, the record a file reference names, and the download's headers
 
 The routes are horkos.server.file_upload and horkos.server.file_routes; attachments on messages
-are P1.3-6d's, and backups and the CLI P1.3-6e's.
+are P1.3-6d's, backups P1.3-6e's, and the CLI P1.3-6f's.
 """
 
 from horkos.files.decide import Record, Settings, check_fits, decide

@@ -24,7 +24,8 @@ from horkos.backups.contents import MANIFEST, MAX_MANIFEST
 from horkos.backups.encrypt import Keys
 from horkos.backups.errors import BackupError, VerifyFailed
 from horkos.backups.extract import HEADER_BUDGET, Counting
-from horkos.backups.manifest import Manifest, ManifestError, parse
+from horkos.backups.manifest import Manifest, ManifestError
+from horkos.backups.manifest_read import parse
 from horkos.backups.verify import verify_backup
 from horkos.output import JsonValue
 

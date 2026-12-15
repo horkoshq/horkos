@@ -12,7 +12,8 @@ import pytest
 from horkos.backups import contents as c
 from horkos.backups.errors import VerifyFailed
 from horkos.backups.extract import Counting, walk
-from horkos.backups.manifest import digest_line, parse
+from horkos.backups.manifest import digest_line
+from horkos.backups.manifest_read import parse
 from tests.backups.kit import backup, build, members, rebuilt, regular, write_archive
 
 type Entries = list[tuple[tarfile.TarInfo, bytes]]
@@ -154,7 +155,7 @@ def test_a_manifest_larger_than_any_backup_writes_is_refused_unread(
 def test_a_newer_format_fails_format_and_a_bad_manifest_fails_manifest(
     made: Path, where: Path
 ) -> None:
-    newer = rebuilt(made, where.parent / "newer", manifest=lambda d: d.update(format=2))
+    newer = rebuilt(made, where.parent / "newer", manifest=lambda d: d.update(format=3))
     assert refused(newer, where).check == "format"
     bad = rebuilt(made, where.parent / "bad", manifest=lambda d: d.update(files="none"))
     error = refused(bad, where)

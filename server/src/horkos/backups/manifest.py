@@ -1,22 +1,22 @@
 """The manifest: what a backup says about itself, written first in the archive, hashed last.
 
 manifest.json holds the format, the Horkos that made it, when, the project, the ledger's numbers,
-what's included, and each other member's path, size and SHA-256. Its own SHA-256 is the last
-member, manifest.sha256, as `sha256sum` writes it. parse() is strict: a missing field or a wrong
-type is an error, never a guess. A newer format is told apart, so the refusal can say to update.
+what's included, each other member's path, size and SHA-256, and from format 2 held_files: the
+files held, and the SHA-256 of each recorded file left out as missing or damaged. Hashes, never
+names: a hash says nothing a person typed. Its own SHA-256 is the last member, manifest.sha256, as
+`sha256sum` writes it. manifest_read.py reads it back, format 1 and 2.
 """
 
 import hashlib
 import json
 import re
-from dataclasses import asdict, dataclass
-from datetime import UTC, datetime
-from typing import Any
+from dataclasses import asdict, dataclass, field
+from datetime import datetime
 
-FORMAT = 1
-"""The backup format this Horkos writes and reads. Raise it only with a reader for the old one."""
+FORMAT = 2
+"""The backup format this Horkos writes and reads. Raise it only with a reader for the old one:
+format 1, from before backups held files, is still read (manifest_read.py)."""
 SHA256 = re.compile(r"[0-9a-f]{64}")
-KINDS = {int: "a number, 0 or more", str: "a string", bool: "true or false", list: "a list"}
 
 
 class ManifestError(ValueError):
@@ -56,8 +56,24 @@ class FileEntry:
 
 
 @dataclass(frozen=True, slots=True)
+class HeldFiles:
+    """The files a backup holds, by count and bytes, and the SHA-256 of each file its ledger
+    records that it left out, sorted: missing from files/sha256/, or there with other bytes."""
+
+    count: int
+    bytes: int
+    missing: tuple[str, ...] = ()
+    damaged: tuple[str, ...] = ()
+
+    @property
+    def left_out(self) -> frozenset[str]:
+        return frozenset(self.missing) | frozenset(self.damaged)
+
+
+@dataclass(frozen=True, slots=True)
 class Manifest:
-    """What a backup holds, as manifest.json says."""
+    """What a backup holds, as manifest.json says. held_files is None in format 1: made before
+    backups held files."""
 
     format: int
     horkos_version: str
@@ -67,83 +83,23 @@ class Manifest:
     includes_config: bool
     includes_logs: bool
     files: tuple[FileEntry, ...]
+    held_files: HeldFiles | None = None
+    by_path: dict[str, FileEntry] = field(init=False, repr=False, compare=False)
+    """Each entry by its path, so finding one among a million members isn't a search."""
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "by_path", {each.path: each for each in self.files})
 
     def to_bytes(self) -> bytes:
         """The manifest as written: JSON, keys sorted, UTF-8, one newline at the end."""
-        data = asdict(self) | {"created": self.created.isoformat().replace("+00:00", "Z")}
+        data = {key: value for key, value in asdict(self).items() if key != "by_path"}
+        data["created"] = self.created.isoformat().replace("+00:00", "Z")
         return (json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode()
 
     def entry(self, path: str) -> FileEntry | None:
-        return next((each for each in self.files if each.path == path), None)
+        return self.by_path.get(path)
 
 
 def digest_line(manifest: bytes) -> bytes:
     """manifest.sha256's whole text for `manifest`, as sha256sum writes it."""
     return f"{hashlib.sha256(manifest).hexdigest()}  manifest.json\n".encode()
-
-
-def parse(data: bytes) -> Manifest:
-    """The manifest in `data`. Raises ManifestError for anything not exactly as written."""
-    try:
-        found = _object(json.loads(data.decode("utf-8")), "the manifest")
-        version = _get(found, "format", int)
-        if version > FORMAT:
-            raise ManifestError(f"it's format {version}; this Horkos reads {FORMAT}.", newer=True)
-        if version != FORMAT:
-            raise ManifestError(f"format {version} isn't a backup format.")
-        created = datetime.fromisoformat(_get(found, "created", str))
-        if created.tzinfo is None:
-            raise ManifestError("its created time has no time zone.")
-        project = _object(_get(found, "project", dict), "project")
-        ledger = _object(_get(found, "ledger", dict), "ledger")
-        files = [_file(each) for each in _get(found, "files", list)]
-        return Manifest(
-            version,
-            _get(found, "horkos_version", str),
-            created.astimezone(UTC),
-            ProjectFacts(
-                _get(project, "id", str, None),
-                _get(project, "name", str, None),
-                _get(project, "config_folder", str, None),
-            ),
-            LedgerFacts(
-                _get(ledger, "schema_version", int),
-                _get(ledger, "events", int),
-                _get(ledger, "first_seq", int),
-                _get(ledger, "last_seq", int),
-                _get(ledger, "last_time", int, None),
-            ),
-            _get(found, "includes_config", bool),
-            _get(found, "includes_logs", bool),
-            tuple(files),
-        )
-    except (UnicodeDecodeError, ValueError, RecursionError) as error:
-        if isinstance(error, ManifestError):
-            raise
-        if type(error) is ValueError:  # Only fromisoformat raises a plain one.
-            raise ManifestError(f"its created time isn't a time: {error}.") from error
-        raise ManifestError(f"it isn't valid JSON: {error}.") from error
-
-
-def _get(data: dict[str, Any], key: str, kind: type, *also: None) -> Any:
-    """`data[key]`, which must be of `kind` (never a bool for int), or None when `also` allows."""
-    value = data.get(key)
-    if value is None and also and key in data:
-        return None
-    if type(value) is not kind or (isinstance(value, int) and value < 0):
-        raise ManifestError(f"{key} is missing or isn't {KINDS.get(kind, 'an object')}.")
-    return value
-
-
-def _object(data: object, what: str) -> dict[str, Any]:
-    if type(data) is not dict:
-        raise ManifestError(f"{what} isn't a JSON object.")
-    return data  # pyright: ignore[reportUnknownVariableType]
-
-
-def _file(data: object) -> FileEntry:
-    entry = _object(data, "an entry of files")
-    path, size, sha = _get(entry, "path", str), _get(entry, "size", int), _get(entry, "sha256", str)
-    if SHA256.fullmatch(sha) is None:
-        raise ManifestError(f"the SHA-256 of {path} isn't 64 lowercase hex digits.")
-    return FileEntry(path, size, sha)

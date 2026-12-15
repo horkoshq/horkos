@@ -17,6 +17,7 @@ from pathlib import Path
 from horkos.backups import disk
 from horkos.backups.apply import run
 from horkos.backups.errors import BackupError
+from horkos.backups.file_restore import FileCounts
 from horkos.backups.prepare import Prepared, Request, prepare
 from horkos.backups.settings import PRE_RESTORE, backups_folder
 from horkos.logs import event
@@ -29,6 +30,7 @@ type Confirm = Callable[[Prepared], None]
 class Restored:
     prepared: Prepared
     pre_restore: Path | None
+    files: FileCounts
 
 
 def restore(request: Request, confirm: Confirm, *, undo: bool = False) -> Restored:
@@ -46,21 +48,34 @@ def restore(request: Request, confirm: Confirm, *, undo: bool = False) -> Restor
             events=manifest.ledger.events,
             current_events=prepared.current.events if prepared.current else 0,
         )
-        pre = run(prepared)
+        pre, files = run(prepared)
     finally:
         disk.remove_tree(prepared.work)
     took = round(time.monotonic() - started, 3)
     event(
         "restore.undone" if undo else "restore.completed",
         f"{'Undid the last restore from' if undo else 'Restored'} {request.backup}: "
-        f"{manifest.ledger.events} events; the pre-restore backup is {pre or 'not needed'}.",
+        f"{manifest.ledger.events} events{_files(files)}; the pre-restore backup is "
+        f"{pre or 'not needed'}.",
         backup=request.backup,
         project=manifest.project.id,
         events=manifest.ledger.events,
+        files_held=files.held,
+        files_filled=files.filled,
+        files_missing=files.missing,
         pre_restore=pre,
         duration_s=took,
     )
-    return Restored(prepared, pre)
+    return Restored(prepared, pre, files)
+
+
+def _files(files: FileCounts) -> str:
+    if not files.held + files.filled + files.missing:
+        return ""
+    return (
+        f", {files.held} files from the backup, {files.filled} from this folder, "
+        f"{files.missing} missing"
+    )
 
 
 def newest_pre_restore(state: Path) -> Path:

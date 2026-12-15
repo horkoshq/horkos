@@ -5,16 +5,23 @@
       staged/        the backup's files, extracted and checked: what will be put in place
       previous/      the files they replace, moved aside: what a rollback puts back
 
-The journal is written and synced before each step of the swap. Each item, today ledger.db and
-project.json, goes pending, then moved-aside (its current file moves to previous/), then placed
-(the staged file moves into place). Every move is os.replace inside the state folder: atomic, so a
-file is always whole in one place or the other. The journal ends done once the restored ledger
-passes its final check.
+The journal is written and synced before each step of the swap. Each item, ledger.db, project.json
+and the files/ folder, goes pending, then moved-aside (what's there moves to previous/), then
+placed (the staged one moves into place). Every move is os.replace inside the state folder, so a
+file, or the files folder with all it holds, is always whole in one place or the other.
+os.replace renames a folder atomically on Linux and macOS (POSIX rename), and on Windows through
+MoveFileExW, which moves "a file or directory, including its children" on one drive, and reports
+an error "if lpNewFileName names an existing directory": so a folder only ever moves to a name
+that's free. The journal ends done once the restored ledger passes its final check.
 
 roll_back undoes a swap by what the files show, not by what the journal last said, so it's right
-whatever step a crash hit, and running it twice changes nothing: an item with a file in previous/
-gets it back; an item that had none before loses the file placed for it. Until the journal is
-done, the old state is the one kept. After a crash, recovery.py runs it.
+whatever step a crash hit, and running it twice changes nothing: an item with something in
+previous/ gets it back, a placed folder first moving back to staged/ to free its name; an item
+that had nothing before loses what was placed for it. Until the journal is done, the old state is
+the one kept. After a crash, recovery.py runs it.
+
+Sources, checked 15 Dec 2026: https://docs.python.org/3.12/library/os.html#os.replace and
+https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw
 """
 
 import json
@@ -38,7 +45,8 @@ AFTER_WRITE: Callable[["Journal"], None] | None = None
 class Item:
     name: str
     had_original: bool
-    """Whether the state folder held this file before: if not, a rollback removes the new one."""
+    """Whether the state folder held this file or folder before: if not, a rollback removes the
+    new one."""
     state: ItemState = "pending"
 
 
@@ -91,7 +99,7 @@ def read_journal(folder: Path) -> Journal | None:
 
 
 def swap(journal: Journal, state: Path, before_place: Callable[[Item], None]) -> None:
-    """Move each item's current file aside and its staged one into place, journalled."""
+    """Move each item aside and its staged one into place, journalled."""
     private_folder(journal.previous)
     for item in journal.items:
         item.state = "moved-aside"
@@ -109,13 +117,14 @@ def roll_back(journal: Journal, state: Path) -> list[str]:
     did: list[str] = []
     for item in reversed(journal.items):
         kept, target = journal.previous / item.name, state / item.name
-        if kept.is_file():
+        staged = journal.staged / item.name
+        if kept.exists():
+            if target.is_dir() and not staged.exists():  # A folder replaces no folder.
+                replace(target, staged)
             replace(kept, target)
             did.append(f"put back {item.name}")
-        elif (
-            not item.had_original and target.is_file() and not (journal.staged / item.name).exists()
-        ):
-            replace(target, journal.staged / item.name)
+        elif not item.had_original and target.exists() and not staged.exists():
+            replace(target, staged)
             did.append(f"removed the restored {item.name}")
     sync_folder(state)
     journal.status = "rolled-back"

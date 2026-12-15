@@ -18,7 +18,7 @@ from horkos.backups.errors import BackupError, fail
 from horkos.backups.keys import for_decrypting
 from horkos.backups.options import IdentityOption, StdinOption, opt
 from horkos.backups.prepare import Request
-from horkos.backups.preview import after, moment
+from horkos.backups.preview import after, files_words, moment
 from horkos.backups.restore import restore, undo_restore
 from horkos.backups.settings import project_facts, resolve, sources
 from horkos.output import EVERY_DAY, Console, ExitCode, JsonValue, YesOption, command
@@ -86,14 +86,18 @@ def restore_command(
                 done = restore(make(backup or Path()), asker)
         except BackupError as error:
             fail(out, error, {"command": "horkos restore"} | preview)
-    manifest, pre = done.prepared.verified.manifest, done.pre_restore
+    manifest, pre, files = done.prepared.verified.manifest, done.pre_restore, done.files
     path = done.prepared.request.backup
     if out.json_mode:
-        out.json(preview | {"ok": True, "applied": True, "pre_restore": str(pre) if pre else None})
+        counts = {"files_held": files.held, "files_filled": files.filled,
+                  "files_missing": files.missing}  # fmt: skip
+        out.json(preview | counts | {"ok": True, "applied": True,
+                                     "pre_restore": str(pre) if pre else None})  # fmt: skip
         return
     out.facts(
         [
             ("Restored", f"{path.name}: {moment(manifest.ledger)}"),
+            ("Files", files_words(files, manifest.held_files is None)),
             ("Before it", str(pre) if pre else "nothing to keep: there was no ledger"),
             *after(manifest, loaded, path, project.id),
         ]

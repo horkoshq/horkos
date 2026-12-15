@@ -11,7 +11,7 @@ Every file kept for a room is recorded in the ledger with who uploaded it, when 
 
 **Depends on:** config, durable, json_data, ledger, logs, rooms, state, text_rules.
 
-**Used by:** server, threads.
+**Used by:** backups, server, threads.
 
 **Tests:** [`server/tests/files/`](https://github.com/horkoshq/horkos/tree/main/server/tests/files/)
 

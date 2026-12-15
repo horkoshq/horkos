@@ -2,9 +2,10 @@
 
 `horkos backup` alone makes a backup of this project's state folder, beside a running server, into
 backups/ in the state folder, backups.destination, or --output: a folder, a file, or - for stdout.
-It prints the path, size, event count, last event time, whether it's encrypted, and "Verified.",
-or one --json document. verify and list are in check_commands.py, show in show.py, and horkos
-restore in restore_command.py; options.py has the options they share. Every failure ends with
+It prints the path, size, event count, last event time, the files held, whether it's encrypted, and
+"Verified.", then a warning for any recorded file left out, or one --json document. verify and
+list are in check_commands.py, show in show.py, and horkos restore in restore_command.py;
+options.py has the options they share. Every failure ends with
 what failed and its fix, and a backup that fails leaves no file with a backup's name.
 """
 
@@ -15,6 +16,7 @@ import typer
 from horkos.backups import keys as keys_from
 from horkos.backups.create import Target, create_backup
 from horkos.backups.errors import BackupError, fail
+from horkos.backups.made import NONE, files_words, held_counts, skipped_lines
 from horkos.backups.options import (
     EncryptOption,
     LogsOption,
@@ -45,16 +47,17 @@ from horkos.state.logged import logged
 
 def summary(verified: Verified) -> dict[str, JsonValue]:
     """What a made backup's output says, as --json gives it."""
-    facts = verified.manifest.ledger
+    facts, held = verified.manifest.ledger, verified.manifest.held_files or NONE
     return {
         "path": str(verified.path),
         "size": verified.path.stat().st_size,
         "events": facts.events,
         "last_seq": facts.last_seq,
         "last_event_time": iso_time(facts.last_time) if facts.last_time else None,
+        **held_counts(held),
         "encrypted": verified.encrypted,
         "verified": True,
-    }
+    }  # fmt: skip
 
 
 def _readable(time: int | None) -> str:
@@ -136,7 +139,10 @@ def backup_command(
             ("Size", file_size(int(str(result["size"])))),
             ("Events", f"{result['events']}, to seq {result['last_seq']}"),
             ("Last event", _readable(made.manifest.ledger.last_time)),
+            ("Files", files_words(made.manifest.held_files or NONE)),
             ("Encrypted", "yes, with age" if made.encrypted else "no"),
         ]
     )
     out.summary("Verified.", "horkos backup verify " + str(made.path), "to check it again")
+    for line in skipped_lines(made.manifest.held_files or NONE):
+        out.emit(f"Warning: {line}")

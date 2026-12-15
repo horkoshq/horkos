@@ -11,7 +11,7 @@ Rooms, and the one writer of their events.
 
 **Depends on:** access, client, config, json_data, ledger, logs, output, state, text_rules.
 
-**Used by:** cli, config, files, server, threads.
+**Used by:** backups, cli, config, files, server, threads.
 
 **Tests:** [`server/tests/rooms/`](https://github.com/horkoshq/horkos/tree/main/server/tests/rooms/)
 

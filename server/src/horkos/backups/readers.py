@@ -1,17 +1,21 @@
-"""The readers: each copies one INCLUDED entry's files into the backup's owner-only work folder,
-hashing them on the way, so the archive is built from those copies and nothing changes under it.
+"""The readers: each gathers one INCLUDED entry's files, hashing them on the way, so the archive is
+built from those and nothing changes under it.
 
-The ledger's reader is the consistent snapshot (snapshot.py). The others copy plain files: the
-project's project.json, horkos.yaml with the role files it names (only names a backup can hold,
-and only files, never a link out of the project), and with --with-logs the log files.
+The ledger's reader is the consistent snapshot (snapshot.py), into the backup's owner-only work
+folder. The files' reader (file_reader.py) takes each stored file the snapshot records where it
+is, since a recorded file never changes, and returns a Skipped for each it leaves out. The others
+copy plain files into the work folder: the project's project.json, horkos.yaml with the role files
+it names (only names a backup can hold, and only files, never a link out of the project), and
+with --with-logs the log files.
 """
 
 import hashlib
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from horkos.backups.contents import (
     CONFIG,
+    FILES,
     LEDGER,
     LOGS_PREFIX,
     PROJECT,
@@ -20,11 +24,13 @@ from horkos.backups.contents import (
     member_problem,
 )
 from horkos.backups.disk import CHUNK, new_private
+from horkos.backups.file_reader import Skipped, read_files
 from horkos.backups.snapshot import take
 from horkos.logs import FOLDER as LOGS
+from horkos.state import LEDGER_NAME
 from horkos.state.projects import PROJECT_FILE
 
-type Reader = Callable[[Sources, Path], list[Member]]
+type Reader = Callable[[Sources, Path], Sequence[Member | Skipped]]
 
 
 def copy_in(source: Path, work: Path, name: str) -> Member:
@@ -41,7 +47,7 @@ def copy_in(source: Path, work: Path, name: str) -> Member:
 
 
 def read_ledger(sources: Sources, work: Path) -> list[Member]:
-    target = work / "ledger.db"
+    target = work / LEDGER_NAME  # Where read_files reads the records from.
     size, sha256 = take(sources.ledger, target)
     return [Member(LEDGER, target, size, sha256)]
 
@@ -77,6 +83,7 @@ def read_logs(sources: Sources, work: Path) -> list[Member]:
 READERS: dict[str, Reader] = {
     LEDGER: read_ledger,
     PROJECT: read_project,
+    FILES: read_files,
     CONFIG: read_config,
     LOGS_PREFIX: read_logs,
 }
