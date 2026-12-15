@@ -25,6 +25,7 @@ from horkos.server import ServerContext, create_app
 from horkos.server.context import REQUEST, WEBSOCKETS
 from horkos.server.logs import ACCESS, AccessLogger
 from horkos.server.websocket_auth import authenticate_websocket, websocket_route
+from horkos.threads import Settings, ThreadService, load_threads
 
 ROLE = "roles/reviewer.md"
 VERSION = "9.8.7-test"
@@ -63,10 +64,14 @@ never starts never runs its cleanup, and Python 3.13 warns about an unclosed SQL
 
 
 def context_for(loaded: LoadedConfig, ledger: LedgerStore) -> ServerContext:
-    """The one way the tests build a context: around `ledger`, with its rooms read from it, as
-    open_context does, but no first room opened, so a test's ledger holds only what it writes."""
+    """The one way the tests build a context: around `ledger`, with its rooms and threads read
+    from it, as open_context does, but no first room opened, so a test's ledger holds only what
+    it writes."""
     rooms = RoomService(ledger, loaded.config.rooms, system_clock, UTC, load_book(ledger.reader))
-    return ServerContext(loaded, ledger, lambda: 0, VERSION, rooms=rooms)
+    settings = Settings.of(loaded.config)
+    book = load_threads(ledger.reader, rooms.book)
+    threads = ThreadService(ledger, rooms, settings, system_clock, book)
+    return ServerContext(loaded, ledger, lambda: 0, VERSION, rooms=rooms, threads=threads)
 
 
 def server_context(folder: Path, **server: object) -> ServerContext:

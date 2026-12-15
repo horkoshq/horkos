@@ -13,15 +13,8 @@ from pydantic import Field, StrictBool, model_validator
 from pydantic_core import PydanticCustomError
 
 from horkos.config.base import ConfigModel
-from horkos.config.sections.room_fields import (
-    TITLE_MOST,
-    DefaultTitle,
-    IdPrefix,
-    MaxActive,
-    ReasonChars,
-    ReasonRequired,
-    TitleChars,
-)
+from horkos.config.sections.room_fields import DefaultTitle, IdPrefix, MaxActive, ReasonRequired
+from horkos.config.types import TITLE_MOST, ReasonChars, TitleChars
 
 
 class RoomsSection(ConfigModel):

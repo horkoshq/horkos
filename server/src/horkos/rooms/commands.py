@@ -47,9 +47,15 @@ def when(micros: int) -> str:
     return f"{moment.day} {moment:%b %Y %H:%M}"
 
 
+def by_words(by: str, via: str) -> str:
+    """Who and how: by dana (token). When both are the same, such as horkos for what the server
+    does itself, once: by horkos."""
+    return f"by {by}" if by == via else f"by {by} ({via})"
+
+
 def stamp_words(stamp: Stamp) -> str:
-    """When, by whom and how: 14 Dec 2026 17:40, by dana (token)."""
-    return f"{when(stamp.at)}, by {stamp.by} ({stamp.via})"
+    """When, by whom and how: 14 Dec 2026 17:40, by dana (token), or by horkos."""
+    return f"{when(stamp.at)}, {by_words(stamp.by, stamp.via)}"
 
 
 def read_book(out: Console, ledger: LedgerOption, config: ConfigOption) -> RoomBook | None:

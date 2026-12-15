@@ -29,6 +29,9 @@
      \e[36mhorkos rooms pause <room>\e[0m      Pause a room
      \e[36mhorkos rooms resume <room>\e[0m     Resume a room
      \e[36mhorkos rooms end <room>\e[0m        End a room for good
+     \e[36mhorkos threads\e[0m                 List a room's threads
+     \e[36mhorkos post <text>\e[0m             Post a message
+     \e[36mhorkos read\e[0m                    Read a thread's messages
      \e[36mhorkos open\e[0m                    Sign a browser in to the room
      \e[36mhorkos logs\e[0m                    Read the logs, or one error in full
      \e[36mhorkos backup\e[0m                  Make a verified backup

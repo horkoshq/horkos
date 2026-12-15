@@ -14,7 +14,7 @@ The server opens the first room when it first starts. Here, `rooms.max_active` i
 ```console
 $ horkos rooms
 ✓ active   R-1  Room 1
-    since 14 Dec 2026 18:28, by horkos (horkos)
+    since 14 Dec 2026 18:28, by horkos
 
 1 room: 1 active, 0 paused.
 
@@ -46,13 +46,13 @@ $ horkos rooms show R-1
 Room       R-1
 Title      Room 1
 Status     ended, since 14 Dec 2026 18:29, by dana (token): Merged into R-2
-Opened     14 Dec 2026 18:28, by horkos (horkos)
+Opened     14 Dec 2026 18:28, by horkos
 Revision   6
 
 History, newest first
 · 6   14 Dec 2026 18:29  ended    by dana (token): Merged into R-2
 · 4   14 Dec 2026 18:28  paused   by dana (token): Waiting on the API keys
-✓ 1   14 Dec 2026 18:28  created  by horkos (horkos)
+✓ 1   14 Dec 2026 18:28  created  by horkos
 ```
 
 `horkos rooms` and `horkos rooms show` read the ledger, so they work whether or not the server runs. The changes go through the running server, the one writer of room events: with no server, they say `No server runs for this project.` and how to start one. Every command takes `--json`.

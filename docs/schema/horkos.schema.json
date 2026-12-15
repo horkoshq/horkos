@@ -693,6 +693,35 @@
       "title": "ManagedAgentsEngine",
       "type": "object"
     },
+    "MessagesSection": {
+      "additionalProperties": false,
+      "description": "How messages are shown and limited: a message is one permanent post in one thread.",
+      "properties": {
+        "id_prefix": {
+          "default": "M",
+          "description": "The letters before the number in every message id: M shows M-1042. 1 to 6 capital letters or digits, starting with a letter, and not the same as rooms.id_prefix, or R-3 could name a room or a message. It's display only: the number is the message's place in the ledger, so changing the prefix changes how every message is shown, old ones included.",
+          "examples": [
+            "M",
+            "MSG"
+          ],
+          "pattern": "^[A-Z][A-Z0-9]{0,5}$",
+          "patternErrorMessage": "1 to 6 capital letters or digits, starting with a letter, such as M or MSG.",
+          "type": "string"
+        },
+        "max_chars": {
+          "default": 20000,
+          "description": "The longest message, in characters (code points), from 100 to 200000. The ledger takes at most 1 MiB per event, and a code point takes at most 4 bytes, so 200000 keeps every message well under it.",
+          "examples": [
+            20000
+          ],
+          "maximum": 200000,
+          "minimum": 100,
+          "type": "integer"
+        }
+      },
+      "title": "MessagesSection",
+      "type": "object"
+    },
     "ModelsSection": {
       "additionalProperties": false,
       "description": "The model and effort level each agent runs at. Each part is chosen in layers, each over the one before: the default, then the agent's role, then the agent. Engines start using these settings in a later release.",
@@ -1281,6 +1310,110 @@
       "title": "ServerSection",
       "type": "object"
     },
+    "ThreadsSection": {
+      "additionalProperties": false,
+      "description": "How threads are named and limited: a thread is a conversation inside one room. Every room has the thread main; you open others for one topic each, and complete them when it's done.",
+      "properties": {
+        "main_title": {
+          "default": "Main",
+          "description": "The title every room's main thread shows. main is a rule, not a record, so changing this retitles main in every room at once. It follows the title rules and must fit title_max_chars.",
+          "examples": [
+            "Main",
+            "Room"
+          ],
+          "minLength": 1,
+          "type": "string"
+        },
+        "title_max_chars": {
+          "default": 80,
+          "description": "The longest thread title, in characters, from 10 to 200.",
+          "examples": [
+            80
+          ],
+          "maximum": 200,
+          "minimum": 10,
+          "type": "integer"
+        },
+        "id_max_chars": {
+          "default": 40,
+          "description": "The longest thread id, in characters, from 8 to 64. An id made from a title is cut at a hyphen to fit. Lowering it never renames a thread: ids already given stay as they are.",
+          "examples": [
+            40
+          ],
+          "maximum": 64,
+          "minimum": 8,
+          "type": "integer"
+        },
+        "max_open": {
+          "default": 50,
+          "description": "How many threads can be open in one room, main included, at least 1: 1 means main only. Opening or reopening a thread beyond it is refused, naming the open threads. Lowering it never completes a thread.",
+          "examples": [
+            20
+          ],
+          "minimum": 1,
+          "type": "integer"
+        },
+        "tags": {
+          "default": [],
+          "description": "The tags a thread may carry: your team's vocabulary, each tag listed once. Empty allows any tag. A tag outside the list is refused when it's added; taking a tag off the list never untags a thread.",
+          "examples": [
+            [
+              "frontend",
+              "backend",
+              "release"
+            ]
+          ],
+          "items": {
+            "maxLength": 24,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "patternErrorMessage": "Lowercase letters and digits in words joined by single hyphens, such as backend or release-2.",
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "max_tags": {
+          "default": 8,
+          "description": "How many tags one thread may carry, from 0 to 32. 0 turns tags off.",
+          "examples": [
+            4
+          ],
+          "maximum": 32,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "reason_max_chars": {
+          "default": 500,
+          "description": "The longest reason for completing or reopening a thread, in characters, from 20 to 2000.",
+          "examples": [
+            500
+          ],
+          "maximum": 2000,
+          "minimum": 20,
+          "type": "integer"
+        },
+        "reason_required": {
+          "default": [],
+          "description": "The changes that must give a reason: any of complete and reopen, each listed once. A reason is always allowed, and always recorded when given.",
+          "examples": [
+            [
+              "complete"
+            ]
+          ],
+          "items": {
+            "enum": [
+              "complete",
+              "reopen"
+            ],
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "title": "ThreadsSection",
+      "type": "object"
+    },
     "TlsFiles": {
       "additionalProperties": false,
       "description": "The certificate and private key the server's TCP listener serves TLS with. Set both, or neither for plain HTTP on loopback.",
@@ -1391,6 +1524,14 @@
     "rooms": {
       "$ref": "#/$defs/RoomsSection",
       "description": "How rooms are named, how long their titles and reasons may be, how many can be active at once, whether the first one opens by itself, and which changes need a reason."
+    },
+    "threads": {
+      "$ref": "#/$defs/ThreadsSection",
+      "description": "The conversations inside a room: the title of every room's main thread, how long titles, ids and reasons may be, how many threads can be open, which tags they may carry, and which changes need a reason."
+    },
+    "messages": {
+      "$ref": "#/$defs/MessagesSection",
+      "description": "The posts in a thread: how their ids are shown, and how long one may be."
     },
     "agents": {
       "allOf": [

@@ -9,6 +9,7 @@ from horkos.errors.backup_codes import AUTO_BACKUP_ENTRIES
 from horkos.errors.entry import REPORT, ErrorCode, entry
 from horkos.errors.repo_codes import REPO_ENTRIES
 from horkos.errors.room_codes import ROOM_ENTRIES
+from horkos.errors.thread_codes import THREAD_ENTRIES
 
 BUG = f"report it with the bug report form, {REPORT}, attaching the log files"
 CHECK = "check that the file exists and that you can read it"
@@ -348,6 +349,7 @@ ENTRIES: dict[str, ErrorCode] = dict((
     *ACCESS_ENTRIES,
     *REPO_ENTRIES,
     *ROOM_ENTRIES,
+    *THREAD_ENTRIES,
 ))
 # fmt: on
 """Every code but the config's, by code."""

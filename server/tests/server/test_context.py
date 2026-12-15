@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from aiohttp import WSMsgType
 
+from horkos.json_data import JsonData
 from horkos.ledger import LedgerStore, NewEvent
 from horkos.output import ExitCode
 from horkos.server import ServeError
@@ -89,6 +90,35 @@ def test_an_impossible_room_history_stops_the_server(tmp_path: Path) -> None:
     assert caught.value.fix.startswith("run horkos ledger check")
     with LedgerStore.open(ledger) as again:  # Closed: a new writer opens it.
         assert again.stats().count == 1
+
+
+def test_the_context_holds_the_threads_after_the_rooms(tmp_path: Path) -> None:
+    """open_context starts the threads after the rooms, deciding under their lock."""
+    context = open_context(loaded_config(tmp_path), tmp_path / "ledger.db")
+    context.ledger.close()
+    assert context.threads.rooms is context.rooms
+    assert context.threads.book.threads == {}
+
+
+def test_an_impossible_thread_history_stops_the_server(tmp_path: Path) -> None:
+    """Horkos never guesses a thread's state either: a thread event for a room that doesn't
+    exist refuses the start, with the seq, and the ledger is closed."""
+    ledger = tmp_path / "ledger.db"
+    payload: dict[str, JsonData] = {
+        "room": "R-9",
+        "thread": "x",
+        "title": "X",
+        "tags": [],
+        "via": "token",
+    }
+    with LedgerStore.create(ledger) as store:
+        store.append(NewEvent("thread:R-9/x", "thread.opened", "dana", payload))
+    with pytest.raises(ServeError) as caught:
+        open_context(loaded_config(tmp_path), ledger)
+    assert (caught.value.code, caught.value.exit_code) == ("threads.bad-history", ExitCode.FAILED)
+    assert "at event 1" in caught.value.what
+    with LedgerStore.open(ledger) as again:  # Closed: a new writer opens it.
+        assert again.stats().count == 2  # The event, and the first room opened before it.
 
 
 def test_request_facts_start_as_plain_http_with_no_client() -> None:

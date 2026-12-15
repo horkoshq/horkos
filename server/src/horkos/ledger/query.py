@@ -37,6 +37,9 @@ PAGE_OLDEST = (
     "WHERE seq IN ({keys}) ORDER BY seq"
 )
 GET_EVENT = "SELECT seq, time, stream, type, version, actor, payload, key FROM events WHERE seq = ?"
+KEY_EVENT = (  # events_by_key, the partial unique index on key
+    "SELECT seq, time, stream, type, version, actor, payload, key FROM events WHERE key = ?"
+)
 LAST_EVENT_SEQ = "SELECT max(seq) FROM events"  # the rowid: the last entry of the table
 # The first seq at or after a time. Times never go back as seq goes up, so this is where a time
 # range starts or stops in seq. Reads only events_by_time.
@@ -105,6 +108,14 @@ class LedgerReader:
     def get(self, seq: int) -> StoredEvent | None:
         """The event numbered `seq`, or None."""
         row: Row | None = self._connection.execute(GET_EVENT, (seq,)).fetchone()
+        return from_row(row) if row is not None else None
+
+    @reading
+    def find_key(self, key: str) -> StoredEvent | None:
+        """The event stored with `key`, or None: one lookup in the key index, which holds only
+        events that have a key. A writer's retry check reads it, such as a message post's
+        Idempotency-Key (horkos.threads)."""
+        row: Row | None = self._connection.execute(KEY_EVENT, (key,)).fetchone()
         return from_row(row) if row is not None else None
 
     @reading

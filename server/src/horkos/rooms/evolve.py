@@ -78,7 +78,7 @@ def _created(book: RoomBook, event: StoredEvent) -> RoomBook:
     if room_id in book.rooms or number in book.numbers:
         raise ReplayError(event.seq, f"it creates {room_id} again")
     stamp = Stamp(event.time, event.actor, via)
-    room = Room(room_id, number, title, Status(status), stamp, stamp, event.seq)
+    room = Room(room_id, number, title, Status(status), stamp, stamp, event.seq, event.seq)
     book = book.with_room(room)
     key = event.key
     if key is not None and (key == FIRST_ROOM_KEY or key.startswith(CREATE_KEY)):

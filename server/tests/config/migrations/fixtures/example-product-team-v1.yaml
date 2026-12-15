@@ -15,6 +15,11 @@ rooms:
   # active room runs a session for every agent, so ten agents in two rooms is twenty sessions:
   # raise this only as far as your seats, rate limits and budget go.
   max_active: 2
+threads:
+  # The team's tags, so the web app can group threads by area: one per part of the stack the
+  # builders work in, and release for the threads that ship a version. A tag outside this list
+  # is refused, so threads can't drift into near-duplicates such as back-end and backend.
+  tags: [frontend, backend, infra, release]
 models:
   default: { preset: balanced }
   # By role file name. Reviewers are the last check before your GO, so they run deep. Builders

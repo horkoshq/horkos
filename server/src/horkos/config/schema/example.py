@@ -85,6 +85,17 @@ def full_example() -> dict[str, Any]:
             "start_with_one": True,
             "reason_required": ["pause", "end"],
         },
+        "threads": {
+            "main_title": "Main",
+            "title_max_chars": 80,
+            "id_max_chars": 40,
+            "max_open": 20,
+            "tags": ["frontend", "backend", "release"],
+            "max_tags": 4,
+            "reason_max_chars": 500,
+            "reason_required": ["complete"],
+        },
+        "messages": {"id_prefix": "M", "max_chars": 20000},
         "agents": [
             {
                 "id": "lead",

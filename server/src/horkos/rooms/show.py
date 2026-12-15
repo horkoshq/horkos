@@ -9,7 +9,7 @@ import typer
 from horkos.json_data import JsonData
 from horkos.ledger.commands.location import ConfigOption, LedgerOption, open_ledger
 from horkos.output import Console, Item, ToneName, tone_item
-from horkos.rooms.commands import RoomArgument, read_book, stamp_words, when
+from horkos.rooms.commands import RoomArgument, by_words, read_book, stamp_words, when
 from horkos.rooms.describe import room_json
 from horkos.rooms.events import stream_for
 from horkos.rooms.history import MAX_LIMIT, room_history
@@ -26,7 +26,7 @@ def history_item(entry: dict[str, JsonData]) -> Item:
     """One entry of a room's history: its seq, when, what happened, by whom and why."""
     kind = str(entry["type"]).removeprefix("room.")
     at = datetime.fromisoformat(str(entry["at"]).replace("Z", "+00:00"))
-    words = f"by {entry['by']} ({entry['via']})"
+    words = by_words(str(entry["by"]), str(entry["via"]))
     if kind == "renamed":
         words = f"from {entry['previous']} to {entry['title']}, {words}"
     if entry["reason"]:

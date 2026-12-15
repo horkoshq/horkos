@@ -29,6 +29,8 @@ The code leads to its section here. The id leads to the error's record in the lo
 | [Configuration](#config) | 123 |
 | [Repositories](#repos) | 9 |
 | [Rooms](#rooms) | 9 |
+| [Threads](#threads) | 16 |
+| [Messages](#messages) | 5 |
 | [Checks](#check) | 7 |
 | [Sample repo](#sample) | 1 |
 | [Engines](#engine) | 10 |
@@ -2485,6 +2487,283 @@ What to do:
 - Pause or end an active room first.
 - Open the room paused, with --paused.
 - Raise rooms.max\_active in horkos.yaml, then restart the server.
+
+## Threads {#threads}
+
+### `threads.bad-history` {#threads-bad-history}
+
+**The ledger's thread history is impossible.** The thread events in the ledger can't have happened, such as a change to a thread that was never opened, so the server won't start: Horkos never guesses a thread's state.
+
+Why it happens:
+
+- A tool other than Horkos wrote to the ledger.
+- A bug in Horkos.
+
+What to do:
+
+- Run horkos ledger check.
+- Report the event's seq with the bug report form, <https://github.com/horkoshq/horkos/issues/new?template=bug_report.yml>.
+
+This is a Horkos bug: it's for us to fix, not you.
+
+### `threads.bad-id` {#threads-bad-id}
+
+**The thread id can't be used.** A thread id is lowercase letters and digits in words joined by single hyphens, up to threads.id\_max\_chars characters. main is every room's first thread.
+
+Why it happens:
+
+- Capitals, spaces or punctuation in the id.
+- The id main.
+
+What to do:
+
+- Send an id in that shape.
+- Leave the id out to have one made from the title.
+
+### `threads.bad-reason` {#threads-bad-reason}
+
+**The reason can't be used.** A reason is one line of 1 to threads.reason\_max\_chars characters, with no control characters or bidirectional controls, which can make text read differently from what it holds.
+
+Why it happens:
+
+- An empty or long reason.
+- A hidden control character.
+
+What to do:
+
+- Send a shorter reason, typed again by hand.
+
+### `threads.bad-tag` {#threads-bad-tag}
+
+**The tag can't be used.** A tag is lowercase letters and digits in words joined by single hyphens, 1 to 24 characters, such as backend.
+
+Why it happens:
+
+- Capitals, spaces or other punctuation in a tag.
+
+What to do:
+
+- Send the tag in that shape.
+
+### `threads.bad-title` {#threads-bad-title}
+
+**The title can't be used.** A title is one line of 1 to threads.title\_max\_chars characters, after whitespace is collapsed, with no control characters or bidirectional controls, which can make text read differently from what it holds.
+
+Why it happens:
+
+- An empty or long title.
+- A title pasted with a hidden control character, such as U+202E.
+
+What to do:
+
+- Send a shorter title, typed again by hand.
+
+### `threads.changed` {#threads-changed}
+
+**The thread changed since it was read.** A change sent with If-Match named a revision the thread has moved past: it was renamed, retagged, completed or reopened since. Posting never moves it. The problem detail holds the current revision.
+
+Why it happens:
+
+- Someone changed the thread in another window or program.
+
+What to do:
+
+- Reload the thread, check it, and decide again.
+
+### `threads.id-taken` {#threads-id-taken}
+
+**The room has a thread with that id.** A thread id is unique in its room forever, completed threads included, since its messages' stream names it. A given id is never changed silently.
+
+Why it happens:
+
+- A thread with that id was opened before.
+
+What to do:
+
+- Give another id.
+- Leave the id out to have one made from the title.
+
+### `threads.key-reused` {#threads-key-reused}
+
+**The Idempotency-Key opened another thread.** A retried opening must send the same room, title, id and tags as the first.
+
+Why it happens:
+
+- A client reused a key for a new thread.
+
+What to do:
+
+- Send a new key for each new thread.
+
+### `threads.main-fixed` {#threads-main-fixed}
+
+**The main thread can't be changed.** The thread main is the room's own conversation: every room has it, open, and it's a rule, not a record. It can't be renamed, tagged, completed or reopened. Its title is threads.main\_title.
+
+Why it happens:
+
+- A change sent to main by mistake.
+
+What to do:
+
+- Open a thread for one topic; main is the room's own conversation.
+- Change threads.main\_title in horkos.yaml to retitle main in every room.
+
+### `threads.not-found` {#threads-not-found}
+
+**The room has no thread by that id.** A thread is named by its id inside its room, such as checkout-api, in any case, or as R-2/checkout-api. main is always there. There's no fuzzy match.
+
+Why it happens:
+
+- A typo in the id.
+- The thread is in another room.
+
+What to do:
+
+- Run horkos threads --room &lt;room> --all to list a room's threads, with their ids.
+
+### `threads.reason-required` {#threads-reason-required}
+
+**The change needs a reason.** threads.reason\_required lists this change, so it's recorded only with a reason.
+
+Why it happens:
+
+- No --reason was given.
+
+What to do:
+
+- Give one with --reason.
+- Or remove the change from threads.reason\_required in horkos.yaml.
+
+### `threads.room-ended` {#threads-room-ended}
+
+**The room has ended.** An ended room is kept to read: none of its threads can be opened, renamed, tagged, completed or reopened.
+
+Why it happens:
+
+- The room was ended, by you or in another window.
+
+What to do:
+
+- An ended room stays for the record: read it, or open a new room with horkos rooms new.
+
+### `threads.too-many-open` {#threads-too-many-open}
+
+**Too many threads would be open.** Opening or reopening a thread would make more threads open in the room than threads.max\_open allows, main included. Lowering it never completes a thread.
+
+Why it happens:
+
+- Many topics are open at once.
+- Threads.max\_open was lowered.
+
+What to do:
+
+- Complete a thread whose topic is done.
+- Raise threads.max\_open in horkos.yaml, then restart the server.
+
+### `threads.too-many-tags` {#threads-too-many-tags}
+
+**The thread would carry too many tags.** A thread carries at most threads.max\_tags tags. Removing tags always works.
+
+Why it happens:
+
+- Tags added to a thread that has many.
+
+What to do:
+
+- Remove a tag in the same change.
+- Raise threads.max\_tags in horkos.yaml.
+
+### `threads.unknown-tag` {#threads-unknown-tag}
+
+**The tag isn't in the team's vocabulary.** threads.tags lists the tags a thread may carry, and an added tag isn't one of them. Tags a thread already has are kept when the list changes.
+
+Why it happens:
+
+- A typo in the tag.
+- A tag the team hasn't agreed on yet.
+
+What to do:
+
+- Use one of the tags the problem names.
+- Add the tag to threads.tags in horkos.yaml, then restart the server.
+
+### `threads.which-room` {#threads-which-room}
+
+**The command can't tell which room.** A thread command without --room is for the only active room, and there are none or several, or --room names another room than the thread does, as R-2/checkout-api.
+
+Why it happens:
+
+- Several rooms are active.
+- Every room is paused or ended.
+
+What to do:
+
+- Give the room with --room, or name the thread as &lt;room>/&lt;thread>.
+
+## Messages {#messages}
+
+### `messages.bad-text` {#messages-bad-text}
+
+**The message can't be posted.** A message is 1 to messages.max\_chars characters after blank edges and trailing spaces are trimmed, with no control character but tab and newline, and no bidirectional control: ESC and the C1 controls start terminal escape sequences, and a bidi control makes text read differently from what it holds.
+
+Why it happens:
+
+- An empty or long message.
+- Text pasted from a terminal, holding its colour codes.
+
+What to do:
+
+- Remove the character the problem names, or shorten the message.
+
+### `messages.key-reused` {#messages-key-reused}
+
+**The Idempotency-Key posted another message.** A retried post must send the same room, thread and text as the first.
+
+Why it happens:
+
+- A client reused a key for a new message.
+
+What to do:
+
+- Send a new key for each new message.
+
+### `messages.not-found` {#messages-not-found}
+
+**There's no message with that id.** A message is named by its id, the prefix and its number, such as M-1042, in any case, or by the number alone. The number is the seq of a message.posted event.
+
+Why it happens:
+
+- A typo in the id.
+- The number of an event that isn't a message.
+
+What to do:
+
+- Run horkos read to list a thread's messages, with their ids.
+
+### `messages.room-ended` {#messages-room-ended}
+
+**The room has ended.** An ended room takes no new message, even in main. Its messages stay, to read.
+
+Why it happens:
+
+- The room was ended, by you or in another window, as the message was sent.
+
+What to do:
+
+- An ended room stays for the record: read it, or open a new room with horkos rooms new.
+
+### `messages.thread-completed` {#messages-thread-completed}
+
+**The thread is completed.** A completed thread keeps its messages and takes no new one until it's reopened.
+
+Why it happens:
+
+- The thread's topic was marked done.
+
+What to do:
+
+- Reopen it with horkos threads reopen &lt;room>/&lt;thread>, then post again.
+- Post in main or another open thread.
 
 ## Checks {#check}
 

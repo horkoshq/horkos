@@ -1,7 +1,10 @@
 """RoomService: the one writer of room events, and the only part of horkos.rooms with I/O.
 
 It holds the current RoomBook, a lock, the LedgerStore, the settings, the clock and the
-listeners. For each action, inside the lock, it:
+listeners. The lock is the one every book that belongs to a room decides under (ADR-0011): a
+re-entrant lock, held through serialized(), so threads and messages (horkos.threads) decide
+against the same room status this service writes, and a room listener that calls into them can't
+deadlock. For each action, inside the lock, it:
 1. decides against the current book (horkos.rooms.decide);
 2. writes the event in one store.transaction(), taking a new room's number there with
    next_number("room"), then building and appending its room.created: a rolled-back transaction
@@ -20,7 +23,8 @@ call_soon_threadsafe; asks (P1.6) and agent sessions (P1.8-2) subscribe later.
 """
 
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, tzinfo
 
@@ -71,13 +75,21 @@ class RoomService:
         local one. Tests pin it."""
         self.store, self.settings, self._clock, self._zone = store, settings, clock, zone
         self._book = book
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._listeners: list[Listener] = []
 
     @property
     def book(self) -> RoomBook:
         """The rooms now. Never changes once read: hold it for as long as you like."""
         return self._book
+
+    @contextmanager
+    def serialized(self) -> Generator[None]:
+        """Hold the lock every book of a room decides under (ADR-0011). Re-entrant: code that
+        holds it may take it again, as a room listener calling the thread service does. Nothing
+        takes another book's lock before this one."""
+        with self._lock:
+            yield
 
     def subscribe(self, listener: Listener) -> None:
         """Tell `listener` of every change from now on, after those subscribed before it."""

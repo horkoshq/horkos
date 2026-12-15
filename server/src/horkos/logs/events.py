@@ -17,6 +17,7 @@ from typing import Literal
 
 from horkos.logs.backup_events import AUTO_BACKUP_EVENTS
 from horkos.logs.room_events import ROOM_EVENTS
+from horkos.logs.thread_events import MESSAGE_EVENTS, THREAD_EVENTS
 
 type Level = Literal["debug", "info", "warning", "error", "critical"]
 
@@ -164,3 +165,7 @@ r(
 )
 for name, level, text in ROOM_EVENTS:
     r(name, level, "horkos.rooms", text)
+for name, level, text in THREAD_EVENTS:
+    r(name, level, "horkos.threads", text)
+for name, level, text in MESSAGE_EVENTS:
+    r(name, level, "horkos.threads", text)

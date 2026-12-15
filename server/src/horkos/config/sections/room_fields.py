@@ -57,9 +57,6 @@ DefaultTitle = Annotated[
         }
     ),
 ]
-TITLE_MOST = 200
-TitleChars = Annotated[int, Strict(), Field(ge=10, le=TITLE_MOST)]
-ReasonChars = Annotated[int, Strict(), Field(ge=20, le=2000)]
 MaxActive = Annotated[int, Strict(), Field(ge=1)]
 Change = Literal["pause", "resume", "end"]
 

@@ -37,6 +37,7 @@ from horkos.server.commands import register as register_serve
 from horkos.server.stop_command import register as register_stop
 from horkos.state.commands import state_app
 from horkos.templates.commands import roles_app
+from horkos.threads.cli import register as register_threads
 
 app = new_app(
     "horkos",
@@ -46,6 +47,7 @@ app = new_app(
 app.add_typer(config_app, name="config")
 register_repos(app)
 register_rooms(app)
+register_threads(app)
 app.add_typer(roles_app, name="roles")
 app.add_typer(check_app, name="check")
 app.add_typer(hooks_app, name="hooks")

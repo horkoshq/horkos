@@ -23,6 +23,8 @@ read [Configuration](../get-started/configuration.md). Editors check the file ag
 | [`logging`](#logging) | no | How much Horkos logs, and how long it keeps the log files. |
 | [`backups`](#backups) | no | Where horkos backup writes, the age keys it encrypts to by default, and the schedule of automatic backups. |
 | [`rooms`](#rooms) | no | How rooms are named, how long their titles and reasons may be, how many can be active at once, whether the first one opens by itself, and which changes need a reason. |
+| [`threads`](#threads) | no | The conversations inside a room: the title of every room's main thread, how long titles, ids and reasons may be, how many threads can be open, which tags they may carry, and which changes need a reason. |
+| [`messages`](#messages) | no | The posts in a thread: how their ids are shown, and how long one may be. |
 | [`agents`](#agents) | yes | The agents in the room, each with the role file it follows. |
 | [`engine`](#engine) | no | What runs the agents' sessions. It defaults to claude-code. |
 | [`models`](#models) | no | The model and effort level each agent runs at: a default, presets, and a choice for a role. An agent can override them too. |
@@ -700,6 +702,141 @@ The changes that must give a reason: any of pause, resume and end, each listed o
 - **Default:** `['end']`
 - **Environment:** not settable from the environment
 
+## threads
+
+The conversations inside a room: the title of every room's main thread, how long titles, ids and reasons may be, how many threads can be open, which tags they may carry, and which changes need a reason.
+
+- **Type:** section
+- **Required:** no
+
+### `threads.main_title`
+
+The title every room's main thread shows. main is a rule, not a record, so changing this retitles main in every room at once. It follows the title rules and must fit title_max_chars.
+
+- **Type:** text, not empty
+- **Default:** `Main`
+- **Environment:** `HORKOS_THREADS__MAIN_TITLE`
+
+```yaml
+threads:
+  main_title: Main
+```
+
+### `threads.title_max_chars`
+
+The longest thread title, in characters, from 10 to 200.
+
+- **Type:** whole number, 10 to 200
+- **Default:** `80`
+- **Environment:** `HORKOS_THREADS__TITLE_MAX_CHARS`
+
+```yaml
+threads:
+  title_max_chars: 80
+```
+
+### `threads.id_max_chars`
+
+The longest thread id, in characters, from 8 to 64. An id made from a title is cut at a hyphen to fit. Lowering it never renames a thread: ids already given stay as they are.
+
+- **Type:** whole number, 8 to 64
+- **Default:** `40`
+- **Environment:** `HORKOS_THREADS__ID_MAX_CHARS`
+
+```yaml
+threads:
+  id_max_chars: 40
+```
+
+### `threads.max_open`
+
+How many threads can be open in one room, main included, at least 1: 1 means main only. Opening or reopening a thread beyond it is refused, naming the open threads. Lowering it never completes a thread.
+
+- **Type:** whole number
+- **Default:** `50`
+- **Environment:** `HORKOS_THREADS__MAX_OPEN`
+
+```yaml
+threads:
+  max_open: 20
+```
+
+### `threads.tags`
+
+The tags a thread may carry: your team's vocabulary, each tag listed once. Empty allows any tag. A tag outside the list is refused when it's added; taking a tag off the list never untags a thread.
+
+- **Type:** list
+- **Default:** `[]`
+- **Environment:** not settable from the environment
+
+### `threads.max_tags`
+
+How many tags one thread may carry, from 0 to 32. 0 turns tags off.
+
+- **Type:** whole number, 0 to 32
+- **Default:** `8`
+- **Environment:** `HORKOS_THREADS__MAX_TAGS`
+
+```yaml
+threads:
+  max_tags: 4
+```
+
+### `threads.reason_max_chars`
+
+The longest reason for completing or reopening a thread, in characters, from 20 to 2000.
+
+- **Type:** whole number, 20 to 2000
+- **Default:** `500`
+- **Environment:** `HORKOS_THREADS__REASON_MAX_CHARS`
+
+```yaml
+threads:
+  reason_max_chars: 500
+```
+
+### `threads.reason_required`
+
+The changes that must give a reason: any of complete and reopen, each listed once. A reason is always allowed, and always recorded when given.
+
+- **Type:** list
+- **Default:** `[]`
+- **Environment:** not settable from the environment
+
+## messages
+
+The posts in a thread: how their ids are shown, and how long one may be.
+
+- **Type:** section
+- **Required:** no
+
+### `messages.id_prefix`
+
+The letters before the number in every message id: M shows M-1042. 1 to 6 capital letters or digits, starting with a letter, and not the same as rooms.id_prefix, or R-3 could name a room or a message. It's display only: the number is the message's place in the ledger, so changing the prefix changes how every message is shown, old ones included.
+
+- **Type:** text
+- **Rules:** 1 to 6 capital letters or digits, starting with a letter, such as M or MSG.
+- **Default:** `M`
+- **Environment:** `HORKOS_MESSAGES__ID_PREFIX`
+
+```yaml
+messages:
+  id_prefix: M
+```
+
+### `messages.max_chars`
+
+The longest message, in characters (code points), from 100 to 200000. The ledger takes at most 1 MiB per event, and a code point takes at most 4 bytes, so 200000 keeps every message well under it.
+
+- **Type:** whole number, 100 to 200000
+- **Default:** `20000`
+- **Environment:** `HORKOS_MESSAGES__MAX_CHARS`
+
+```yaml
+messages:
+  max_chars: 20000
+```
+
 ## agents
 
 The agents in the room, each with the role file it follows.
@@ -1235,6 +1372,22 @@ rooms:
   reason_required:
     - pause
     - end
+threads:
+  main_title: Main
+  title_max_chars: 80
+  id_max_chars: 40
+  max_open: 20
+  tags:
+    - frontend
+    - backend
+    - release
+  max_tags: 4
+  reason_max_chars: 500
+  reason_required:
+    - complete
+messages:
+  id_prefix: M
+  max_chars: 20000
 agents:
   - id: lead
     name: Lead

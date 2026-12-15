@@ -30,6 +30,10 @@ async def test_healthz_is_503_with_a_problem_once_the_ledger_is_closed(tmp_path:
         )
 
 
+THREADS = "/api/rooms/{room}/threads"
+THREAD = THREADS + "/{thread}"
+
+
 def test_the_shipped_app_has_only_these_routes(tmp_path: Path) -> None:
     context = server_context(tmp_path)
     app = create_app(context, sessions_for(context))
@@ -46,4 +50,11 @@ def test_the_shipped_app_has_only_these_routes(tmp_path: Path) -> None:
         ("PATCH", "/api/rooms/{room}"), ("GET", "/api/rooms/{room}/history"),
         ("HEAD", "/api/rooms/{room}/history"), ("POST", "/api/rooms/{room}/pause"),
         ("POST", "/api/rooms/{room}/resume"), ("POST", "/api/rooms/{room}/end"),
+        ("GET", THREADS), ("HEAD", THREADS), ("POST", THREADS),
+        ("GET", THREAD), ("HEAD", THREAD), ("PATCH", THREAD),
+        ("GET", THREAD + "/history"), ("HEAD", THREAD + "/history"),
+        ("POST", THREAD + "/tags"), ("POST", THREAD + "/complete"), ("POST", THREAD + "/reopen"),
+        ("GET", THREAD + "/messages"), ("HEAD", THREAD + "/messages"),
+        ("POST", THREAD + "/messages"),
+        ("GET", "/api/messages/{message}"), ("HEAD", "/api/messages/{message}"),
     }  # fmt: skip
