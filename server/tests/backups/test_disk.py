@@ -140,10 +140,18 @@ def test_replace_refuses_a_folder_with_something_in_it(tmp_path: Path) -> None:
 
 @posix_modes
 def test_a_private_folder_is_made_owner_only_with_the_folders_above_it(tmp_path: Path) -> None:
-    folder = disk.private_folder(tmp_path / "a" / "b")
-    assert folder == tmp_path / "a" / "b"
+    """The danger: a folder above a private one made with the default mode, 0755 under the usual
+    umask, so other users can list what's in it. mkdir(parents=True) does just that."""
+    (tmp_path / "shared").mkdir(mode=0o755)
+    old = os.umask(0o022)
+    try:
+        folder = disk.private_folder(tmp_path / "shared" / "a" / "b")
+    finally:
+        os.umask(old)
+    assert folder == tmp_path / "shared" / "a" / "b"
     assert folder.is_dir()
-    assert mode(folder) == 0o700
+    assert (mode(folder), mode(folder.parent)) == (0o700, 0o700)
+    assert mode(tmp_path / "shared") == 0o755  # Already there: never changed.
     assert disk.private_folder(folder) == folder  # Already there: fine.
 
 

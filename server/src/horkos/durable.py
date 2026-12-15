@@ -16,6 +16,10 @@ a crash, or one another user can read. horkos.backups and horkos.files write thr
   folder. On Windows it's MoveFileExW with MOVEFILE_REPLACE_EXISTING, which fails while another
   process has the file open: it's retried for a moment, as horkos.state.holder does.
 
+Path.mkdir with parents=True makes the missing folders above "with the default permissions without
+taking mode into account", 0755 under the usual umask, so private_folder makes each one itself.
+Source, checked 15 Dec 2026: https://docs.python.org/3.12/library/pathlib.html#pathlib.Path.mkdir
+
 Sources, checked 13 Dec 2026: https://docs.python.org/3.13/library/os.html#os.fsync and #os.replace,
 https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/commit and
 reference/open-wopen, https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw,
@@ -28,6 +32,7 @@ import shutil
 import sys
 import tempfile
 import time
+from itertools import takewhile
 from pathlib import Path
 from typing import BinaryIO
 
@@ -86,8 +91,12 @@ def replace(source: Path, target: Path) -> None:
 
 
 def private_folder(folder: Path) -> Path:
-    """`folder`, made owner-only if it's missing, with any missing folder above it."""
-    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    """`folder`, made owner-only if it's missing, with any missing folder above it. Each is made
+    in turn, from the top down: mkdir(parents=True) would make the ones above "with the default
+    permissions without taking mode into account". A folder already there is left as it is."""
+    missing = list(takewhile(lambda each: not each.is_dir(), (folder, *folder.parents)))
+    for each in reversed(missing):
+        each.mkdir(mode=0o700, exist_ok=True)
     return folder
 
 
