@@ -19,9 +19,9 @@ from aiohttp import web
 from horkos.access import Sessions, new_access_token, remove_token, write_token
 from horkos.config import load_config
 from horkos.ledger import LedgerStore
-from horkos.server import ServerContext, create_app
+from horkos.server import create_app
 from horkos.state import SERVER, StateLock
-from tests.server.kit import OPENED, VERSION, add_test_routes, write_config
+from tests.server.kit import OPENED, add_test_routes, context_for, write_config
 
 
 @dataclass
@@ -54,7 +54,7 @@ def live_room(
         write_token(folder, token)
         ledger = LedgerStore.create(folder / "ledger.db")
         OPENED.append(ledger)
-        context = ServerContext(loaded, ledger, lambda: 0, VERSION)
+        context = context_for(loaded, ledger)
         sessions = Sessions(
             token, idle_hours=loaded.config.server.session_idle_hours, folder=folder
         )

@@ -75,3 +75,12 @@ Each log record's `event` names what kind of thing happened. Names are stable: f
 | `auth.refused_summary` | warning | horkos.auth | At most once a minute, how many more requests were refused, by reason, after each client's first. |
 | `repos.loaded` | info | horkos.repos | The server read repos at start: the ids, the default, and how many problems horkos repos check finds. |
 | `repos.check_problem` | warning | horkos.repos | At start, a repo has a problem: the repo, the check, the message and its fix. The server still starts; from P1.8 agents won't run in that repo. |
+| `rooms.loaded` | info | horkos.rooms | The server read its rooms from the ledger at start: how many, and how many are active, paused and ended. |
+| `rooms.first_created` | info | horkos.rooms | The server opened the first room itself, as rooms.start\_with\_one asks: once per ledger, ever. The room's id. |
+| `rooms.over_limit` | warning | horkos.rooms | At start, more rooms are active than rooms.max\_active allows, as after lowering it: the active rooms and the limit. Nothing is paused. |
+| `rooms.created` | info | horkos.rooms | A room was opened: the room's id, by, via, and has\_reason. Never its title or reason. |
+| `rooms.renamed` | info | horkos.rooms | A room was renamed: the room's id, by, via, and has\_reason. Never its title or reason. |
+| `rooms.paused` | info | horkos.rooms | A room was paused: the room's id, by, via, and has\_reason. Never its title or reason. |
+| `rooms.resumed` | info | horkos.rooms | A room was resumed: the room's id, by, via, and has\_reason. Never its title or reason. |
+| `rooms.ended` | info | horkos.rooms | A room was ended: the room's id, by, via, and has\_reason. Never its title or reason. |
+| `rooms.listener_failed` | error | horkos.rooms | Code told of a room change raised: the error and the room. The change stands, and the next listener is still told. |

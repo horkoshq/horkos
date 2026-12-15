@@ -5,6 +5,7 @@ found, so never to a port the lock doesn't vouch for. Requests follow no redirec
 from the environment (trust_env off) and keep no cookies, so the token can't be sent on anywhere.
 A connection that fails becomes the address and the reason; a timeout says how long it waited; a
 401 says the server refused the CLI's token, usually because it restarted while the command ran.
+Any other error status carries the problem detail's own words, and its fix when it has one.
 Over TLS, the server's own certificate from server.tls.cert is the only one trusted, when the
 command has the config. Sources, checked 13 Dec 2026:
 https://docs.aiohttp.org/en/stable/client_reference.html and
@@ -48,17 +49,19 @@ class RoomClient:
     def __init__(self, located: Located, token: str, tls: ssl.SSLContext | None = None) -> None:
         self.located, self._token, self._tls = located, token, tls
 
-    def call(self, method: str, path: str, body: dict[str, Any] | None = None) -> Reply:
-        """`method` `path` with `body` as JSON, run to its end. Raises ClientError."""
-        return asyncio.run(self.request(method, path, body))
+    def call(self, method: str, path: str, body: dict[str, Any] | None = None,
+             headers: dict[str, str] | None = None) -> Reply:  # fmt: skip
+        """`method` `path` with `body` as JSON and `headers`, run to its end. Raises ClientError."""
+        return asyncio.run(self.request(method, path, body, headers))
 
-    async def request(self, method: str, path: str, body: dict[str, Any] | None = None) -> Reply:
+    async def request(self, method: str, path: str, body: dict[str, Any] | None = None,
+                      headers: dict[str, str] | None = None) -> Reply:  # fmt: skip
         address = self.located.address
         if address.socket is not None:
             connector: TCPConnector | UnixConnector = UnixConnector(path=str(address.socket))
         else:
             connector = TCPConnector(ssl=self._tls if self._tls is not None else True)
-        headers = {"Authorization": f"Bearer {self._token}"}
+        headers = {**(headers or {}), "Authorization": f"Bearer {self._token}"}
         try:
             async with (
                 ClientSession(connector=connector, headers=headers, timeout=TIMEOUT,
@@ -90,10 +93,11 @@ class RoomClient:
         if reply.status == 401:
             raise ClientError(REFUSED, "run the command again.", code="client.refused")
         if reply.status >= 400:
-            detail, code = reply.data.get("detail"), reply.data.get("code")
+            detail, code, fix = (reply.data.get(name) for name in ("detail", "code", "fix"))
             what = detail if isinstance(detail, str) else f"The server answered {reply.status}."
             code = code if isinstance(code, str) and code in CATALOGUE else "client.cant-connect"
-            raise ClientError(what, "run horkos token check, then try again.", code=code)
+            fix = fix if isinstance(fix, str) else "run horkos token check, then try again."
+            raise ClientError(what, fix, code=code, status=reply.status)
         return reply
 
 

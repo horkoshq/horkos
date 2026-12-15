@@ -27,9 +27,16 @@ Planned for P1.
 
 ## Rooms
 
-A room is a group chat where you and the agents work together, in threads. It runs on your own machine, at 127.0.0.1, and talks only to the services you configure. A ledger records what happens in the room: verdicts, GO, overrides and config changes, each with who and when.
+A room is one stretch of work between you and your agents, from the moment you open it to the moment you end it. You can name it, pause it so nothing runs in it, resume it, and end it for good. The ledger records who did each and why, so a room's state is always rebuilt from its history and never guessed. The room server runs on your own machine, at 127.0.0.1, and talks only to the services you configure.
 
-Planned for P1.
+Built now (P1.3-1): rooms themselves, with `horkos rooms` and the `/api/rooms` routes. The server opens the first room when it first starts, and `rooms.max_active` limits how many are active at once. See [Rooms](../reference/rooms.md).
+
+What later units add to a room:
+
+- Threads and messages, kept while it's paused and refused once it has ended: P1.3-2.
+- The live view in the browser: P1.3-3.
+- Asks, whose timers stop while it's paused and which close when it ends: P1.6.
+- Agent sessions, which run while it's active, stop while it's paused and end with it: P1.8-2.
 
 ## Asks
 

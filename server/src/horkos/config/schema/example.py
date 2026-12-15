@@ -76,6 +76,15 @@ def full_example() -> dict[str, Any]:
                 "with_logs": False,
             },
         },
+        "rooms": {
+            "id_prefix": "R",
+            "default_title": "Room {number}, opened {date}",
+            "title_max_chars": 80,
+            "reason_max_chars": 500,
+            "max_active": 2,
+            "start_with_one": True,
+            "reason_required": ["pause", "end"],
+        },
         "agents": [
             {
                 "id": "lead",

@@ -18,6 +18,7 @@ from horkos.config.sections.operator import OperatorSection
 from horkos.config.sections.paths import PathsSection
 from horkos.config.sections.project import ProjectSection
 from horkos.config.sections.repos import Repos
+from horkos.config.sections.rooms import RoomsSection
 from horkos.config.sections.server import ServerSection
 
 CURRENT_VERSION: Final = 2
@@ -145,6 +146,10 @@ class HorkosConfig(ConfigModel):
     )
     """Where horkos backup writes, the age keys it encrypts to by default, and the schedule of
     automatic backups."""
+
+    rooms: RoomsSection = Field(default_factory=RoomsSection)
+    """How rooms are named, how long their titles and reasons may be, how many can be active at
+    once, whether the first one opens by itself, and which changes need a reason."""
 
     agents: Agents = Field(json_schema_extra=AGENT_RULES_SCHEMA)
     """The agents in the room, each with the role file it follows."""

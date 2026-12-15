@@ -188,6 +188,13 @@ def test_bare_horkos_json_lists_the_groups_and_commands() -> None:
         "History",
     ]
     assert document["groups"][1]["commands"] == [
+        {"command": "horkos rooms", "description": "List the rooms and their status"},
+        {"command": "horkos rooms show <room>", "description": "Show a room and its history"},
+        {"command": "horkos rooms new", "description": "Open a room"},
+        {"command": "horkos rooms rename <room>", "description": "Rename a room"},
+        {"command": "horkos rooms pause <room>", "description": "Pause a room"},
+        {"command": "horkos rooms resume <room>", "description": "Resume a room"},
+        {"command": "horkos rooms end <room>", "description": "End a room for good"},
         {"command": "horkos open", "description": "Sign a browser in to the room"},
         {"command": "horkos logs", "description": "Read the logs, or one error in full"},
         {"command": "horkos backup", "description": "Make a verified backup"},

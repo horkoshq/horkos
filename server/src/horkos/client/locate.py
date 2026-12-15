@@ -24,9 +24,16 @@ START = "start one with horkos serve."
 
 
 class ClientError(AccessError):
-    """The CLI can't reach or use the room: what, the fix, and the code (client.*)."""
+    """The CLI can't reach or use the room, or the room refused: what, the fix, the code
+    (client.*, or the problem detail's), and the HTTP status of a refusal, 0 when there's none."""
 
     code = "client.cant-connect"
+
+    def __init__(
+        self, what: str, fix: str = "", *, code: str | None = None, status: int = 0
+    ) -> None:
+        super().__init__(what, fix, code=code)
+        self.status = status
 
 
 @dataclass(frozen=True, slots=True)

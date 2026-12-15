@@ -38,7 +38,9 @@ def test_a_server_on_another_host_is_left_alone() -> None:
         ask(other, Path())
 
 
-@pytest.mark.parametrize("pid", [-1, 0, 1, os.getpid()])
+@pytest.mark.parametrize(
+    "pid", [-1, 0, 1, os.getpid()], ids=["negative", "zero", "init", "this process"]
+)
 def test_a_pid_that_cant_be_the_server_is_never_signalled(
     monkeypatch: pytest.MonkeyPatch, pid: int
 ) -> None:

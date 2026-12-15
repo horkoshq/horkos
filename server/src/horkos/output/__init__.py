@@ -21,7 +21,7 @@ from horkos.output.commands import (
     new_app,
     store_settings,
 )
-from horkos.output.confirm import confirm, confirm_typed
+from horkos.output.confirm import ask_line, confirm, confirm_typed
 from horkos.output.console import Console, Item, JsonValue, Settings, state_item, tone_item
 from horkos.output.context import ContextValue, register_context_line
 from horkos.output.exit_codes import ExitCode
@@ -52,6 +52,7 @@ __all__ = [
     "ToneName",
     "YesOption",
     "ask",
+    "ask_line",
     "clean",
     "command",
     "confirm",

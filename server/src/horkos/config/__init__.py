@@ -103,6 +103,7 @@ from horkos.config.sections.operator import OperatorSection
 from horkos.config.sections.paths import PathsSection
 from horkos.config.sections.project import ProjectSection
 from horkos.config.sections.repos import RepoEntry, Repos, ReviewMode
+from horkos.config.sections.rooms import RoomsSection
 from horkos.config.sections.server import LOOPBACK_HOSTS, ServerSection, TlsFiles
 from horkos.config.types import DisplayName, EffortLevel, Identifier, ModelName, PresetName
 from horkos.config.writer import (
@@ -183,6 +184,7 @@ __all__ = [
     "Repos",
     "Resolved",
     "ReviewMode",
+    "RoomsSection",
     "ServerSection",
     "SetBy",
     "SetValue",

@@ -41,4 +41,9 @@ def test_the_shipped_app_has_only_these_routes(tmp_path: Path) -> None:
         ("GET", "/api/auth/session"), ("HEAD", "/api/auth/session"),
         ("DELETE", "/api/auth/session"), ("POST", "/api/auth/token/rotate"),
         ("GET", "/api/repos"), ("HEAD", "/api/repos"),
+        ("GET", "/api/rooms"), ("HEAD", "/api/rooms"), ("POST", "/api/rooms"),
+        ("GET", "/api/rooms/{room}"), ("HEAD", "/api/rooms/{room}"),
+        ("PATCH", "/api/rooms/{room}"), ("GET", "/api/rooms/{room}/history"),
+        ("HEAD", "/api/rooms/{room}/history"), ("POST", "/api/rooms/{room}/pause"),
+        ("POST", "/api/rooms/{room}/resume"), ("POST", "/api/rooms/{room}/end"),
     }  # fmt: skip

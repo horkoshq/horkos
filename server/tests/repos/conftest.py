@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from horkos.git_tool import find_git
 from horkos.repos import refresh
 from tests.repos.kit import Scene, make_scene
 
@@ -25,6 +26,10 @@ def own_git_config(
     monkeypatch.setenv("USERPROFILE", str(home))  # Path.home() on Windows: no clone is under it.
     monkeypatch.setenv("XDG_CONFIG_HOME", str(home))
     refresh()
+    # Found and cached before the test, as an earlier test would have in one process: a test
+    # that stands in for subprocess.run then sees only the git commands it's about, whichever
+    # test ran first in its worker.
+    find_git()
     yield
     refresh()
 

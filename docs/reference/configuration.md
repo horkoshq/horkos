@@ -22,6 +22,7 @@ read [Configuration](../get-started/configuration.md). Editors check the file ag
 | [`server`](#server) | no | Where the room server listens. |
 | [`logging`](#logging) | no | How much Horkos logs, and how long it keeps the log files. |
 | [`backups`](#backups) | no | Where horkos backup writes, the age keys it encrypts to by default, and the schedule of automatic backups. |
+| [`rooms`](#rooms) | no | How rooms are named, how long their titles and reasons may be, how many can be active at once, whether the first one opens by itself, and which changes need a reason. |
 | [`agents`](#agents) | yes | The agents in the room, each with the role file it follows. |
 | [`engine`](#engine) | no | What runs the agents' sessions. It defaults to claude-code. |
 | [`models`](#models) | no | The model and effort level each agent runs at: a default, presets, and a choice for a role. An agent can override them too. |
@@ -604,6 +605,101 @@ backups:
     with_logs: true
 ```
 
+## rooms
+
+How rooms are named, how long their titles and reasons may be, how many can be active at once, whether the first one opens by itself, and which changes need a reason.
+
+- **Type:** section
+- **Required:** no
+
+### `rooms.id_prefix`
+
+The letters before the number in every room id: R makes R-1, R-2 and so on. 1 to 6 capital letters or digits, starting with a letter. Changing it names new rooms only: old rooms keep their ids, and both still work. From P1.6-1, asks, units and turns have prefixes too, and no two kinds may share one.
+
+- **Type:** text
+- **Rules:** 1 to 6 capital letters or digits, starting with a letter, such as R or ROOM.
+- **Default:** `R`
+- **Environment:** `HORKOS_ROOMS__ID_PREFIX`
+
+```yaml
+rooms:
+  id_prefix: R
+```
+
+### `rooms.default_title`
+
+The title of a room opened without one. {number} is the room's number, and {date} the day it was opened, in the server's local time, as YYYY-MM-DD. The title is filled in once, when the room is made: changing this never retitles old rooms.
+
+- **Type:** text
+- **Rules:** Text with {number} and {date} as the only placeholders, and no other braces, such as Room {number}.
+- **Default:** `Room {number}`
+- **Environment:** `HORKOS_ROOMS__DEFAULT_TITLE`
+
+```yaml
+rooms:
+  default_title: Room {number}
+```
+
+### `rooms.title_max_chars`
+
+The longest title, in characters, from 10 to 200.
+
+- **Type:** whole number, 10 to 200
+- **Default:** `80`
+- **Environment:** `HORKOS_ROOMS__TITLE_MAX_CHARS`
+
+```yaml
+rooms:
+  title_max_chars: 80
+```
+
+### `rooms.reason_max_chars`
+
+The longest reason for a change, in characters, from 20 to 2000.
+
+- **Type:** whole number, 20 to 2000
+- **Default:** `500`
+- **Environment:** `HORKOS_ROOMS__REASON_MAX_CHARS`
+
+```yaml
+rooms:
+  reason_max_chars: 500
+```
+
+### `rooms.max_active`
+
+How many rooms can be active at once, at least 1. From P1.8, each active room runs a session for every agent, so this keeps seats, rate limits and cost in hand. Opening an active room or resuming one beyond it is refused. Lowering it never pauses a room: the server warns at start when more are active than it allows.
+
+- **Type:** whole number
+- **Default:** `1`
+- **Environment:** `HORKOS_ROOMS__MAX_ACTIVE`
+
+```yaml
+rooms:
+  max_active: 2
+```
+
+### `rooms.start_with_one`
+
+Open the first room, titled from default_title, when the server first starts. It happens once per ledger, ever: ending every room never brings it back. Set it to false to open rooms yourself.
+
+- **Type:** true or false
+- **Default:** `true`
+- **Environment:** `HORKOS_ROOMS__START_WITH_ONE`
+
+```yaml
+rooms:
+  start_with_one: false
+```
+
+### `rooms.reason_required`
+
+The changes that must give a reason: any of pause, resume and end, each listed once. A reason is always allowed, and always recorded when given.
+
+- **Type:** list
+- **Default:** `['end']`
+- **Environment:** not settable from the environment
+
 ## agents
 
 The agents in the room, each with the role file it follows.
@@ -1129,6 +1225,16 @@ backups:
     keep_days: 30
     encrypt: keys
     with_logs: false
+rooms:
+  id_prefix: R
+  default_title: Room {number}, opened {date}
+  title_max_chars: 80
+  reason_max_chars: 500
+  max_active: 2
+  start_with_one: true
+  reason_required:
+    - pause
+    - end
 agents:
   - id: lead
     name: Lead

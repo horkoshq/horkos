@@ -8,11 +8,11 @@ from typing import cast
 import pytest
 
 from horkos.ledger import LedgerStore
-from horkos.server import ServerContext, create_app
+from horkos.server import create_app
 from horkos.server.repo_routes import report_repos
 from tests.log_kit import Logs
 from tests.repos.kit import Scene, entry, git, loaded, registry
-from tests.server.kit import VERSION, client_for, sessions_for
+from tests.server.kit import client_for, context_for, sessions_for
 
 
 @pytest.fixture
@@ -27,7 +27,7 @@ def ledgers() -> Iterator[list[LedgerStore]]:
 def app_for(folder: Path, repos: list[dict[str, object]], ledgers: list[LedgerStore]) -> object:
     ledger = LedgerStore.create(folder / "ledger.db")
     ledgers.append(ledger)
-    context = ServerContext(loaded(folder, repos), ledger, lambda: 0, VERSION)
+    context = context_for(loaded(folder, repos), ledger)
     return create_app(context, sessions_for(context))
 
 

@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from horkos.logs.backup_events import AUTO_BACKUP_EVENTS
+from horkos.logs.room_events import ROOM_EVENTS
 
 type Level = Literal["debug", "info", "warning", "error", "critical"]
 
@@ -161,3 +162,5 @@ r(
     "At start, a repo has a problem: the repo, the check, "
     "the message and its fix. The server still starts; from P1.8 agents won't run in that repo.",
 )
+for name, level, text in ROOM_EVENTS:
+    r(name, level, "horkos.rooms", text)

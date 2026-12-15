@@ -48,3 +48,14 @@ def test_a_given_detail_replaces_the_standard_one() -> None:
     response = problem(make_mocked_request("GET", "/"), 503, "The ledger is closed.")
     assert isinstance(response.text, str)
     assert json.loads(response.text)["detail"] == "The ledger is closed."
+
+
+def test_extension_members_never_replace_the_standard_ones() -> None:
+    """A refusal's fix and facts are added, but can't change the status or code a client reads."""
+    request = make_mocked_request("GET", "/")
+    extra = {"fix": "reload the room.", "revision": 4, "status": 200, "code": "x.y"}
+    body = json.loads(
+        str(problem(request, 412, "Changed.", code="rooms.changed", extra=extra).text)
+    )
+    assert (body["status"], body["code"]) == (412, "rooms.changed")
+    assert (body["fix"], body["revision"]) == ("reload the room.", 4)

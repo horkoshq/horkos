@@ -1021,6 +1021,94 @@
       "title": "RepoEntry",
       "type": "object"
     },
+    "RoomsSection": {
+      "additionalProperties": false,
+      "description": "How rooms are named and limited: a room is one stretch of work between you and your agents, from the moment you open it to the moment you end it.",
+      "properties": {
+        "id_prefix": {
+          "default": "R",
+          "description": "The letters before the number in every room id: R makes R-1, R-2 and so on. 1 to 6 capital letters or digits, starting with a letter. Changing it names new rooms only: old rooms keep their ids, and both still work. From P1.6-1, asks, units and turns have prefixes too, and no two kinds may share one.",
+          "examples": [
+            "R",
+            "ROOM"
+          ],
+          "pattern": "^[A-Z][A-Z0-9]{0,5}$",
+          "patternErrorMessage": "1 to 6 capital letters or digits, starting with a letter, such as R or ROOM.",
+          "type": "string"
+        },
+        "default_title": {
+          "default": "Room {number}",
+          "description": "The title of a room opened without one. {number} is the room's number, and {date} the day it was opened, in the server's local time, as YYYY-MM-DD. The title is filled in once, when the room is made: changing this never retitles old rooms.",
+          "examples": [
+            "Room {number}"
+          ],
+          "pattern": "^(?:[^{}]|\\{number\\}|\\{date\\})+$",
+          "patternErrorMessage": "Text with {number} and {date} as the only placeholders, and no other braces, such as Room {number}.",
+          "type": "string"
+        },
+        "title_max_chars": {
+          "default": 80,
+          "description": "The longest title, in characters, from 10 to 200.",
+          "examples": [
+            80
+          ],
+          "maximum": 200,
+          "minimum": 10,
+          "type": "integer"
+        },
+        "reason_max_chars": {
+          "default": 500,
+          "description": "The longest reason for a change, in characters, from 20 to 2000.",
+          "examples": [
+            500
+          ],
+          "maximum": 2000,
+          "minimum": 20,
+          "type": "integer"
+        },
+        "max_active": {
+          "default": 1,
+          "description": "How many rooms can be active at once, at least 1. From P1.8, each active room runs a session for every agent, so this keeps seats, rate limits and cost in hand. Opening an active room or resuming one beyond it is refused. Lowering it never pauses a room: the server warns at start when more are active than it allows.",
+          "examples": [
+            2
+          ],
+          "minimum": 1,
+          "type": "integer"
+        },
+        "start_with_one": {
+          "default": true,
+          "description": "Open the first room, titled from default_title, when the server first starts. It happens once per ledger, ever: ending every room never brings it back. Set it to false to open rooms yourself.",
+          "examples": [
+            false
+          ],
+          "type": "boolean"
+        },
+        "reason_required": {
+          "default": [
+            "end"
+          ],
+          "description": "The changes that must give a reason: any of pause, resume and end, each listed once. A reason is always allowed, and always recorded when given.",
+          "examples": [
+            [
+              "pause",
+              "end"
+            ]
+          ],
+          "items": {
+            "enum": [
+              "pause",
+              "resume",
+              "end"
+            ],
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "title": "RoomsSection",
+      "type": "object"
+    },
     "ServerSection": {
       "additionalProperties": false,
       "description": "Where the room server listens, and whom it believes. It serves this machine only: to reach it from elsewhere, put it behind your own proxy.",
@@ -1299,6 +1387,10 @@
         }
       ],
       "description": "Where horkos backup writes, the age keys it encrypts to by default, and the schedule of automatic backups."
+    },
+    "rooms": {
+      "$ref": "#/$defs/RoomsSection",
+      "description": "How rooms are named, how long their titles and reasons may be, how many can be active at once, whether the first one opens by itself, and which changes need a reason."
     },
     "agents": {
       "allOf": [

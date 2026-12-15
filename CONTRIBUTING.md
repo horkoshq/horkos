@@ -59,13 +59,13 @@ Every task is a `just` recipe. Run `just` on its own to list them. Each recipe r
 | `just fmt` | Runs `server-fmt`, `web-fmt` and `desktop-fmt`. |
 | `just typecheck` | Runs `server-typecheck` and `web-typecheck`. |
 | `just test` | Runs `server-test`, `web-test`, `desktop-test` and `scripts-test`, which includes the hook tests. |
-| `just check` | Runs `check-lines`, `check-hashes`, `check-adrs`, `docs-build` and `examples-check`, then `lint`, then `typecheck`, then `test`. |
+| `just check` | Runs `check-lines`, `check-hashes`, `check-adrs`, `docs-build`, `examples-check`, `lint`, `typecheck` and `test`, all in parallel. |
 | `just build` | Runs `server-build`, `web-build` and `desktop-build`. |
 | `just dev` | Starts the web dev server with `web-dev`. |
 | `just hooks-install` | Installs the `pre-commit`, `commit-msg` and `pre-push` git hooks with `pre-commit install`. |
 | `just hooks-run` | Runs every pre-commit hook on every file. |
 | `just hooks-test` | Runs the tests for the git hook scripts in `scripts/hooks/`. |
-| `just server-*` | `server-setup` installs the server and its dev tools from `server/uv.lock` with `uv sync --locked`. `server-lint` runs `ruff check` and `ruff format --check`, changing no files, and `server-fmt` applies Ruff's fixes and formats. `server-typecheck` runs Pyright in strict mode on `src/` and `tests/`. `server-test` runs pytest and fails under 90% branch coverage. `server-build` builds the wheel and the sdist into `server/dist/`. |
+| `just server-*` | `server-setup` installs the server and its dev tools from `server/uv.lock` with `uv sync --locked`. `server-lint` runs `ruff check` and `ruff format --check`, changing no files, and `server-fmt` applies Ruff's fixes and formats. `server-typecheck` runs Pyright in strict mode on `src/` and `tests/`. `server-test` runs pytest in parallel, one worker per CPU with pytest-xdist, and fails under 90% branch coverage; add `-n 0` to run in one process, for a debugger. `server-build` builds the wheel and the sdist into `server/dist/`. |
 | `just web-*` | `web-setup` installs from `web/pnpm-lock.yaml` with `pnpm install --frozen-lockfile`. `web-lint` runs `biome ci`, changing no files, and `web-fmt` applies Biome's safe fixes and formats. `web-typecheck` runs `tsc -b` in strict mode. `web-test` runs Vitest and fails under 90% coverage. `web-build` type-checks, then builds into `web/dist/` with Vite. `web-dev` starts the Vite dev server. |
 | `just desktop-*` | `desktop-setup` downloads the crates from `desktop/src-tauri/Cargo.lock` with `cargo fetch --locked`. `desktop-lint` runs `cargo fmt --check`, then Clippy with every warning an error, changing no files, and `desktop-fmt` formats. `desktop-test` runs `cargo test`. `desktop-build` builds in release and production mode into `desktop/src-tauri/target/release/`. `desktop-run` builds in debug mode and opens the window. |
 | `just examples-check` | Validates every example in `examples/`, shows its models, checks its role files and renders every agent's role. |
@@ -272,6 +272,15 @@ The ledger in `server/src/horkos/ledger/` is the room's audit trail: no code, mi
 - **A payload change**, such as a renamed field in `ask.created`, is an upcaster. Record new events at the next version, add an `Upcaster` to `UPCASTERS` in `ledger/upcasters.py` with a pure function from the old payload to the new one, and test it on a fixture of the old payload. Replay then reads every old event at the latest version, so read events through `iter_events` or `fold`, never straight from SQL.
 
 The property tests in `server/tests/ledger/properties/` use [Hypothesis](https://hypothesis.readthedocs.io/). `just check` and CI run its `ci` profile: 40 examples each, derandomized, in a few seconds. Before you change the store, also run the `local` profile, ten times as many, randomized, in about a minute: `uv --directory server run --locked pytest tests/ledger/properties --no-cov --hypothesis-profile local`. A failure prints the example and a `@reproduce_failure` line to replay it.
+
+## Writing a book on the ledger
+
+A book is a kind of thing Horkos keeps on the ledger, such as rooms, and later asks, the queue and units. Each is built the same way, recorded in [ADR-0010](docs/adr/0010-books-on-the-ledger.md); copy `server/src/horkos/rooms/`, the first one. Test it as `server/tests/rooms/` does: a table of every action from every state, one test per pair of problems in the order of checks, and a Hypothesis state machine that checks, after every step, that rebuilding from the ledger gives exactly the service's book.
+
+- **`evolve(book, event)`** is pure, and the only code that turns events into state. Replay runs it at start and the service after every write, so the two can't drift. It refuses an impossible history with a `ReplayError` naming the event's seq, and the server won't start on one.
+- **`decide(book, action, settings, now)`** is pure: it reads no clock, file or config of its own. It returns the events to write, "unchanged" with nothing to write, or a refusal with what happened, the fix, a code and an HTTP status. Its order of checks is fixed and written in its docstring and the reference page, so two problems always get the same answer. A retry carries a ledger key, and the book remembers the keys it has seen, so a retry is answered from the book.
+- **One service** is the book's only writer. Inside one lock, it decides, writes in one `store.transaction()` (taking numbers there with `next_number`), evolves, swaps the book and tells its listeners. Reads take the immutable book without the lock. Build it in `open_context`, never in `create_app`, and call it from routes through `asyncio.to_thread`.
+- **The CLI reads** by rebuilding the book from the ledger, read-only, with the same loader, and **changes** only through the server's API. Logs keep facts, not words: no title, reason or other text people typed goes in a record.
 
 ## Engines
 

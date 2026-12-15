@@ -30,6 +30,7 @@ from horkos.output import (
 )
 from horkos.output.home import show_home
 from horkos.repos.cli import register as register_repos
+from horkos.rooms.cli import register as register_rooms
 from horkos.sample.commands import sample_app
 from horkos.secrets.commands import secret_app
 from horkos.server.commands import register as register_serve
@@ -44,6 +45,7 @@ app = new_app(
 )
 app.add_typer(config_app, name="config")
 register_repos(app)
+register_rooms(app)
 app.add_typer(roles_app, name="roles")
 app.add_typer(check_app, name="check")
 app.add_typer(hooks_app, name="hooks")
