@@ -63,7 +63,6 @@ class FileStore:
         if (problem := path_too_long(longest)) is not None:
             raise problem
         store = cls(folder, settings)
-        private_folder(folder)  # First: mkdir(parents=True) makes parents without its mode.
         private_folder(store.stored)
         leftovers = list(private_folder(store.incoming).iterdir())
         for each in leftovers:
