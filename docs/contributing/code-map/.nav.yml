@@ -1,0 +1,23 @@
+# Written by scripts/code_map.py from the code. Don't edit it: run just code-map.
+nav:
+  - index.md
+  - "access": access.md
+  - "backups": backups.md
+  - "checks": checks.md
+  - "client": client.md
+  - "config": config.md
+  - "engines": engines.md
+  - "errors": errors.md
+  - "files": files.md
+  - "ledger": ledger.md
+  - "logs": logs.md
+  - "output": output.md
+  - "repos": repos.md
+  - "rooms": rooms.md
+  - "sample": sample.md
+  - "secrets": secrets.md
+  - "server": server.md
+  - "state": state.md
+  - "templates": templates.md
+  - "threads": threads.md
+  - "Top-level modules": modules.md

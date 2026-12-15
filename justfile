@@ -117,6 +117,14 @@ sample-manifest:
 roles-copy:
     uv run --project server --locked python scripts/copy-roles.py
 
+# The code map in docs/contributing/code-map/ is listed in .horkos/generated.txt with this same
+# command, so `check-generated` fails when the code's shape changes without it. It reads the code
+# without running it, and refuses, naming each, a source file that doesn't say what it is.
+
+# Write the code map: every package and module, what each is for, offers and uses, in reading order
+code-map:
+    uv run --no-project python scripts/code_map.py
+
 # Validate every example in examples/, show its models, check its roles and render every agent
 examples-check:
     uv run --project server --locked python scripts/examples_check.py

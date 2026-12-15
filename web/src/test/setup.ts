@@ -1,4 +1,4 @@
-// Runs before every test file. See setupFiles in vitest.config.ts.
+// The web tests' setup, run before every test file: see setupFiles in vitest.config.ts.
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";

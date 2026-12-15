@@ -59,6 +59,8 @@ nav:
   - Community:
       - Take part:
           - Contributing: community/contributing.md
+          - How the code fits: contributing/how-it-fits.md
+          - Code map: contributing/code-map
           - Code of Conduct: community/code-of-conduct.md
           - Governance: community/governance.md
           - Architecture decisions: adr
