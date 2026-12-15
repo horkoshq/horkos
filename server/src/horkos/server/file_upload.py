@@ -38,7 +38,8 @@ the same answer, and steps 1 to 4 run before any byte of the body is read:
    can still refuse what a racing upload or a room ending caused after step 4; the bytes kept
    then belong to no record, and are swept at the next start (horkos.files.start).
 
-Each refusal is logged as files.upload_refused: its code, status, the bytes read and the room.
+Each refusal is logged as files.upload_refused: its code, status, the bytes read and the room,
+when it's one the book holds: the {room} as sent is input, and never logged.
 
 Only this route reads request.content, never read(), text(), json() or post(), so aiohttp's
 client_max_size, which only those check, never applies. aiohttp answers Expect: 100-continue at
@@ -98,7 +99,7 @@ async def _stream(request: web.Request, upload: Upload, length: int) -> None:
 async def upload_file(request: web.Request) -> web.Response:
     files, reference = service(request), request.match_info["room"]
     room = files.rooms.book.find(reference)
-    room_id, upload = room.id if room else reference, None
+    room_id, upload = room.id if room else None, None  # Never the reference as sent: it's input.
     with log_context(room=room_id):
         try:
             settings = files.store.settings
