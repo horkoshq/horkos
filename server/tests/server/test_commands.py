@@ -155,6 +155,7 @@ def test_serve_runs_for_real_until_ctrl_c(tmp_path: Path, monkeypatch: pytest.Mo
         "rooms.first_created",
         "rooms.loaded",
         "threads.loaded",
+        "files.loaded",
         "repos.loaded",
         "repos.check_problem",  # The test's repo, ~/code/acme, isn't there: it starts anyway.
         "auth.token_created",

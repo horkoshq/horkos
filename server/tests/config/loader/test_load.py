@@ -131,6 +131,8 @@ def test_every_key_path_has_a_source(tmp_path: Path) -> None:
         "files.kinds[1]": "default",
         "files.kinds[2]": "default",
         "files.name_max_chars": "default",
+        "files.room_quota_bytes": "default",
+        "files.id_prefix": "default",
         "agents": "horkos.yaml:10:1",
         "agents[0]": "horkos.yaml:11:5",
         "agents[0].id": "horkos.yaml:11:5",

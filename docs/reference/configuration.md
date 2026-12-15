@@ -25,7 +25,7 @@ read [Configuration](../get-started/configuration.md). Editors check the file ag
 | [`rooms`](#rooms) | no | How rooms are named, how long their titles and reasons may be, how many can be active at once, whether the first one opens by itself, and which changes need a reason. |
 | [`threads`](#threads) | no | The conversations inside a room: the title of every room's main thread, how long titles, ids and reasons may be, how many threads can be open, which tags they may carry, and which changes need a reason. |
 | [`messages`](#messages) | no | The posts in a thread: how their ids are shown, and how long one may be. |
-| [`files`](#files) | no | The files people attach: the largest one kept, which kinds are kept, and the longest name. |
+| [`files`](#files) | no | The files people attach: the largest one kept, which kinds are kept, the longest name, what one room may hold, and how file ids are shown. |
 | [`agents`](#agents) | yes | The agents in the room, each with the role file it follows. |
 | [`engine`](#engine) | no | What runs the agents' sessions. It defaults to claude-code. |
 | [`models`](#models) | no | The model and effort level each agent runs at: a default, presets, and a choice for a role. An agent can override them too. |
@@ -840,7 +840,7 @@ messages:
 
 ## files
 
-The files people attach: the largest one kept, which kinds are kept, and the longest name.
+The files people attach: the largest one kept, which kinds are kept, the longest name, what one room may hold, and how file ids are shown.
 
 - **Type:** section
 - **Required:** no
@@ -877,6 +877,33 @@ The longest file name, in characters (code points), from 16 to 255. The name is 
 ```yaml
 files:
   name_max_chars: 120
+```
+
+### `files.room_quota_bytes`
+
+What one room may hold, in bytes, from 1048576 (1 MiB) to 1099511627776 (1 TiB): 1073741824 is 1 GiB. Each distinct file counts once, so the same file uploaded twice costs nothing more. At least max_bytes, or no file of the largest size could ever fit. Lowering it never removes a file: a room over its new quota takes no new file until it's back under.
+
+- **Type:** whole number, 1048576 to 1099511627776
+- **Default:** `1073741824`
+- **Environment:** `HORKOS_FILES__ROOM_QUOTA_BYTES`
+
+```yaml
+files:
+  room_quota_bytes: 1073741824
+```
+
+### `files.id_prefix`
+
+The letters before the number in every file id: F shows F-1042. 1 to 6 capital letters or digits, starting with a letter, and neither rooms.id_prefix nor messages.id_prefix, or F-3 could name two things. It's display only: the number is the file's place in the ledger, so changing the prefix changes how every file is shown, old ones included.
+
+- **Type:** text
+- **Rules:** 1 to 6 capital letters or digits, starting with a letter, such as F or FILE.
+- **Default:** `F`
+- **Environment:** `HORKOS_FILES__ID_PREFIX`
+
+```yaml
+files:
+  id_prefix: F
 ```
 
 ## agents
@@ -1437,6 +1464,8 @@ files:
     - pdf
     - text
   name_max_chars: 120
+  room_quota_bytes: 1073741824
+  id_prefix: F
 agents:
   - id: lead
     name: Lead

@@ -31,7 +31,7 @@ The code leads to its section here. The id leads to the error's record in the lo
 | [Rooms](#rooms) | 9 |
 | [Threads](#threads) | 16 |
 | [Messages](#messages) | 5 |
-| [Files](#files) | 6 |
+| [Files](#files) | 10 |
 | [Checks](#check) | 7 |
 | [Sample repo](#sample) | 1 |
 | [Engines](#engine) | 10 |
@@ -2768,6 +2768,22 @@ What to do:
 
 ## Files {#files}
 
+### `files.bad-history` {#files-bad-history}
+
+**The ledger's file history is impossible.** The file events in the ledger can't have happened, such as a file recorded for a room that doesn't exist, so the server won't start: Horkos never guesses which files a room holds.
+
+Why it happens:
+
+- A tool other than Horkos wrote to the ledger.
+- A bug in Horkos.
+
+What to do:
+
+- Run horkos ledger check.
+- Report the event's seq with the bug report form, <https://github.com/horkoshq/horkos/issues/new?template=bug_report.yml>.
+
+This is a Horkos bug: it's for us to fix, not you.
+
 ### `files.bad-name` {#files-bad-name}
 
 **The file's name can't be used.** A file's name is shown and used when it's downloaded, so it may hold no control character or bidirectional control, no / or \\, and must fit files.name\_max\_chars. It never names a file on disk.
@@ -2823,6 +2839,18 @@ What to do:
 - Save text as UTF-8.
 - Add the kind to files.kinds in horkos.yaml, then restart the server.
 
+### `files.key-reused` {#files-key-reused}
+
+**The Idempotency-Key recorded another file.** A retried upload must send the same room, the same bytes and the same name as the first.
+
+Why it happens:
+
+- A client reused a key for a new upload.
+
+What to do:
+
+- Send a new key for each new upload.
+
 ### `files.name-mismatch` {#files-name-mismatch}
 
 **The file's name says another format.** An image's or a PDF's name must end as its format does: .png, .jpg or .jpeg, .gif, .webp or .pdf, in any case. A name that says one format and holds another can trick someone into opening the wrong thing. Text may have any ending.
@@ -2836,6 +2864,32 @@ What to do:
 
 - Rename the file to the ending the message gives.
 - Upload the file you meant.
+
+### `files.room-ended` {#files-room-ended}
+
+**The room has ended.** An ended room takes no new file. Its files stay, to read; a paused room still takes files.
+
+Why it happens:
+
+- The room was ended, by you or in another window, as the file was sent.
+
+What to do:
+
+- An ended room stays for the record: upload the file to an active room, or open a new one with horkos rooms new.
+
+### `files.room-full` {#files-room-full}
+
+**The room has no space left for the file.** Each room holds at most files.room\_quota\_bytes, each distinct file counted once, so the same file uploaded again costs nothing. The message gives the room's usage, the quota and the file's size. Lowering the quota never removes a file.
+
+Why it happens:
+
+- Many large files in one room.
+- Files.room\_quota\_bytes was lowered.
+
+What to do:
+
+- Upload the file to another room.
+- Raise files.room\_quota\_bytes in horkos.yaml, then restart the server.
 
 ### `files.too-large` {#files-too-large}
 

@@ -27,7 +27,7 @@ from io import BufferedReader
 from pathlib import Path
 
 from horkos.config import FilesSection
-from horkos.durable import new_private, private_folder, remove, remove_tree
+from horkos.durable import new_private, private_folder, remove, remove_tree, sync_folder
 from horkos.files.errors import FileRefused
 from horkos.files.names import clean_file_name
 from horkos.files.upload import Upload, refused
@@ -105,6 +105,19 @@ class FileStore:
         (hashlib.file_digest). FileNotFoundError when it's missing."""
         with self.open_file(sha256) as file:
             return hashlib.file_digest(file, "sha256").hexdigest() == sha256
+
+    def remove(self, sha256: str) -> int:
+        """Remove the stored file `sha256` and sync its folder; the bytes it held, 0 when it was
+        gone already. Only start_files calls it, for content no record names (horkos.files.start).
+        The two-digit folder stays, since another upload may be writing into it."""
+        path = self.path_of(sha256)
+        try:
+            size = path.stat().st_size
+            path.unlink()
+        except FileNotFoundError:
+            return 0
+        sync_folder(path.parent)
+        return size
 
     def hashes(self) -> list[str]:
         """Every stored hash, sorted. Only a well-formed hash in the folder of its first two

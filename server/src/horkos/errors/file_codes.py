@@ -1,9 +1,10 @@
-"""The file store's error codes, files.*: every refusal FileRefused carries (horkos.files.errors),
+"""The files' error codes, files.*: every refusal FileRefused carries (horkos.files.errors),
 each with the HTTP status the upload route answers with from P1.3-6c: too-large 413, empty 422,
-format-refused 415, name-mismatch 422, bad-name 422, disk-full 507.
+format-refused 415, name-mismatch 422, bad-name 422, disk-full 507, room-ended 409, room-full 413
+and key-reused 409; and files.bad-history, which stops the server's start.
 """
 
-from horkos.errors.entry import ErrorCode, entry
+from horkos.errors.entry import REPORT, ErrorCode, entry
 
 KEPT = (
     "PNG, JPEG, GIF and WebP images, PDFs and UTF-8 text, as files.kinds allows. Horkos never "
@@ -43,5 +44,24 @@ FILE_ENTRIES: tuple[tuple[str, ErrorCode], ...] = (
     entry("files.disk-full", "The state folder's disk is full", "The disk ran out of space "
           "while the file was written, so nothing of it was kept.", ("A full disk.",),
           ("free some space on the disk holding the state folder, then send the file again.",)),
+    entry("files.room-ended", "The room has ended", "An ended room takes no new file. Its files "
+          "stay, to read; a paused room still takes files.", ("The room was ended, by you or in "
+          "another window, as the file was sent.",), ("an ended room stays for the record: "
+          "upload the file to an active room, or open a new one with horkos rooms new.",)),
+    entry("files.room-full", "The room has no space left for the file", "Each room holds at "
+          "most files.room_quota_bytes, each distinct file counted once, so the same file "
+          "uploaded again costs nothing. The message gives the room's usage, the quota and the "
+          "file's size. Lowering the quota never removes a file.", ("Many large files in one "
+          "room.", "files.room_quota_bytes was lowered."), ("upload the file to another room.",
+          "raise files.room_quota_bytes in horkos.yaml, then restart the server.")),
+    entry("files.key-reused", "The Idempotency-Key recorded another file", "A retried upload "
+          "must send the same room, the same bytes and the same name as the first.",
+          ("A client reused a key for a new upload.",), ("send a new key for each new upload.",)),
+    entry("files.bad-history", "The ledger's file history is impossible", "The file events in "
+          "the ledger can't have happened, such as a file recorded for a room that doesn't "
+          "exist, so the server won't start: Horkos never guesses which files a room holds.",
+          ("A tool other than Horkos wrote to the ledger.", "A bug in Horkos."),
+          ("run horkos ledger check.", f"report the event's seq with the bug report form, "
+           f"{REPORT}."), "bug"),
 )
 # fmt: on

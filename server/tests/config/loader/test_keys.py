@@ -87,7 +87,13 @@ def test_the_keys_are_read_from_the_models() -> None:
             "reason_required": ListOf(None),
         },
         "messages": {"id_prefix": None, "max_chars": None},
-        "files": {"max_bytes": None, "kinds": ListOf(None), "name_max_chars": None},
+        "files": {
+            "max_bytes": None,
+            "kinds": ListOf(None),
+            "name_max_chars": None,
+            "room_quota_bytes": None,
+            "id_prefix": None,
+        },
         "agents": ListOf(
             {
                 "id": None,
@@ -188,6 +194,8 @@ def test_single_values_leave_lists_out() -> None:
         "messages.max_chars",
         "files.max_bytes",
         "files.name_max_chars",
+        "files.room_quota_bytes",
+        "files.id_prefix",
         "engine.kind",
         "engine.script",
         "engine.time_scale",

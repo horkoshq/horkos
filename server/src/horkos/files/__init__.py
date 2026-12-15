@@ -1,6 +1,13 @@
-"""horkos.files: Horkos keeps each file you attach once, named by the SHA-256 of its bytes, in your
-state folder: it checks the size, the format and the name as the bytes arrive, and either keeps
-the whole file or keeps nothing.
+"""horkos.files: every file kept for a room is recorded in the ledger with who uploaded it, when
+and under what name, so a file's id always means the same bytes, and each room's quota counts each
+distinct file once.
+
+Horkos keeps each file you attach once, named by the SHA-256 of its bytes, in your state folder:
+it checks the size, the format and the name as the bytes arrive, and either keeps the whole file
+or keeps nothing. A file belongs to a room only once its file.uploaded event is written: the
+bytes alone belong to no one. Records follow ADR-0010 (a pure decide, a pure evolve, one service,
+rebuilt at start from file.* events) and decide under the rooms' lock (ADR-0011), so an ended
+room takes no file and no room passes files.room_quota_bytes, even when uploads race.
 
 The layout, in the state folder:
 
@@ -17,30 +24,56 @@ a person typed ever touches the disk. incoming/ is in the same files/ folder, so
 sha256/ is os.replace on one file system, which is atomic. files/ isn't in a backup yet: P1.3-6e
 adds it.
 
-The package:
-- store.py: FileStore: open, upload, path_of, open_file, has, verify and hashes;
-- upload.py: Upload, written chunk by chunk, then finished or left, and Stored, what it kept;
-- formats.py: the signature table, telling the format, and the UTF-8 text check;
-- names.py: clean_file_name, and the rule that an image's or a PDF's name says its format;
-- errors.py: FileRefused, with what happened, the fix, its code and its HTTP status.
+The package, in the order an upload flows through it:
 
-Nothing here touches the ledger: file records, ids, quotas and the sweep of stored files no
-record names are P1.3-6b's; the routes P1.3-6c's.
+    store.py    FileStore: open, upload, path_of, open_file, has, verify, hashes and remove
+    upload.py   Upload, written chunk by chunk, then finished or left, and Stored, what it kept
+    formats.py  the signature table, telling the format, and the UTF-8 text check
+    names.py    clean_file_name, and the rule that an image's or a PDF's name says its format
+    errors.py   FileRefused, with what happened, the fix, its code and its HTTP status
+    model.py    FileRecord and FileBook, and why records are held in memory
+    events.py   file.uploaded, its stream, payload and key, and ReplayError
+    decide.py   Record, Settings, decide with its order of checks, and check_fits
+    evolve.py   evolve: the only code that turns file events into records
+    service.py  FileService: the one writer, under rooms.serialized(), and its listeners
+    start.py    start_files: open the store, rebuild the book, sweep, check, log
+
+The routes are P1.3-6c's, attachments on messages P1.3-6d's, and backups and the CLI P1.3-6e's.
 """
 
+from horkos.files.decide import Record, Settings, check_fits, decide
 from horkos.files.errors import FileRefused
+from horkos.files.events import ReplayError, upload_key
+from horkos.files.evolve import evolve
 from horkos.files.formats import Format, tell
+from horkos.files.model import FileBook, FileRecord
 from horkos.files.names import check_name, clean_file_name
+from horkos.files.service import FileChange, FileService, Outcome
+from horkos.files.start import load_files, start_files
 from horkos.files.store import FileStore
 from horkos.files.upload import Stored, Upload
 
 __all__ = [
+    "FileBook",
+    "FileChange",
+    "FileRecord",
     "FileRefused",
+    "FileService",
     "FileStore",
     "Format",
+    "Outcome",
+    "Record",
+    "ReplayError",
+    "Settings",
     "Stored",
     "Upload",
+    "check_fits",
     "check_name",
     "clean_file_name",
+    "decide",
+    "evolve",
+    "load_files",
+    "start_files",
     "tell",
+    "upload_key",
 ]
