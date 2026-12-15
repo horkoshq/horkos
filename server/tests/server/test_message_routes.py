@@ -21,7 +21,7 @@ async def test_a_post_answers_201_with_location(tmp_path: Path) -> None:
         assert headers["Location"] == f"/api/messages/M-{message['seq']}"
         assert message == {"id": f"M-{message['seq']}", "seq": message["seq"], "room": "R-1",
                            "thread": "main", "by": "dana", "via": "token",
-                           "at": message["at"], "text": "  Hello\nthere"}  # fmt: skip
+                           "at": message["at"], "text": "  Hello\nthere", "files": []}  # fmt: skip
         assert message["at"].endswith("Z")
 
 

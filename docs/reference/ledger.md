@@ -149,6 +149,12 @@ The commands that only read never migrate: on an older ledger they stop and say 
 
 **Payloads** are converted as events are read. An event recorded at an older version of its type is read as the latest version, one step at a time, wherever the room's state is rebuilt. The event stored on disk stays exactly as it was recorded. `list`, `show` and `export` print events as recorded, the audit trail; `show --current` and `export --current` print them as Horkos reads them now, with `recorded_version` beside `version`.
 
+| Type | Version | What changed |
+| --- | --- | --- |
+| `message.posted` | 1 to 2 | `files`, the seqs of the files a message attaches. A version 1 message attached none, so it's read with `"files": []`. |
+
+So `horkos ledger show 1042` shows a message posted before attachments as it was recorded, version 1 with no `files`, and `horkos ledger show 1042 --current` shows it as version 2 with `"files": []` and `recorded_version` 1.
+
 ## Checking the ledger
 
 Every time Horkos opens the ledger to write, it runs SQLite's quick check first, and refuses a damaged file before anything writes to it. On 100,000 events the quick check takes about 50 milliseconds on a laptop.

@@ -11,10 +11,16 @@ A thread as JSON, as the API sends it and horkos threads --json prints it:
      "revision": 612,
      "last_message": {"id": "M-1042", "at": "2026-12-15T15:10:40.019000Z", "by": "dana"}}
 
-A message as JSON:
+A message as JSON, each attached file as GET /api/files/{file} shows it (file_json), in the order
+it was attached, so a client shows an attachment exactly as it shows a room's file list:
 
-    {"id": "M-1042", "seq": 1042, "room": "R-2", "thread": "checkout-api", "by": "dana",
-     "via": "token", "at": "2026-12-15T15:10:40.019000Z", "text": "The retry path needs a test."}
+    {"id": "M-1050", "seq": 1050, "room": "R-2", "thread": "checkout-api", "by": "dana",
+     "via": "token", "at": "2026-12-15T15:10:40.019000Z", "text": "The retry path fails here.",
+     "files": [{"id": "F-1042", "seq": 1042, "room": "R-2", "name": "checkout bug.png", ...}]}
+
+A seq with no record can't happen through Horkos: decide checks each, and records are never
+removed. For a ledger changed by hand, it's shown as {"id": "F-1042", "seq": 1042, "missing":
+true}: a read never raises.
 
 STATUS_TONES maps each status to a tone of the output kit, and main has its own. design/tokens/
 states.json has no thread group, and design/ is exported from the design system and never edited
@@ -23,7 +29,10 @@ system would replace this mapping in one change.
 """
 
 from collections.abc import Iterable
+from typing import cast
 
+from horkos.files.describe import file_json
+from horkos.files.model import FileBook
 from horkos.json_data import JsonData
 from horkos.ledger import StoredEvent, iso_time
 from horkos.output import ToneName
@@ -48,11 +57,21 @@ def message_id(prefix: str, seq: int) -> str:
     return f"{prefix}-{seq}"
 
 
-def message_json(event: StoredEvent, prefix: str) -> dict[str, JsonData]:
+def attached(seq: int, files: FileBook) -> dict[str, JsonData]:
+    """The file `seq` as JSON, or the mark of one with no record."""
+    record = files.record(seq)
+    return {"id": f"{files.prefix}-{seq}", "seq": seq, "missing": True} if record is None else \
+        file_json(record)  # fmt: skip
+
+
+def message_json(event: StoredEvent, prefix: str, files: FileBook) -> dict[str, JsonData]:
+    """`event`, upcast, as JSON, with `files` the book its attachments are read from."""
     payload = event.payload
+    seqs = cast(list[int], payload.get("files", []))
     return {"id": message_id(prefix, event.seq), "seq": event.seq, "room": payload.get("room"),
             "thread": payload.get("thread"), "by": event.actor, "via": payload.get("via"),
-            "at": iso_time(event.time), "text": payload.get("text")}  # fmt: skip
+            "at": iso_time(event.time), "text": payload.get("text"),
+            "files": [attached(seq, files) for seq in seqs]}  # fmt: skip
 
 
 def thread_json(thread: Thread, last: StoredEvent | None, prefix: str) -> dict[str, JsonData]:

@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from horkos.files import FileBook
 from horkos.ledger import NewEvent, StoredEvent
 from horkos.rooms import Create, End, Pause
 from horkos.threads import Decision, Refused, Unchanged, Write, decide
@@ -42,10 +43,11 @@ def three_rooms(folder: Path, **threads: Any) -> Generator[kit.Books]:
 
 
 def decided(books: kit.Books, action: ThreadAction, previous: StoredEvent | None = None,
-            messages: dict[str, Any] | None = None, **threads: Any) -> Decision:  # fmt: skip
-    """What decide makes of `action` on the books, with these settings."""
+            messages: dict[str, Any] | None = None, files: FileBook = kit.NO_FILES,
+            **threads: Any) -> Decision:  # fmt: skip
+    """What decide makes of `action` on the books and `files`, with these settings."""
     found = kit.settings(messages, **threads)
-    return decide(books.rooms.book, books.threads.book, action, found, NOW, previous)
+    return decide(books.rooms.book, books.threads.book, action, found, NOW, previous, files=files)
 
 
 def refusal(decision: Decision) -> tuple[str, int, str]:

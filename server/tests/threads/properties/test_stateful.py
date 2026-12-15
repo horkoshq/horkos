@@ -73,7 +73,8 @@ class BooksMachine(RuleBasedStateMachine):
         rooms = RoomService(self.store, rooms_kit.settings(max_active=2), self.clock,
                             rooms_kit.ZONE, book)  # fmt: skip
         found = load_threads(self.store.reader, rooms.book)
-        return rooms, ThreadService(self.store, rooms, self.settings, self.clock, found)
+        return rooms, ThreadService(self.store, rooms, self.settings, self.clock, found,
+                                    file_book=kit.no_files)  # fmt: skip
 
     def _do(self, action: ThreadAction | Create | Pause | Resume | End) -> Outcome | None:
         """Run `action`, and check it wrote one event if it changed something and none if not."""

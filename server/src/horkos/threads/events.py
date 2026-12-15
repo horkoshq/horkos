@@ -7,7 +7,8 @@ Two streams per thread, so each is read through the stream index alone:
 
 main has only a messages stream: it has no lifecycle. Every payload names its `room` and
 `thread`, so a reader of the whole ledger, such as the live view (P1.3-3), needs no stream
-parsing. Every type is at version 1, with `by` as the actor. The payloads, as recorded:
+parsing. Every thread type is at version 1 (VERSION), and message.posted at version 2
+(POSTED_VERSION), with `by` as the actor. The payloads, as recorded:
 
     thread.opened     {"room": "R-2", "thread": "checkout-api", "title": "Checkout API",
                        "tags": ["backend"], "via": "token"}
@@ -19,14 +20,22 @@ parsing. Every type is at version 1, with `by` as the actor. The payloads, as re
     thread.reopened   {"room": "R-2", "thread": "checkout-api", "reason": "Found a bug",
                        "via": "session:3fa2b1c9"}
     message.posted    {"room": "R-2", "thread": "checkout-api",
-                       "text": "The retry path needs a test.", "via": "token"}
+                       "text": "The retry path fails here.", "files": [1042, 1043],
+                       "via": "token"}
 
 thread.opened carries threads.open:<Idempotency-Key> and message.posted carries
 messages.post:<Idempotency-Key> when the request sent one; no other type carries a key.
 
-Later units change these, never in place: P1.3-6 (Files) adds `files` to message.posted as its
-version 2, with an upcaster, and P1.3-4 (redaction) redacts text, titles and reasons before
-they're appended.
+message.posted's `files` are the seqs of the file records it attaches, in the order sent, all
+of its own room (horkos.threads.attachments). Seqs, not ids: an id is files.id_prefix, a hyphen
+and the seq, and the prefix is display only, so storing F-1042 would freeze today's prefix into
+the ledger. Seqs, not a copy of each record: a record is permanent and never edited, so its seq
+always names the same bytes, name, size and uploader, and a copy could one day disagree. Every
+post is written at version 2, `"files": []` when it attaches none, so a reader sees one shape.
+Version 1, written before P1.3-6, had no `files`; the upcaster in horkos.ledger.upcasters reads
+it with `files: []`, and the stored event never changes.
+
+P1.3-4 (redaction) will redact text, titles and reasons before they're appended.
 """
 
 from horkos.json_data import JsonData
@@ -41,6 +50,9 @@ TYPES = frozenset({OPENED, RENAMED, TAGGED, COMPLETED, REOPENED})
 THREAD_STREAM, MESSAGES_STREAM = "thread:", "messages:"
 OPEN_KEY, POST_KEY = "threads.open:", "messages.post:"
 VERSION = 1
+"""The version of every thread.* event."""
+POSTED_VERSION = 2
+"""message.posted's version: 2 since it holds `files`."""
 
 type Payload = dict[str, JsonData]
 
@@ -82,8 +94,9 @@ def changed(room: str, thread: str, reason: str | None, via: str) -> dict[str, J
     return {"room": room, "thread": thread, "reason": reason, "via": via}
 
 
-def posted(room: str, thread: str, text: str, via: str) -> dict[str, JsonData]:
-    return {"room": room, "thread": thread, "text": text, "via": via}
+def posted(room: str, thread: str, text: str, files: tuple[int, ...], via: str) -> Payload:
+    """message.posted at POSTED_VERSION: `files` are file record seqs, in the order sent."""
+    return {"room": room, "thread": thread, "text": text, "files": list(files), "via": via}
 
 
 class ReplayError(RoomReplayError):

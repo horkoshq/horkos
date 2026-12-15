@@ -16,7 +16,7 @@ def test_every_field_has_its_default() -> None:
     assert (threads.main_title, threads.title_max_chars, threads.id_max_chars) == ("Main", 80, 40)
     assert (threads.max_open, threads.tags, threads.max_tags) == (50, (), 8)
     assert (threads.reason_max_chars, threads.reason_required) == (500, ())
-    assert (messages.id_prefix, messages.max_chars) == ("M", 20_000)
+    assert (messages.id_prefix, messages.max_chars, messages.max_files) == ("M", 20_000, 10)
 
 
 def test_a_main_title_that_cant_fit_names_both_keys() -> None:
@@ -100,6 +100,17 @@ def test_a_message_prefix_of_another_shape_is_refused(prefix: str) -> None:
 def test_message_length_is_strict_and_bounded(value: object, message: str) -> None:
     """The upper bound keeps a message's payload well under the ledger's 1 MiB."""
     assert errors(MessagesSection, {"max_chars": value}) == [("max_chars", message)]
+
+
+@pytest.mark.parametrize(("value", "message"), [
+    (51, "Input should be less than or equal to 50"),
+    ("10", "Input should be a valid integer"),
+])  # fmt: skip
+def test_attachments_are_strict_and_bounded(value: object, message: str) -> None:
+    """A message is read whole, so a page of them stays readable; 0 and 50 load."""
+    assert errors(MessagesSection, {"max_files": value}) == [("max_files", message)]
+    assert (MessagesSection(max_files=0).max_files, MessagesSection(max_files=50).max_files) == (
+        0, 50)  # fmt: skip
 
 
 def test_messages_cant_take_the_rooms_prefix() -> None:

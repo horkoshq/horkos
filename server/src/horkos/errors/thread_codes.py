@@ -96,8 +96,8 @@ THREAD_ENTRIES: tuple[tuple[str, ErrorCode], ...] = (
           "done.",), ("reopen it with horkos threads reopen <room>/<thread>, then post again.",
           "post in main or another open thread.")),
     entry("messages.key-reused", "The Idempotency-Key posted another message", "A retried post "
-          "must send the same room, thread and text as the first.", ("A client reused a key for "
-          "a new message.",), ("send a new key for each new message.",)),
+          "must send the same room, thread, text and files, in the same order, as the first.",
+          ("A client reused a key for a new message.",), ("send a new key for each new message.",)),
     entry("messages.bad-text", "The message can't be posted", "A message is 1 to "
           "messages.max_chars characters after blank edges and trailing spaces are trimmed, "
           "with no control character but tab and newline, and no bidirectional control: ESC and "
@@ -105,5 +105,23 @@ THREAD_ENTRIES: tuple[tuple[str, ErrorCode], ...] = (
           "differently from what it holds.", ("An empty or long message.",
           "Text pasted from a terminal, holding its colour codes."),
           ("remove the character the problem names, or shorten the message.",)),
+    entry("messages.too-many-files", "The message attaches too many files", "A message "
+          "attaches at most messages.max_files files, 10 by default; 0 turns attachments off.",
+          ("Many screenshots in one post.", "messages.max_files is 0 on this server."),
+          ("post the rest in another message.",
+           "raise messages.max_files in horkos.yaml, then restart the server.")),
+    entry("messages.unknown-file", "There's no file by that id to attach", "A message attaches "
+          "files already uploaded to its room, each named by its id, such as F-1042, in any "
+          "case, or by its number alone. A file is uploaded first, then attached.",
+          ("The file wasn't uploaded yet, or its upload was refused.", "A typo in the id."),
+          ("upload it to the room first (POST /api/rooms/<room>/files), then attach the id it "
+           "returns.",)),
+    entry("messages.duplicate-file", "The message attaches a file twice", "Each file is attached "
+          "once per message. F-1042 and 1042 name the same file.", ("The same id sent twice, "
+          "once with its prefix and once without.",), ("attach each file once.",)),
+    entry("messages.file-elsewhere", "The file belongs to another room", "A message attaches only "
+          "its own room's files, so each room's content stays its own. The problem detail holds "
+          "the file and the room it belongs to.", ("The id of a file uploaded to another room.",),
+          ("upload it to this room, then attach the new id.",)),
 )
 # fmt: on

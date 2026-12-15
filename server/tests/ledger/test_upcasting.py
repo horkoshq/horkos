@@ -1,5 +1,6 @@
 """Upcasting: the checks on a registry, the latest version of a type, an event upcast step by
-step with the version on disk kept, a version too new refused, and replay and export with it."""
+step with the version on disk kept, a version too new refused, and replay and export with it;
+and the first step Horkos ships, message.posted 1 to 2."""
 
 import io
 import json
@@ -24,6 +25,11 @@ from horkos.ledger import (
 )
 from horkos.ledger.upcasters import SHIPPED
 from tests.ledger.upcasting_fakes import FAKE_UPCASTERS, V1, V2, V3, add_tags, rename_title
+
+POSTED_V1 = (
+    '{"room":"R-2","text":"The retry path needs a test.","thread":"checkout-api","via":"token"}'
+)
+"""A message.posted payload of version 1, as P1.3-2 (#49) recorded it: its stored JSON text."""
 
 
 def stored(version: int, payload: Payload, seq: int = 7) -> StoredEvent:
@@ -140,3 +146,23 @@ def test_export_as_recorded_and_upcast(store: LedgerStore, ledger_file: Path) ->
     assert (
         current.getvalue().decode().endswith('"payload":{"n":1,"name":"Acme launch","tags":[]}}\n')
     )
+
+
+def test_a_version_1_message_reads_with_no_files() -> None:
+    """Every message posted before attachments must still read, in the shape readers expect."""
+    old = StoredEvent(1042, 1, "messages:R-2/checkout-api", "message.posted", 1, "dana",
+                      json.loads(POSTED_V1))  # fmt: skip
+    latest = upcast(old)
+    assert (latest.version, latest.recorded_version) == (2, 1)
+    assert latest.payload == {"room": "R-2", "thread": "checkout-api",
+                              "text": "The retry path needs a test.", "files": [],
+                              "via": "token"}  # fmt: skip
+
+
+def test_the_shipped_step_of_message_posted_is_pure() -> None:
+    """A step that changed what it's given would change the event replay holds, not a copy."""
+    assert SHIPPED.latest_version("message.posted") == 2
+    (step,) = SHIPPED.steps("message.posted", 1)
+    given = json.loads(POSTED_V1)
+    step.apply(given)
+    assert given == json.loads(POSTED_V1)

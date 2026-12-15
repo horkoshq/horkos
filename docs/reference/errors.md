@@ -30,7 +30,7 @@ The code leads to its section here. The id leads to the error's record in the lo
 | [Repositories](#repos) | 9 |
 | [Rooms](#rooms) | 9 |
 | [Threads](#threads) | 16 |
-| [Messages](#messages) | 5 |
+| [Messages](#messages) | 9 |
 | [Files](#files) | 14 |
 | [Checks](#check) | 7 |
 | [Sample repo](#sample) | 1 |
@@ -2716,9 +2716,33 @@ What to do:
 
 - Remove the character the problem names, or shorten the message.
 
+### `messages.duplicate-file` {#messages-duplicate-file}
+
+**The message attaches a file twice.** Each file is attached once per message. F-1042 and 1042 name the same file.
+
+Why it happens:
+
+- The same id sent twice, once with its prefix and once without.
+
+What to do:
+
+- Attach each file once.
+
+### `messages.file-elsewhere` {#messages-file-elsewhere}
+
+**The file belongs to another room.** A message attaches only its own room's files, so each room's content stays its own. The problem detail holds the file and the room it belongs to.
+
+Why it happens:
+
+- The id of a file uploaded to another room.
+
+What to do:
+
+- Upload it to this room, then attach the new id.
+
 ### `messages.key-reused` {#messages-key-reused}
 
-**The Idempotency-Key posted another message.** A retried post must send the same room, thread and text as the first.
+**The Idempotency-Key posted another message.** A retried post must send the same room, thread, text and files, in the same order, as the first.
 
 Why it happens:
 
@@ -2765,6 +2789,33 @@ What to do:
 
 - Reopen it with horkos threads reopen &lt;room>/&lt;thread>, then post again.
 - Post in main or another open thread.
+
+### `messages.too-many-files` {#messages-too-many-files}
+
+**The message attaches too many files.** A message attaches at most messages.max\_files files, 10 by default; 0 turns attachments off.
+
+Why it happens:
+
+- Many screenshots in one post.
+- Messages.max\_files is 0 on this server.
+
+What to do:
+
+- Post the rest in another message.
+- Raise messages.max\_files in horkos.yaml, then restart the server.
+
+### `messages.unknown-file` {#messages-unknown-file}
+
+**There's no file by that id to attach.** A message attaches files already uploaded to its room, each named by its id, such as F-1042, in any case, or by its number alone. A file is uploaded first, then attached.
+
+Why it happens:
+
+- The file wasn't uploaded yet, or its upload was refused.
+- A typo in the id.
+
+What to do:
+
+- Upload it to the room first (POST /api/rooms/&lt;room>/files), then attach the id it returns.
 
 ## Files {#files}
 

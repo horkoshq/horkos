@@ -1,11 +1,13 @@
 """start_books: the room server's three books, started in order from the ledger; and ServeError,
 why the server can't start.
 
-Rooms come first, since threads and files check their events against the room book; then the
-threads; then the files, which open the file store in the state folder and sweep it
-(horkos.files.start). Horkos never guesses a room's, a thread's or a file's state: an impossible
-history, a ledger that can't be read, or a files folder whose paths Windows can't hold stops the
-start with a ServeError carrying the problem's own words, fix and code.
+Rooms come first, since files and threads check their events against the room book; then the
+files, which open the file store in the state folder and sweep it (horkos.files.start); then the
+threads, whose posts read the file book to check their attachments, so the thread service is
+built with the file service already there. Thread replay reads no message and no file, so this
+order changes nothing else. Horkos never guesses a room's, a thread's or a file's state: an
+impossible history, a ledger that can't be read, or a files folder whose paths Windows can't hold
+stops the start with a ServeError carrying the problem's own words, fix and code.
 """
 
 from collections.abc import Mapping
@@ -57,8 +59,8 @@ def start_books(store: LedgerStore, loaded: LoadedConfig, state_folder: Path,
     config = loaded.config
     try:  # Threads' and files' ReplayError are kinds of the rooms'.
         rooms = start_rooms(store, config.rooms, clock)
-        threads = start_threads(store, rooms, Settings.of(config), clock)
         files = start_files(store, rooms, config.files, state_folder)
+        threads = start_threads(store, rooms, Settings.of(config), clock, lambda: files.book)
     except (ReplayError, LedgerError, PathTooLong) as error:
         store.close()
         failed = ExitCode.FAILED

@@ -86,7 +86,7 @@ def test_the_keys_are_read_from_the_models() -> None:
             "reason_max_chars": None,
             "reason_required": ListOf(None),
         },
-        "messages": {"id_prefix": None, "max_chars": None},
+        "messages": {"id_prefix": None, "max_chars": None, "max_files": None},
         "files": {
             "max_bytes": None,
             "kinds": ListOf(None),
@@ -192,6 +192,7 @@ def test_single_values_leave_lists_out() -> None:
         "threads.reason_max_chars",
         "messages.id_prefix",
         "messages.max_chars",
+        "messages.max_files",
         "files.max_bytes",
         "files.name_max_chars",
         "files.room_quota_bytes",

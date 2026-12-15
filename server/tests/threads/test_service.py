@@ -1,13 +1,18 @@
 """ThreadService: one writer, deciding under the rooms' lock, telling its listeners in order, and
 writing exactly one event for a change and none otherwise."""
 
+import json
 import threading
 from pathlib import Path
+from typing import cast
 
 import pytest
 
+from horkos.files import FileBook, FileRecord
+from horkos.ledger import NewEvent
 from horkos.rooms import Create, End, RoomChange
 from horkos.threads import ThreadChange, ThreadError
+from tests.log_kit import Logs
 from tests.threads import kit
 
 
@@ -107,3 +112,34 @@ def test_a_post_cant_land_after_its_room_ended(tmp_path: Path) -> None:
         books.rooms.handle(End(**kit.WHO, room="R-1", reason="Done"))
         with pytest.raises(ThreadError, match="R-1 has ended"):
             books.threads.handle(kit.post("R-1", "main", "late"))
+
+
+def test_a_retry_of_a_post_stored_at_version_1_gets_its_message_back(tmp_path: Path) -> None:
+    """find_key returns the event as stored: unless it's upcast before decide, a retry of a post
+    made before attachments would compare against no files at all, and be refused."""
+    with kit.books_in(tmp_path) as books:
+        books.rooms.handle(Create(**kit.WHO))
+        old = {"room": "R-1", "thread": "main", "text": "Hello", "via": "token"}
+        with books.store.transaction() as work:
+            first = work.append(NewEvent("messages:R-1/main", "message.posted", "dana", old, 1,
+                                         "messages.post:old"))  # fmt: skip
+        again = books.threads.handle(kit.post("R-1", "main", "Hello", key="messages.post:old"))
+    assert again.changed is False
+    assert again.posted is not None
+    assert (again.posted.seq, again.posted.recorded_version) == (first.seq, 1)
+    assert again.posted.payload["files"] == []
+
+
+def test_a_post_logs_how_many_files_and_never_which(tmp_path: Path, logs: Logs) -> None:
+    """A file's id list or name in a log would say what a room holds to anyone reading logs."""
+    record = FileRecord("F-901", 901, "R-1", "ab" * 32, 9, "image", "image/png",
+                        "quokka-secret-plan.png", "dana", "token", 0)  # fmt: skip
+    with kit.books_in(tmp_path) as books:
+        books.rooms.handle(Create(**kit.WHO))
+        books.threads.file_book = lambda: FileBook().with_record(record)
+        books.threads.handle(kit.post("R-1", "main", "Hello", files=("F-901",)))
+    fields = cast(dict[str, object], logs.one("messages.posted")["fields"])
+    assert fields["files"] == 1
+    every = json.dumps(logs.lines())
+    assert "F-901" not in every
+    assert "quokka-secret-plan" not in every

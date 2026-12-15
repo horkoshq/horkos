@@ -2,9 +2,11 @@
 
 A thread is named R-2/checkout-api alone, or checkout-api with --room R-2, in any case. --room
 defaults to the only active room when exactly one is active; otherwise the command refuses,
-naming the active rooms, exit 2. The reads rebuild both books from the ledger read-only, with the
-loaders the server uses, so they work with or without the server; the changes ask the server
-which rooms are active.
+naming the active rooms, exit 2. The reads rebuild the rooms, threads and files from the ledger
+read-only, with the loaders the server uses, so they work with or without the server; the
+changes ask the server which rooms are active. The file book is load_files alone: a read never
+opens the file store and never sweeps it. Its prefix is files.id_prefix, or its default when only
+--ledger is given, as the messages' prefix is.
 """
 
 from dataclasses import dataclass
@@ -13,7 +15,9 @@ from typing import Annotated, NoReturn
 
 import typer
 
-from horkos.config import LoadedConfig, MessagesSection, ThreadsSection
+from horkos.config import FilesSection, LoadedConfig, MessagesSection, ThreadsSection
+from horkos.files.model import FileBook
+from horkos.files.start import load_files
 from horkos.ledger.commands.location import ConfigOption, LedgerOption, ledger_path, open_ledger
 from horkos.output import Console, ExitCode
 from horkos.rooms import EMPTY as NO_ROOMS
@@ -32,10 +36,12 @@ RoomOption = Annotated[str | None, typer.Option("--room", help="The room: its id
 
 @dataclass(frozen=True, slots=True)
 class Books:
-    """The rooms and threads of the project's ledger, and the settings they're shown with."""
+    """The rooms, threads and files of the project's ledger, and the settings they're shown
+    with."""
 
     rooms: RoomBook
     threads: ThreadBook
+    files: FileBook
     settings: Settings
     ledger: Path
 
@@ -48,15 +54,18 @@ def settings_of(loaded: LoadedConfig | None) -> Settings:
 
 
 def read_books(out: Console, ledger: LedgerOption, config: ConfigOption) -> Books:
-    """Both books, rebuilt from the ledger read-only; empty ones when there's no ledger yet."""
-    settings = settings_of(load(out, config) if ledger is None else None)
+    """The books, rebuilt from the ledger read-only; empty ones when there's no ledger yet."""
+    loaded = load(out, config) if ledger is None else None
+    settings = settings_of(loaded)
+    prefix = (loaded.config.files if loaded else FilesSection()).id_prefix
     path = ledger_path(out, ledger, config)
     if not path.is_file():
-        return Books(NO_ROOMS, EMPTY, settings, path)
+        return Books(NO_ROOMS, EMPTY, FileBook(prefix), settings, path)
     with open_ledger(out, ledger, config) as reader:
         try:
             rooms = load_book(reader)
-            return Books(rooms, load_threads(reader, rooms), settings, path)
+            threads = load_threads(reader, rooms)
+            return Books(rooms, threads, load_files(reader, rooms, prefix), settings, path)
         except (RoomReplayError, ReplayError) as error:
             out.fail(error.what, error.fix, error_code=error.code)
 

@@ -42,7 +42,7 @@ def test_each_change_and_post_is_logged_with_its_facts(tmp_path: Path, logs: Log
     record = logs.one("messages.posted")
     assert record["message"] == f"Posted {message} to R-1/api, by dana."
     assert record["fields"] == {"room": "R-1", "thread": "api", "message": message, "by": "dana",
-                                "via": "token", "chars": 11}  # fmt: skip
+                                "via": "token", "chars": 11, "files": 0}  # fmt: skip
 
 
 def test_no_record_holds_a_title_a_reason_a_tag_a_text_or_a_key(tmp_path: Path, logs: Logs) -> None:

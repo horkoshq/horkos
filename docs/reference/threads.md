@@ -1,6 +1,6 @@
 ---
 title: Threads and messages
-description: "Threads and messages: every room's main thread, threads opened for one topic, tags, and permanent numbered messages, with horkos threads, horkos post, horkos read and the threads and messages API. The text rules, the threads and messages sections of horkos.yaml, how it's stored, and each problem with its fix."
+description: "Threads and messages: every room's main thread, threads opened for one topic, tags, permanent numbered messages and the files they attach, with horkos threads, horkos post, horkos read and the threads and messages API. The text rules, the threads and messages sections of horkos.yaml, how it's stored, and each problem with its fix."
 ---
 
 # Threads and messages
@@ -102,7 +102,7 @@ A tag is lowercase words joined by hyphens, 1 to 24 characters: `backend`. A thr
 
 Unchanged means nothing is written, `"changed": false` and exit 0: "R-1/checkout-api is completed already." So is a rename to the same title, and a retag that changes nothing. A completed thread keeps its messages, can be read, renamed and tagged, and takes no message until it's reopened. In an ended room every action and post is refused (`threads.room-ended`, `messages.room-ended`); in a paused room everything works.
 
-The order of checks for an action on a thread: (1) the text and the shape of each tag, 422; (2) the room exists, `rooms.not-found`; (3) the thread exists, `threads.not-found`; (4) `If-Match` names its revision, 412 `threads.changed`; (5) the room hasn't ended; (6) it isn't `main`; (7) already so: unchanged; (8) `max_open` on reopening, then the tag vocabulary, then `max_tags`; (9) a required reason; (10) write. Opening runs 1, 2, the retry check, 5, the id, 8, then writes. A post runs: the text rules, the room, the thread, the retry check, the room hasn't ended, the thread isn't completed, write. The retry check comes before the statuses, so a retry of a post that landed just before its room ended still gets its message back.
+The order of checks for an action on a thread: (1) the text and the shape of each tag, 422; (2) the room exists, `rooms.not-found`; (3) the thread exists, `threads.not-found`; (4) `If-Match` names its revision, 412 `threads.changed`; (5) the room hasn't ended; (6) it isn't `main`; (7) already so: unchanged; (8) `max_open` on reopening, then the tag vocabulary, then `max_tags`; (9) a required reason; (10) write. Opening runs 1, 2, the retry check, 5, the id, 8, then writes. A post runs: the text rules; the attachment list by itself (its length, each reference's shape, no file twice); the room; the thread; the retry check; the room hasn't ended; the thread isn't completed; each file has a record in this room; write. The retry check comes before the statuses, so a retry of a post that landed just before its room ended still gets its message back.
 
 ## Messages
 
@@ -120,6 +120,23 @@ The text rules, in order, and why:
 
 Text is Markdown as typed, stored and returned as it is. The server never renders it; the web app will (P4.2-1). `horkos read` re-checks every character as it prints and shows any the rules refuse as `[U+001B]`, so a ledger written by anything else still can't drive your terminal.
 
+## Attachments
+
+A file is uploaded to a room first, then a message attaches it by id, so a message never carries bytes, only the ids of files its room already holds:
+
+```text
+POST /api/rooms/R-2/files?name=checkout%20bug.png     the bytes     201 {"file": {"id": "F-1042", ...}}
+POST /api/rooms/R-2/threads/checkout-api/messages
+     {"text": "The retry path fails here.", "files": ["F-1042"]}   201 {"message": {..., "files": [...]}}
+```
+
+- **Two steps, never one.** A post carries ids, so the message routes keep the server's body limit, and an upload that fails never leaves half a message.
+- **Same room only.** A message attaches only files of its own room: a room is the unit of access, quota and backups, and later of deletion (P5.9-4). Another room's file is refused with `messages.file-elsewhere`.
+- **Permanent and exact.** A file record is permanent like a message, so the ids a message holds always name the same bytes, name and size. Nothing is copied into the message.
+- **Text is still required:** every message says something, and an agent reads the text first.
+
+`files` is a list of file references, each as the file routes take one: `F-1042`, `f-1042` or `1042`. It's kept in the order sent; missing or `[]` attaches none; at most `messages.max_files`, and each file once. Each attachment is shown as `GET /api/files/{file}` shows it, so a client shows it as it shows a room's file list. `horkos read --json` shows them too, with or without the server; the printed `horkos read` and `horkos post --file` come with P1.3-6e.
+
 ## The threads and messages sections
 
 ```yaml
@@ -135,6 +152,7 @@ threads:
 messages:
   id_prefix: M          # message ids are M-1042
   max_chars: 20000      # the longest message, from 100 to 200000
+  max_files: 10         # files one message attaches, from 0 to 50; 0 turns attachments off
 ```
 
 | Field | What it is | What goes wrong when it's wrong |
@@ -148,6 +166,7 @@ messages:
 | `threads.reason_required` | Any of `complete` and `reopen`. | A listed change without a reason is `threads.reason-required`. |
 | `messages.id_prefix` | 1 to 6 capital letters or digits, starting with a letter. | The same as `rooms.id_prefix` is refused when the config loads: `R-3` would name a room or a message. |
 | `messages.max_chars` | 100 to 200000 characters. | The ledger takes at most 1 MiB per event, and a character at most 4 bytes, so the upper bound keeps every message well under it. |
+| `messages.max_files` | 0 to 50 files per message; 0 turns attachments off. | More is `messages.too-many-files`. A message is read whole, and a page of 200 messages shows every attached file's record, hence the ceiling. |
 
 Both sections are optional. The server reads them when it starts: restart it after a change.
 
@@ -165,7 +184,7 @@ Every route needs the access token or a browser session. `{room}` is a room's id
 | `POST .../threads/{thread}/tags` | `{"add"?, "remove"?}`, at least one tag, none in both | 200 `{"thread", "changed"}` |
 | `POST .../threads/{thread}/complete`, `/reopen` | `{"reason"?}` | 200 `{"thread", "changed"}` |
 | `GET .../threads/{thread}/messages?limit&before` | | 200 `{"messages", "cursor"}`, newest first; `limit` 1 to 200, 50 by default |
-| `POST .../threads/{thread}/messages` | `{"text"}`, `Idempotency-Key` | 201 `{"message"}`, `Location: /api/messages/M-1042`; 200 on a retry |
+| `POST .../threads/{thread}/messages` | `{"text", "files"?}`, `Idempotency-Key` | 201 `{"message"}`, `Location: /api/messages/M-1042`; 200 on a retry with the same text and files |
 | `GET /api/messages/{message}` | | 200 `{"message"}` |
 
 A thread's `revision`, its ETag, is the seq of its latest lifecycle event: posting never moves it, so a post never makes a rename fail with 412.
@@ -179,9 +198,15 @@ A thread's `revision`, its ETag, is the seq of its latest lifecycle event: posti
 ```
 
 ```json
-{"id": "M-1042", "seq": 1042, "room": "R-2", "thread": "checkout-api", "by": "dana",
- "via": "token", "at": "2026-12-15T15:10:40.019000Z", "text": "The retry path needs a test."}
+{"id": "M-1050", "seq": 1050, "room": "R-2", "thread": "checkout-api", "by": "dana",
+ "via": "token", "at": "2026-12-15T15:10:40.019000Z", "text": "The retry path fails here.",
+ "files": [{"id": "F-1042", "seq": 1042, "room": "R-2", "name": "checkout bug.png",
+            "size": 48213, "kind": "image", "media_type": "image/png", "sha256": "…",
+            "by": "dana", "via": "token", "at": "2026-12-15T15:09:58.551000Z",
+            "content": "/api/files/F-1042/content"}]}
 ```
+
+An attached file with no record, which only a ledger changed by hand can hold, is shown as `{"id": "F-1042", "seq": 1042, "missing": true}`.
 
 ## How it's stored
 
@@ -191,14 +216,16 @@ A thread's `revision`, its ETag, is the seq of its latest lifecycle event: posti
 | `thread.renamed` | same | `room`, `thread`, `title`, `previous`, `via` |
 | `thread.tagged` | same | `room`, `thread`, `tags` (after), `added`, `removed`, `via` |
 | `thread.completed`, `thread.reopened` | same | `room`, `thread`, `reason`, `via` |
-| `message.posted` | `messages:R-2/checkout-api` | `room`, `thread`, `text`, `via` |
+| `message.posted` | `messages:R-2/checkout-api` | `room`, `thread`, `text`, `files`, `via` |
 
 Each thread has two streams, its history and its messages, so each is read through the ledger's stream index alone; `main` has only messages. Messages aren't replayed at start, so a room with a million messages starts as fast as an empty one. Thread and room decisions share one lock, so no post commits after its room ended ([ADR-0011](../adr/0011-one-lock-for-a-rooms-books.md)). `horkos ledger list --type thread.` and `--type message.` show the events.
+
+`message.posted` is at version 2: `files` holds the seqs of the attached files, in order, such as `[1042, 1043]`, and `[]` when there are none. Seqs, not ids, since the prefix is display only; not a copy of each record, since a record never changes. Messages posted before attachments are version 1, with no `files`: they're read as version 2 with `files: []`, and never rewritten ([Upgrades](ledger.md#upgrades)).
 
 ## What threads and messages don't do
 
 - **No editing or deleting** a message: deleting a room's content is P5.9-4.
-- **No attachments yet:** P1.3-6.
+- **No attachments in the printed `horkos read`, and no `horkos post --file`, yet:** P1.3-6e. **Attachments in the web app:** P4.2-1 and P4.2-2b.
 - **No mentions or delivery to agents yet:** P1.5-1. **No agents posting yet:** P1.4-2.
 - **No live updates yet:** P1.3-3.
 - **No rendering on the server:** text is stored and returned as typed.
@@ -221,6 +248,10 @@ Each thread has two streams, its history and its messages, so each is read throu
 | `messages.thread-completed` | The thread is completed. | `horkos threads reopen R-1/checkout-api`, then post again. |
 | `messages.bad-text` | The text is empty, too long, or holds a control character. | Remove the character the error names, by code point and line. |
 | `messages.not-found` | No message has that id. | Use an id `horkos read` lists. |
+| `messages.too-many-files` | The message attaches more than `messages.max_files` files, or that is 0. | Post the rest in another message, or raise `messages.max_files`. |
+| `messages.unknown-file` | There's no file by that id to attach. | Upload it to the room first (`POST /api/rooms/R-1/files`), then attach the id it returns. |
+| `messages.duplicate-file` | The message attaches a file twice, such as `F-12` and `12`. | Attach each file once. |
+| `messages.file-elsewhere` | The file belongs to another room. | Upload it to this room, then attach the new id. |
 | `threads.bad-history` | The server won't start: the thread events can't have happened. | Run `horkos ledger check`, and report the event's seq. |
 
 Every code has its own section in [Errors](errors.md#threads).

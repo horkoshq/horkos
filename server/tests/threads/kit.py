@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, TypedDict
 
 from horkos.config import MessagesSection, ThreadsSection
+from horkos.files import FileBook
 from horkos.ledger import EventFilter, LedgerStore, StoredEvent
 from horkos.rooms import RoomService, load_book
 from horkos.threads import (
@@ -33,6 +34,12 @@ class Who(TypedDict):
 
 
 WHO: Who = {"by": "dana", "via": "token"}
+NO_FILES = FileBook()
+
+
+def no_files() -> FileBook:
+    """The file book of a ledger with no file in it, for a thread service's file_book."""
+    return NO_FILES
 
 
 def settings(messages: dict[str, Any] | None = None, **threads: Any) -> Settings:
@@ -66,7 +73,7 @@ def books_in(
                                    rooms_kit.ZONE, load_book(store.reader))  # fmt: skip
         found = load_threads(store.reader, room_service.book)
         thread_service = ThreadService(store, room_service, settings(messages, **threads), clock,
-                                       found)  # fmt: skip
+                                       found, file_book=no_files)  # fmt: skip
         yield Books(room_service, thread_service, store, clock)
     finally:
         store.close()

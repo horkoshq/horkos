@@ -42,11 +42,11 @@ def test_start_logs_the_counts(tmp_path: Path, logs: Logs) -> None:
     store = LedgerStore.create(tmp_path / "ledger.db", clock=clock)
     try:
         rooms = start_rooms(store, rooms_kit.settings(), clock, rooms_kit.ZONE)
-        service = start_threads(store, rooms, kit.settings(), clock)
+        service = start_threads(store, rooms, kit.settings(), clock, kit.no_files)
         service.handle(kit.open_thread("R-1", "A"))
         service.handle(kit.open_thread("R-1", "B"))
         service.handle(kit.complete("R-1", "b"))
-        again = start_threads(store, rooms, kit.settings(), clock)
+        again = start_threads(store, rooms, kit.settings(), clock, kit.no_files)
     finally:
         store.close()
     assert again.book == service.book
@@ -72,7 +72,7 @@ def test_start_refuses_an_impossible_history(tmp_path: Path) -> None:
             seq = work.append(NewEvent("thread:R-7/x", "thread.opened", "dana", payload)).seq
         rooms = start_rooms(store, rooms_kit.settings(start_with_one=False), clock, rooms_kit.ZONE)
         with pytest.raises(ReplayError) as refused:
-            start_threads(store, rooms, kit.settings(), clock)
+            start_threads(store, rooms, kit.settings(), clock, kit.no_files)
     finally:
         store.close()
     assert refused.value.seq == seq

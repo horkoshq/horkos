@@ -91,7 +91,7 @@ Each log record's `event` names what kind of thing happened. Names are stable: f
 | `threads.completed` | info | horkos.threads | A thread was completed: the room and thread ids, by, via, and has\_reason. Never its title, tags or reason. |
 | `threads.reopened` | info | horkos.threads | A thread was reopened: the room and thread ids, by, via, and has\_reason. Never its title, tags or reason. |
 | `threads.listener_failed` | error | horkos.threads | Code told of a thread change or a post raised: the error, the room and the thread. The change stands, and the next listener is still told. |
-| `messages.posted` | info | horkos.threads | A message was posted: the room and thread ids, the message's id, by, via, and chars, its length. Never its text. |
+| `messages.posted` | info | horkos.threads | A message was posted: the room and thread ids, the message's id, by, via, chars, its length, and files, how many it attaches. Never its text, and never a file's id or name. |
 | `files.stored` | info | horkos.files | A file was kept: the first 12 digits of its SHA-256, its size in bytes, its kind, and existed, true when the same bytes were kept already. Never its name. |
 | `files.refused` | info | horkos.files | A file wasn't kept: the code, such as files.too-large, and its size so far in bytes. Nothing of it is left behind. Never its name. |
 | `files.incoming_cleared` | info | horkos.files | The store removed uploads that never finished, left in files/incoming/ by a stop or a crash, as it opened: how many. |

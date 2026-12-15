@@ -181,7 +181,8 @@ class HorkosConfig(ConfigModel):
     changes need a reason."""
 
     messages: MessagesSection = Field(default_factory=MessagesSection)
-    """The posts in a thread: how their ids are shown, and how long one may be."""
+    """The posts in a thread: how their ids are shown, how long one may be, and how many files one
+    may attach."""
 
     files: FilesSection = Field(default_factory=FilesSection)
     """The files people attach: the largest one kept, which kinds are kept, the longest name,

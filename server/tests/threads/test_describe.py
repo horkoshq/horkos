@@ -1,5 +1,6 @@
 """How threads and messages are shown: their JSON, the list's order, and their tones."""
 
+from horkos.files import FileBook
 from horkos.ledger import StoredEvent
 from horkos.output import ToneName
 from horkos.rooms import EMPTY as NO_ROOMS
@@ -48,10 +49,10 @@ def test_a_thread_as_json() -> None:
 
 
 def test_a_message_as_json_with_the_prefix_of_now() -> None:
-    assert message_json(message(1042), "MSG") == {
+    assert message_json(message(1042), "MSG", FileBook()) == {
         "id": "MSG-1042", "seq": 1042, "room": "R-2", "thread": "checkout-api", "by": "dana",
         "via": "token", "at": "2026-12-10T10:00:40.019000Z",
-        "text": "The retry path needs a test.",
+        "text": "The retry path needs a test.", "files": [],
     }  # fmt: skip
 
 

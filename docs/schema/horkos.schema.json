@@ -791,6 +791,16 @@
           "maximum": 200000,
           "minimum": 100,
           "type": "integer"
+        },
+        "max_files": {
+          "default": 10,
+          "description": "The most files one message attaches, from 0 to 50; 0 turns attachments off. A message is read whole, and a page of up to 200 messages shows every attached file's record, so the ceiling keeps a page small enough to read at once.",
+          "examples": [
+            10
+          ],
+          "maximum": 50,
+          "minimum": 0,
+          "type": "integer"
         }
       },
       "title": "MessagesSection",
@@ -1605,7 +1615,7 @@
     },
     "messages": {
       "$ref": "#/$defs/MessagesSection",
-      "description": "The posts in a thread: how their ids are shown, and how long one may be."
+      "description": "The posts in a thread: how their ids are shown, how long one may be, and how many files one may attach."
     },
     "files": {
       "$ref": "#/$defs/FilesSection",

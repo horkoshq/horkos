@@ -119,7 +119,7 @@ def thread_completed(thread: Thread) -> ThreadError:
 
 
 def message_key_reused(message: str) -> ThreadError:
-    return ThreadError(f"This Idempotency-Key posted {message}, with a different room, thread or "
-                       "text.", "send a new key for a new message, and reuse a key only to retry "
-                       "the same post.", "messages.key-reused", 409,
+    return ThreadError(f"This Idempotency-Key posted {message}, with a different room, thread, "
+                       "text or files.", "send a new key for a new message, and reuse a key only "
+                       "to retry the same post.", "messages.key-reused", 409,
                        {"message": message})  # fmt: skip

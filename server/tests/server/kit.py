@@ -71,11 +71,12 @@ def context_for(loaded: LoadedConfig, ledger: LedgerStore) -> ServerContext:
     no sweep, so a test's ledger holds only what it writes."""
     config = loaded.config
     rooms = RoomService(ledger, config.rooms, system_clock, UTC, load_book(ledger.reader))
-    book = load_threads(ledger.reader, rooms.book)
-    threads = ThreadService(ledger, rooms, Settings.of(config), system_clock, book)
     found = load_files(ledger.reader, rooms.book, config.files.id_prefix)
     store = FileStore.open(ledger.path.parent, config.files)
     files = FileService(ledger, rooms, store, FileSettings.of(config.files), found)
+    book = load_threads(ledger.reader, rooms.book)
+    threads = ThreadService(ledger, rooms, Settings.of(config), system_clock, book,
+                            file_book=lambda: files.book)  # fmt: skip
     return ServerContext(loaded, ledger, lambda: 0, VERSION, rooms=rooms, threads=threads,
                          files=files)  # fmt: skip
 
