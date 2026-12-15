@@ -97,6 +97,7 @@ from horkos.config.sections.engine import (
     FakeEngine,
     ManagedAgentsEngine,
 )
+from horkos.config.sections.files import FileKind, FilesSection
 from horkos.config.sections.logging import LoggingSection
 from horkos.config.sections.messages import MessagesSection
 from horkos.config.sections.models import Choice, ExtraModel, ModelsSection, Preset
@@ -159,8 +160,10 @@ __all__ = [
     "ExtraModel",
     "FakeEngine",
     "FileChange",
+    "FileKind",
     "FileProblem",
     "FileVersion",
+    "FilesSection",
     "HorkosConfig",
     "Identifier",
     "KeyFacts",

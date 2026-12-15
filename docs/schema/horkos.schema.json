@@ -579,6 +579,59 @@
       "title": "FakeEngine",
       "type": "object"
     },
+    "FilesSection": {
+      "additionalProperties": false,
+      "description": "The files people attach: how large one may be, which kinds are kept, and how long a name may be. Each file is kept once, named by the SHA-256 of its bytes, in the state folder.",
+      "properties": {
+        "max_bytes": {
+          "default": 26214400,
+          "description": "The largest file kept, in bytes, from 1024 (1 KiB) to 1073741824 (1 GiB): 26214400 is 25 MiB. An upload stops at the first byte past it, so a file too large costs neither disk nor time. Raising it lets bigger files in; from P1.3-6b each room's quota still caps the total.",
+          "examples": [
+            26214400
+          ],
+          "maximum": 1073741824,
+          "minimum": 1024,
+          "type": "integer"
+        },
+        "kinds": {
+          "default": [
+            "image",
+            "pdf",
+            "text"
+          ],
+          "description": "Which kinds of file are kept: any of image (PNG, JPEG, GIF and WebP), pdf and text (UTF-8), each listed once, at least one. A kind left out is refused, with a fix that names this key. Turning a kind off later never removes a file already kept. HTML and SVG are kept only as text, shown as plain text and never run.",
+          "examples": [
+            [
+              "image",
+              "text"
+            ]
+          ],
+          "items": {
+            "enum": [
+              "image",
+              "pdf",
+              "text"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "name_max_chars": {
+          "default": 120,
+          "description": "The longest file name, in characters (code points), from 16 to 255. The name is shown and used when the file is downloaded; it never names a file on disk.",
+          "examples": [
+            120
+          ],
+          "maximum": 255,
+          "minimum": 16,
+          "type": "integer"
+        }
+      },
+      "title": "FilesSection",
+      "type": "object"
+    },
     "LoggingSection": {
       "additionalProperties": false,
       "description": "How much Horkos logs, and how long it keeps the log files in the state folder's logs folder. HORKOS_LOG_LEVEL and --log-level override level and console_level.",
@@ -1532,6 +1585,10 @@
     "messages": {
       "$ref": "#/$defs/MessagesSection",
       "description": "The posts in a thread: how their ids are shown, and how long one may be."
+    },
+    "files": {
+      "$ref": "#/$defs/FilesSection",
+      "description": "The files people attach: the largest one kept, which kinds are kept, and the longest name."
     },
     "agents": {
       "allOf": [

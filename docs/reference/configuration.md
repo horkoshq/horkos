@@ -25,6 +25,7 @@ read [Configuration](../get-started/configuration.md). Editors check the file ag
 | [`rooms`](#rooms) | no | How rooms are named, how long their titles and reasons may be, how many can be active at once, whether the first one opens by itself, and which changes need a reason. |
 | [`threads`](#threads) | no | The conversations inside a room: the title of every room's main thread, how long titles, ids and reasons may be, how many threads can be open, which tags they may carry, and which changes need a reason. |
 | [`messages`](#messages) | no | The posts in a thread: how their ids are shown, and how long one may be. |
+| [`files`](#files) | no | The files people attach: the largest one kept, which kinds are kept, and the longest name. |
 | [`agents`](#agents) | yes | The agents in the room, each with the role file it follows. |
 | [`engine`](#engine) | no | What runs the agents' sessions. It defaults to claude-code. |
 | [`models`](#models) | no | The model and effort level each agent runs at: a default, presets, and a choice for a role. An agent can override them too. |
@@ -837,6 +838,47 @@ messages:
   max_chars: 20000
 ```
 
+## files
+
+The files people attach: the largest one kept, which kinds are kept, and the longest name.
+
+- **Type:** section
+- **Required:** no
+
+### `files.max_bytes`
+
+The largest file kept, in bytes, from 1024 (1 KiB) to 1073741824 (1 GiB): 26214400 is 25 MiB. An upload stops at the first byte past it, so a file too large costs neither disk nor time. Raising it lets bigger files in; from P1.3-6b each room's quota still caps the total.
+
+- **Type:** whole number, 1024 to 1073741824
+- **Default:** `26214400`
+- **Environment:** `HORKOS_FILES__MAX_BYTES`
+
+```yaml
+files:
+  max_bytes: 26214400
+```
+
+### `files.kinds`
+
+Which kinds of file are kept: any of image (PNG, JPEG, GIF and WebP), pdf and text (UTF-8), each listed once, at least one. A kind left out is refused, with a fix that names this key. Turning a kind off later never removes a file already kept. HTML and SVG are kept only as text, shown as plain text and never run.
+
+- **Type:** list, at least 1 item
+- **Default:** `['image', 'pdf', 'text']`
+- **Environment:** not settable from the environment
+
+### `files.name_max_chars`
+
+The longest file name, in characters (code points), from 16 to 255. The name is shown and used when the file is downloaded; it never names a file on disk.
+
+- **Type:** whole number, 16 to 255
+- **Default:** `120`
+- **Environment:** `HORKOS_FILES__NAME_MAX_CHARS`
+
+```yaml
+files:
+  name_max_chars: 120
+```
+
 ## agents
 
 The agents in the room, each with the role file it follows.
@@ -1388,6 +1430,13 @@ threads:
 messages:
   id_prefix: M
   max_chars: 20000
+files:
+  max_bytes: 26214400
+  kinds:
+    - image
+    - pdf
+    - text
+  name_max_chars: 120
 agents:
   - id: lead
     name: Lead
