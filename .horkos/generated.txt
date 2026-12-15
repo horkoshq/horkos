@@ -73,3 +73,9 @@ docs/reference/roles/.nav.yml | uv run --project server --locked python scripts/
 # both after adding a code or an event; never edit them by hand.
 docs/reference/errors.md | uv run --project server --locked python -m horkos.errors.docs
 docs/reference/log-events.md | uv run --project server --locked python -m horkos.errors.docs
+
+# The code map, written from the code by scripts/code_map.py: every package and module, what each
+# is for, offers and uses. It changes only when the code's shape does; never edit it by hand, run
+# `just code-map`. `*` matches a leading dot too, but .nav.yml doesn't end in .md: it has its own line.
+docs/contributing/code-map/*.md | uv run --no-project python scripts/code_map.py
+docs/contributing/code-map/.nav.yml | uv run --no-project python scripts/code_map.py

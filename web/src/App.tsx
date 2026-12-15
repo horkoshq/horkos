@@ -1,3 +1,4 @@
+// The web app's root component: for now, a placeholder page.
 export function App() {
   return (
     <main>

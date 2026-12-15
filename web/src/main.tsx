@@ -1,3 +1,4 @@
+// The web app's entry point: it renders App into index.html's #root element.
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
