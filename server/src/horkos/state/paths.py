@@ -34,7 +34,7 @@ https://support.apple.com/guide/disk-utility/file-system-formats-dsku19ed921c/ma
 
 import os
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 RESERVED = frozenset(
@@ -135,14 +135,26 @@ def long_path_problem(
 ) -> PathTooLong | None:
     """The longest path Horkos would use in `folder`, with `ledger`, over Windows' limit while long
     paths are off, or None. The registry is read only when a path is over the limit."""
-    if platform != "win32":
-        return None
     ledger_side = ledger.with_name(ledger.name + LONGEST_SUFFIX)
     checks = (
         (folder, FOLDER_LIMIT),
         (folder / LONGEST_NAME, FILE_LIMIT),
         (ledger_side, FILE_LIMIT),
     )
+    return path_too_long(checks, platform=platform, enabled=enabled)
+
+
+def path_too_long(
+    checks: Iterable[tuple[Path, int]],
+    *,
+    platform: str = sys.platform,
+    enabled: Callable[[], bool] = long_paths_enabled,
+) -> PathTooLong | None:
+    """The first of `checks`, each a path and its limit (FOLDER_LIMIT or FILE_LIMIT), over that
+    limit on Windows while long paths are off, or None. The registry is read only when a path is
+    over its limit. horkos.files checks its own longest paths with it."""
+    if platform != "win32":
+        return None
     for path, limit in checks:
         length = len(str(path.absolute()))
         if length > limit and not enabled():

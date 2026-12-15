@@ -91,6 +91,7 @@ def test_codes_are_unique_across_both_tables() -> None:
         "repo_codes.py",
         "room_codes.py",
         "thread_codes.py",
+        "file_codes.py",
     )
     source = "".join((SOURCE / "errors" / each).read_text(encoding="utf-8") for each in files)
     written = re.findall(r'entry\("([a-z0-9.-]+)"', source)

@@ -4,8 +4,9 @@ file, runs a server whose automatic backup is stuck, or runs automatic backups b
 Run from the server folder: python -m tests.backups.automatic.other_process MODE STATE CONFIG OUT.
 - hold: takes backup.lock, records and writes a .partial as a live automatic run does, prints
   "holding", and waits for a line on stdin, at most a minute;
-- stuck: serves an app whose automatic backup never finishes, stops it with a 0.5 s timeout,
-  prints "stopped <seconds> <thread alive>", and exits with the backup's thread still running;
+- stuck: serves an app whose automatic backup never finishes, waits until the backup is inside
+  write_archive, stops it with a 0.5 s timeout, prints "stopped <seconds> <thread alive>", and
+  exits with the backup's thread still running;
 - runs N: makes N automatic backups, adding an event before each, and records in OUT/overlap any
   moment two processes were inside create_backup at once.
 Each waits at most a minute, so a test that fails never leaves one behind.
@@ -14,6 +15,7 @@ Each waits at most a minute, so a test that fails never leaves one behind.
 import asyncio
 import os
 import sys
+import threading
 import time
 from datetime import UTC
 from pathlib import Path
@@ -51,8 +53,11 @@ def hold(state: Path, out: Path) -> None:
 def stuck(found: Job) -> None:
     from aiohttp import web
 
+    entered = threading.Event()
+
     def never(*args: object) -> None:
         print("started", flush=True)
+        entered.set()
         time.sleep(60)
 
     create.write_archive = never  # type: ignore[assignment]
@@ -62,11 +67,12 @@ def stuck(found: Job) -> None:
         scheduler = install(app, found, 0.5, first_check=0)
         runner = web.AppRunner(app)
         await runner.setup()
-        while scheduler.thread is None or not scheduler.thread.is_alive():
-            await asyncio.sleep(0.01)
-        await asyncio.sleep(0.2)
+        # Waiting on the thread being alive isn't enough: on a slow runner, the backup's work
+        # before write_archive can outlast any fixed pause, and the stop then comes first.
+        await asyncio.to_thread(entered.wait, 60)
         began = time.monotonic()
         await runner.cleanup()
+        assert scheduler.thread is not None
         alive = scheduler.thread.is_alive()
         print(f"stopped {time.monotonic() - began:.3f} {alive}", flush=True)
 

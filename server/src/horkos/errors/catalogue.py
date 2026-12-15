@@ -7,6 +7,7 @@ never changes meaning: retire it rather than reuse it. Bug entries end with how 
 from horkos.errors.access_codes import ACCESS_ENTRIES
 from horkos.errors.backup_codes import AUTO_BACKUP_ENTRIES
 from horkos.errors.entry import REPORT, ErrorCode, entry
+from horkos.errors.file_codes import FILE_ENTRIES
 from horkos.errors.repo_codes import REPO_ENTRIES
 from horkos.errors.room_codes import ROOM_ENTRIES
 from horkos.errors.thread_codes import THREAD_ENTRIES
@@ -350,6 +351,7 @@ ENTRIES: dict[str, ErrorCode] = dict((
     *REPO_ENTRIES,
     *ROOM_ENTRIES,
     *THREAD_ENTRIES,
+    *FILE_ENTRIES,
 ))
 # fmt: on
 """Every code but the config's, by code."""

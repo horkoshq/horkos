@@ -60,6 +60,34 @@ def extra(*items: dict[str, Any], **choice: Any) -> Data:
     return models(extra_models=list(items), default=choice or {"preset": "balanced"})
 
 
+def files(name: str, key: str, value: object, valid: bool = True) -> Case:
+    keys = f"files.{key}"
+    return (ok if valid else bad)(f"files {name}", keys, setting(keys, value))
+
+
+FILES_CASES: list[Case] = [
+    ok("files empty", "files", setting("files", {})),
+    bad("files a list", "files", setting("files", ["text"])),
+    bad("unknown files key", "files", setting("files.quota", 10)),
+    files("max_bytes 1024", "max_bytes", 1024),
+    files("max_bytes 1 GiB", "max_bytes", 1_073_741_824),
+    files("max_bytes 1023", "max_bytes", 1023, valid=False),
+    files("max_bytes past 1 GiB", "max_bytes", 1_073_741_825, valid=False),
+    files("max_bytes text", "max_bytes", "1024", valid=False),
+    files("kinds one", "kinds", ["text"]),
+    files("kinds all", "kinds", ["image", "pdf", "text"]),
+    files("kinds none", "kinds", [], valid=False),
+    files("kinds twice", "kinds", ["pdf", "pdf"], valid=False),
+    files("kinds html", "kinds", ["html"], valid=False),
+    files("kinds a word", "kinds", "text", valid=False),
+    files("name_max_chars 16", "name_max_chars", 16),
+    files("name_max_chars 255", "name_max_chars", 255),
+    files("name_max_chars 15", "name_max_chars", 15, valid=False),
+    files("name_max_chars 256", "name_max_chars", 256, valid=False),
+]
+"""files: each key's valid values and each rule broken."""
+
+
 CASES: list[Case] = [
     # The whole file.
     ok("minimal", "project operator repos agents", minimal()),
@@ -110,6 +138,7 @@ CASES: list[Case] = [
     *BACKUPS_CASES,
     *ROOMS_CASES,
     *THREADS_CASES,
+    *FILES_CASES,
     # agents
     bad("no agents", "agents", setting("agents", REMOVE)),
     bad("empty agents", "agents", agents()),

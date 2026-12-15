@@ -29,6 +29,7 @@ WRITES_OTHER_FILES = {
     SOURCE / "horkos" / "access" / "token_file.py": "the access token, in the state folder",
     SOURCE / "horkos" / "logs" / "files.py": "the log files, in the state folder's logs folder",
     SOURCE / "horkos" / "errors" / "docs.py": "the generated errors and log events pages in docs/",
+    SOURCE / "horkos" / "durable.py": "new owner-only files and os.replace, for backups and files",
     SOURCE / "horkos" / "backups": "backup files, a restore's staging and journal, and show's "
     "config snapshot, which is written only into an empty folder, never over horkos.yaml",
 }

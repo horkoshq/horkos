@@ -12,6 +12,7 @@ from horkos.config.model_choice import check_choices
 from horkos.config.sections.agents import Agent, Agents
 from horkos.config.sections.backups import BACKUPS_RULE_SCHEMA, BackupsSection
 from horkos.config.sections.engine import ClaudeCodeEngine, Engine
+from horkos.config.sections.files import FilesSection
 from horkos.config.sections.logging import LoggingSection
 from horkos.config.sections.messages import MessagesSection
 from horkos.config.sections.models import ModelsSection
@@ -170,6 +171,10 @@ class HorkosConfig(ConfigModel):
 
     messages: MessagesSection = Field(default_factory=MessagesSection)
     """The posts in a thread: how their ids are shown, and how long one may be."""
+
+    files: FilesSection = Field(default_factory=FilesSection)
+    """The files people attach: the largest one kept, which kinds are kept, and the longest
+    name."""
 
     agents: Agents = Field(json_schema_extra=AGENT_RULES_SCHEMA)
     """The agents in the room, each with the role file it follows."""

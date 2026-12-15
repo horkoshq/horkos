@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from horkos.logs.backup_events import AUTO_BACKUP_EVENTS
+from horkos.logs.file_events import FILE_EVENTS
 from horkos.logs.room_events import ROOM_EVENTS
 from horkos.logs.thread_events import MESSAGE_EVENTS, THREAD_EVENTS
 
@@ -169,3 +170,5 @@ for name, level, text in THREAD_EVENTS:
     r(name, level, "horkos.threads", text)
 for name, level, text in MESSAGE_EVENTS:
     r(name, level, "horkos.threads", text)
+for name, level, text in FILE_EVENTS:
+    r(name, level, "horkos.files", text)
