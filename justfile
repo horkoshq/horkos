@@ -60,9 +60,9 @@ typecheck: server-typecheck web-typecheck
 [parallel]
 test: server-test web-test desktop-test scripts-test
 
-# Check the 500-line rule, the design file hashes and the ADRs, build the docs site, check the examples, and run lint, typecheck and test for the server, web, desktop and scripts, all at once: none reads what another writes
+# Check the 500-line rule, the design file hashes, the ADRs and the agent skills, build the docs site, check the examples, and run lint, typecheck and test for the server, web, desktop and scripts, all at once: none reads what another writes
 [parallel]
-check: check-lines check-hashes check-adrs docs-build examples-check lint typecheck test
+check: check-lines check-hashes check-adrs check-skills docs-build examples-check lint typecheck test
 
 # Build the server packages, the web bundle and the desktop app
 [parallel]
@@ -140,6 +140,11 @@ check-hashes:
 # Fail if an ADR in docs/adr/ is misnamed, misnumbered or malformed, or missing from the index or nav
 check-adrs:
     uv run --no-project python scripts/adr_check.py
+
+# Fail if an agent skill in .claude/skills/ is malformed, names a path, link or recipe that isn't
+# there, or is missing from AGENTS.md
+check-skills:
+    uv run --no-project python scripts/skills_check.py
 
 # The private term scan reads a list kept outside the repository, so `check` and CI leave it out.
 # With no list set, both recipes skip and pass. See "Private term scan" in CONTRIBUTING.md.

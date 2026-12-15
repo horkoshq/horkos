@@ -48,9 +48,11 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 
-# Personal settings and local state. The shared .claude/settings.json is tracked.
+# Personal settings and local state. The shared .claude/settings.json and the agent skills in
+# .claude/skills/ are tracked: see docs/contributing/skills.md.
 .claude/*
 !.claude/settings.json
+!.claude/skills/
 
 # Always tracked: these rules come last so nothing above can ignore them
 !uv.lock
