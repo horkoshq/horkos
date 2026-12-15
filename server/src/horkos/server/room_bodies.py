@@ -28,7 +28,7 @@ from horkos.rooms.history import MAX_LIMIT
 from horkos.rooms.model import STATUS_ORDER, Status
 
 KEY_SHAPE = re.compile(r"[\x21-\x7e]{1,64}")
-TAG = re.compile(r'\s*(W/)?"([\x21\x23-\x7e]*)"\s*')
+TAG = re.compile(r'(W/)?"([\x21\x23-\x7e]*)"')
 NUMBER = re.compile(r"[1-9][0-9]{0,18}")
 CHANGES: dict[str, type[Change]] = {"pause": Pause, "resume": Resume, "end": End}
 
@@ -111,7 +111,7 @@ def if_match(request: web.Request) -> tuple[int, ...] | None:
         return None
     revisions: list[int] = []
     for part in value.split(","):
-        tag = TAG.fullmatch(part)
+        tag = TAG.fullmatch(part.strip())
         if tag is None:
             raise BadRequestError('If-Match must be * or entity tags, such as "418".')
         if tag.group(1) is None and NUMBER.fullmatch(tag.group(2)):

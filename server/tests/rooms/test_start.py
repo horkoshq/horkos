@@ -87,9 +87,10 @@ def impossible(path: Path) -> None:
 
 def test_an_impossible_history_raises_with_its_seq(tmp_path: Path) -> None:
     """The danger: Horkos guessing a room's state from a history that can't be right."""
-    impossible(tmp_path / "ledger.db")
-    with pytest.raises(ReplayError) as caught:
-        start(tmp_path / "ledger.db")
+    path = tmp_path / "ledger.db"
+    impossible(path)
+    with LedgerStore.open(path) as store, pytest.raises(ReplayError) as caught:
+        start_rooms(store, kit.settings(), kit.FakeClock(), kit.ZONE)
     assert caught.value.seq == 1
     assert caught.value.what == ("The ledger's room history is impossible at event 1: it "
                                  "changes room:R-9, a room that doesn't exist.")  # fmt: skip
