@@ -96,3 +96,8 @@ Each log record's `event` names what kind of thing happened. Names are stable: f
 | `files.refused` | info | horkos.files | A file wasn't kept: the code, such as files.too-large, and its size so far in bytes. Nothing of it is left behind. Never its name. |
 | `files.incoming_cleared` | info | horkos.files | The store removed uploads that never finished, left in files/incoming/ by a stop or a crash, as it opened: how many. |
 | `files.stray` | warning | horkos.files | Something in files/sha256/ isn't a stored file, so it's ignored: how many. It wasn't put there by Horkos; move it out while no server runs. |
+| `files.loaded` | info | horkos.files | The server read its file records from the ledger at start: how many files, in how many rooms, and the bytes they name, each distinct file once. |
+| `files.recorded` | info | horkos.files | A file was recorded for a room: its id, the room, its size, its kind, existed, true when its bytes were stored already, by and via. Never its name. |
+| `files.swept` | info | horkos.files | At start, stored files no record names were removed: how many, and their bytes. They're left by uploads refused after their bytes were kept. |
+| `files.missing` | warning | horkos.files | At start, files the ledger records aren't in files/sha256/: how many. The server starts; restore the state folder from a backup to get them back. |
+| `files.listener_failed` | error | horkos.files | Code told of a recorded file raised: the error, the room and the file's id. The record stands, and the next listener is still told. |

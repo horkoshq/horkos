@@ -11,7 +11,7 @@ The ledger: the append-only record of everything that happens in a room, in SQLi
 
 **Depends on:** backup_names, config, json_data, logs, output, state.
 
-**Used by:** backups, cli, rooms, server, state, threads.
+**Used by:** backups, cli, files, rooms, server, state, threads.
 
 **Tests:** [`server/tests/ledger/`](https://github.com/horkoshq/horkos/tree/main/server/tests/ledger/)
 

@@ -9,7 +9,7 @@ description: "horkos.server: The room server: the HTTP server that the web app, 
 
 The room server: the HTTP server that the web app, the desktop app and the CLI talk to.
 
-**Depends on:** access, backups, config, horkos, json_data, ledger, logs, output, repos, rooms, state, threads.
+**Depends on:** access, backups, config, files, horkos, json_data, ledger, logs, output, repos, rooms, state, threads.
 
 **Used by:** access, cli.
 
@@ -21,8 +21,9 @@ The room server: the HTTP server that the web app, the desktop app and the CLI t
 | [`server/access_token.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/server/access_token.py) | make_token(): the access token a starting server writes before it listens. | `make_token` | access, config, logs, output |
 | [`server/app.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/server/app.py) | create_app(): the room server's app, built and nothing else: no I/O, no listening. | `create_app` | access, backups, repos |
 | [`server/auth_routes.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/server/auth_routes.py) | The /api/auth routes and the sign-in page: how the CLI makes sign-in codes, how a browser turns one into a session, signs out, and how the token is rotated. | `page`, `make_code`, `start_session`, `who`, `sign_out`, `rotate`, `add_auth_routes` | access |
+| [`server/books.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/server/books.py) | start_books: the room server's three books, started in order from the ledger; and ServeError, why the server can't start. | `ServeError`, `Books`, `start_books` | config, files, json_data, ledger, output, rooms, state, threads |
 | [`server/commands.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/server/commands.py) | horkos serve: start the room server on this machine. | `LogLevel`, `LogFormatChoice`, `serve_command`, `register` | config, logs, output, state |
-| [`server/context.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/server/context.py) | ServerContext, what every route needs, and the typed keys that hold it on the app and requests. | `ServerContext`, `ServeError`, `open_context`, `RequestFacts`, `WebSockets` | access, config, horkos, json_data, ledger, logs, output, rooms, threads |
+| [`server/context.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/server/context.py) | ServerContext, what every route needs, and the typed keys that hold it on the app and requests. | `ServerContext`, `open_context`, `RequestFacts`, `WebSockets` | access, config, files, horkos, ledger, logs, output, rooms, threads |
 | [`server/lifecycle.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/server/lifecycle.py) | run_server(): lock the state folder, open the ledger, write the access token, listen, wait for a stop request, stop. | `ServeOptions`, `listen_plan`, `serve`, `run_server`, `starting` | access, config, logs, repos |
 | [`server/listeners.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/server/listeners.py) | Where the server listens: TCP on loopback, a Unix socket, TLS, and the checks on their files. | `ListenPlan`, `check_loopback`, `tls_context`, `prepare_socket`, `remove_socket`, `start_listeners` | config |
 | [`server/logs.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/server/logs.py) | The access log: one request.completed record per response, chosen field by field. | `AccessLogger` | logs |

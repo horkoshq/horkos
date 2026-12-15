@@ -50,6 +50,8 @@ CANT_EXPRESS = {
     "main-title-fits": "threads.main_title is a title threads accept: no control character, and "
     "no longer than threads.title_max_chars.",
     "message-prefix-not-room-prefix": "messages.id_prefix isn't the same as rooms.id_prefix.",
+    "file-prefix-unique": "files.id_prefix is neither rooms.id_prefix nor messages.id_prefix.",
+    "quota-holds-a-file": "files.room_quota_bytes is at least files.max_bytes.",
     "addresses-valid": "Each IPv6 address in server.allowed_hosts and server.allowed_origins is "
     "a real address, and each entry of server.trusted_proxies is a real address or a CIDR "
     "range with no bits set after its prefix.",

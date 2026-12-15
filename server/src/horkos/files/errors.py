@@ -3,11 +3,23 @@ catalogue (horkos.errors.file_codes) and the HTTP status the upload route answer
 
 Each function below makes one refusal, so every message is written once. None holds a file's
 bytes, and none is ever logged: a message can hold the file's name, which is what a person typed.
+
+A room past its quota is 413 Content Too Large: RFC 9110 15.5.14 says it means "the server is
+refusing to process a request because the request content is larger than the server is willing
+or able to process", and what it's willing to take is what the room has left. It isn't temporary
+in the sense of a time to retry after, so it's sent with no Retry-After. An ended room and a
+reused Idempotency-Key are 409 Conflict (15.5.10): "a conflict with the current state of the
+target resource" that "the user might be able to resolve". The Idempotency-Key draft (revision
+-09, 21 Nov 2026) suggests 422 for a reused key; Horkos answers 409, as rooms and threads do.
+Sources, checked 14 Dec 2026: https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.14,
+https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.10 and
+https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/.
 """
 
 from collections.abc import Iterable
 
 MIB = 1024 * 1024
+ENDED_FIX = "an ended room stays for the record: read it, or open a new room with horkos rooms new."
 FORMATS = {"image": "PNG, JPEG, GIF or WebP images", "pdf": "PDFs", "text": "UTF-8 text"}
 """How each kind in files.kinds is named in a fix."""
 
@@ -27,10 +39,15 @@ def kept(kinds: Iterable[str]) -> str:
     return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
 
 
+def mib(size: int) -> str:
+    """`size` in MiB and bytes, as people read it: "25 MiB (26214400 bytes)"."""
+    shown = f"{size / MIB:.{2 if size >= MIB else 4}f}".rstrip("0").rstrip(".")
+    return f"{shown} MiB ({size} bytes)"
+
+
 def too_large(limit: int) -> FileRefused:
-    mib = f"{limit / MIB:.{2 if limit >= MIB else 4}f}".rstrip("0").rstrip(".")
     return FileRefused(
-        f"The file is larger than files.max_bytes, {mib} MiB ({limit} bytes).",
+        f"The file is larger than files.max_bytes, {mib(limit)}.",
         "send a smaller file, or raise files.max_bytes in horkos.yaml, then restart the server.",
         "files.too-large", 413,
     )  # fmt: skip
@@ -69,3 +86,24 @@ def disk_full() -> FileRefused:
     return FileRefused("The disk holding the state folder is full, so the file wasn't kept.",
                        "free some space on that disk, then send the file again.",
                        "files.disk-full", 507)  # fmt: skip
+
+
+def room_ended(room: str) -> FileRefused:
+    return FileRefused(f"{room} has ended, so it takes no new file.", ENDED_FIX,
+                       "files.room-ended", 409)  # fmt: skip
+
+
+def room_full(room: str, usage: int, quota: int, size: int) -> FileRefused:
+    return FileRefused(
+        f"{room} holds {mib(usage)} of files.room_quota_bytes, {mib(quota)}, so this file, "
+        f"{mib(size)}, doesn't fit.",
+        "upload it to another room, or raise files.room_quota_bytes in horkos.yaml, then restart "
+        "the server.",
+        "files.room-full", 413,
+    )  # fmt: skip
+
+
+def key_reused(record: str) -> FileRefused:
+    return FileRefused(f"This Idempotency-Key recorded {record}, with a different room, file or "
+                       "name.", "send a new key for a new upload, and reuse a key only to retry "
+                       "the same upload.", "files.key-reused", 409)  # fmt: skip

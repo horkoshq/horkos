@@ -581,7 +581,7 @@
     },
     "FilesSection": {
       "additionalProperties": false,
-      "description": "The files people attach: how large one may be, which kinds are kept, and how long a name may be. Each file is kept once, named by the SHA-256 of its bytes, in the state folder.",
+      "description": "The files people attach: how large one may be, which kinds are kept, how long a name may be, what one room may hold, and how their ids are shown. Each file is kept once, named by the SHA-256 of its bytes, in the state folder.",
       "properties": {
         "max_bytes": {
           "default": 26214400,
@@ -627,6 +627,27 @@
           "maximum": 255,
           "minimum": 16,
           "type": "integer"
+        },
+        "room_quota_bytes": {
+          "default": 1073741824,
+          "description": "What one room may hold, in bytes, from 1048576 (1 MiB) to 1099511627776 (1 TiB): 1073741824 is 1 GiB. Each distinct file counts once, so the same file uploaded twice costs nothing more. At least max_bytes, or no file of the largest size could ever fit. Lowering it never removes a file: a room over its new quota takes no new file until it's back under.",
+          "examples": [
+            1073741824
+          ],
+          "maximum": 1099511627776,
+          "minimum": 1048576,
+          "type": "integer"
+        },
+        "id_prefix": {
+          "default": "F",
+          "description": "The letters before the number in every file id: F shows F-1042. 1 to 6 capital letters or digits, starting with a letter, and neither rooms.id_prefix nor messages.id_prefix, or F-3 could name two things. It's display only: the number is the file's place in the ledger, so changing the prefix changes how every file is shown, old ones included.",
+          "examples": [
+            "F",
+            "FILE"
+          ],
+          "pattern": "^[A-Z][A-Z0-9]{0,5}$",
+          "patternErrorMessage": "1 to 6 capital letters or digits, starting with a letter, such as F or FILE.",
+          "type": "string"
         }
       },
       "title": "FilesSection",
@@ -1588,7 +1609,7 @@
     },
     "files": {
       "$ref": "#/$defs/FilesSection",
-      "description": "The files people attach: the largest one kept, which kinds are kept, and the longest name."
+      "description": "The files people attach: the largest one kept, which kinds are kept, the longest name, what one room may hold, and how file ids are shown."
     },
     "agents": {
       "allOf": [

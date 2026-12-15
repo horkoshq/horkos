@@ -111,6 +111,17 @@ def _check_message_prefix(messages: str, rooms: str) -> None:
         )
 
 
+def _check_file_prefix(files: str, rooms: str, messages: str) -> None:
+    for section, other in (("rooms", rooms), ("messages", messages)):
+        if files == other:
+            raise PydanticCustomError(
+                "file_prefix_not_unique",
+                "files.id_prefix and {section}.id_prefix are both {prefix}, so {prefix}-3 could "
+                "name a file or something else. Give files another prefix, such as F.",
+                {"section": section, "prefix": files, "key_path": "files.id_prefix"},
+            )
+
+
 AGENT_RULES_SCHEMA: JsonDict = {
     # _check_reserved: no agent's id is a reserved word.
     "allOf": [{"items": {"properties": {"id": {"not": {"enum": list(RESERVED_IDS)}}}}}],
@@ -173,8 +184,8 @@ class HorkosConfig(ConfigModel):
     """The posts in a thread: how their ids are shown, and how long one may be."""
 
     files: FilesSection = Field(default_factory=FilesSection)
-    """The files people attach: the largest one kept, which kinds are kept, and the longest
-    name."""
+    """The files people attach: the largest one kept, which kinds are kept, the longest name,
+    what one room may hold, and how file ids are shown."""
 
     agents: Agents = Field(json_schema_extra=AGENT_RULES_SCHEMA)
     """The agents in the room, each with the role file it follows."""
@@ -199,5 +210,6 @@ class HorkosConfig(ConfigModel):
         _check_one_coordinator(self.agents)
         _check_handle(self.operator.handle, ids)
         _check_message_prefix(self.messages.id_prefix, self.rooms.id_prefix)
+        _check_file_prefix(self.files.id_prefix, self.rooms.id_prefix, self.messages.id_prefix)
         check_choices(self)
         return self

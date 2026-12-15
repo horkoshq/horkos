@@ -86,6 +86,8 @@ def test_every_key_in_order() -> None:
         "files.max_bytes",
         "files.kinds",
         "files.name_max_chars",
+        "files.room_quota_bytes",
+        "files.id_prefix",
         "agents",
         "agents[].id",
         "agents[].name",
