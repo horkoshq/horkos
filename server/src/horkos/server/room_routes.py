@@ -26,6 +26,7 @@ from collections.abc import Awaitable, Callable
 
 from aiohttp import web
 
+from horkos.files import FileRefused
 from horkos.logs import log_context
 from horkos.rooms import Create, RoomError, RoomService
 from horkos.rooms.describe import etag, ordered, room_json
@@ -38,14 +39,14 @@ from horkos.server.context import CONTEXT, REQUEST
 from horkos.server.problems import problem
 
 ROOMS, ROOM = "/api/rooms", "/api/rooms/{room}"
-type Route = Callable[[web.Request], Awaitable[web.Response]]
+type Route = Callable[[web.Request], Awaitable[web.StreamResponse]]
 
 
 def answered(route: Route) -> Route:
-    """`route`, with a request it can't read answered 400, and a refusal as its problem detail:
-    its code, its fix and its facts, such as the current revision for 412."""
+    """`route`, with a request it can't read answered 400, and a room's, thread's or file's refusal
+    as its problem detail: its code, its fix and its facts, such as the current revision for 412."""
 
-    async def answer(request: web.Request) -> web.Response:
+    async def answer(request: web.Request) -> web.StreamResponse:
         try:
             return await route(request)
         except bodies.BadRequestError as bad:
@@ -53,6 +54,9 @@ def answered(route: Route) -> Route:
         except RoomError as error:
             return problem(request, error.status, error.what, code=error.code,
                            extra={"fix": error.fix, **error.extra})  # fmt: skip
+        except FileRefused as error:
+            return problem(request, error.status, error.what, code=error.code,
+                           extra={"fix": error.fix})  # fmt: skip
 
     return answer
 

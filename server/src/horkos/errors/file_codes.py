@@ -1,7 +1,8 @@
 """The files' error codes, files.*: every refusal FileRefused carries (horkos.files.errors),
 each with the HTTP status the upload route answers with from P1.3-6c: too-large 413, empty 422,
 format-refused 415, name-mismatch 422, bad-name 422, disk-full 507, room-ended 409, room-full 413
-and key-reused 409; and files.bad-history, which stops the server's start.
+and key-reused 409; the routes' own, length-required 411, incomplete 400, not-found 404 and
+content-missing 404; and files.bad-history, which stops the server's start.
 """
 
 from horkos.errors.entry import REPORT, ErrorCode, entry
@@ -57,6 +58,23 @@ FILE_ENTRIES: tuple[tuple[str, ErrorCode], ...] = (
     entry("files.key-reused", "The Idempotency-Key recorded another file", "A retried upload "
           "must send the same room, the same bytes and the same name as the first.",
           ("A client reused a key for a new upload.",), ("send a new key for each new upload.",)),
+    entry("files.length-required", "The upload has no Content-Length", "An upload's size is "
+          "checked against files.max_bytes and the room's quota before any byte is read, so it "
+          "must say its length. A chunked body can't.", ("A client that streams the file "
+          "without knowing its size.",), ("send the file's length in Content-Length.",)),
+    entry("files.incomplete", "The upload ended early", "The body ended before as many bytes as "
+          "its Content-Length said, so nothing was kept.", ("The connection dropped.",
+          "The file changed or was cut off as it was sent."), ("send the whole file again.",)),
+    entry("files.not-found", "There's no such file", "A file is named by its id with the "
+          "current files.id_prefix, in any case, such as F-1042, or by its number alone. Anything "
+          "else, or a number that isn't a file's, names no file.", ("A mistyped id.", "The id "
+          "of a message or a room."), ("list a room's files with GET /api/rooms/{room}/files.",)),
+    entry("files.content-missing", "The file's bytes are missing", "The ledger records the "
+          "file, but files/sha256/ doesn't hold its bytes, so it can't be downloaded. The start "
+          "logs files.missing for each such file.", ("The files folder was removed, or restored "
+          "from an older copy.", "The disk lost the file."),
+          ("restore the state folder from a backup.", "horkos files check lists every missing "
+           "file.")),
     entry("files.bad-history", "The ledger's file history is impossible", "The file events in "
           "the ledger can't have happened, such as a file recorded for a room that doesn't "
           "exist, so the server won't start: Horkos never guesses which files a room holds.",

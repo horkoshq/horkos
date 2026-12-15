@@ -29,16 +29,22 @@ Later units add theirs to add_routes, so the whole surface of the server reads i
     GET    /api/rooms/{room}/threads/{thread}/messages  either  its messages (message_routes)
     POST   /api/rooms/{room}/threads/{thread}/messages  either  post one; Idempotency-Key
     GET    /api/messages/{message}                    either  one message by id or number
+    POST   /api/rooms/{room}/files?name=   either  upload a file (file_upload); Idempotency-Key
+    GET    /api/rooms/{room}/files         either  a room's files, newest first, usage and quota
+    GET    /api/files/{file}               either  one file's record by id or number (file_routes)
+    GET    /api/files/{file}/content       either  its bytes, always as a sandboxed download
 
 Who may call each is the access step's rule (horkos.server.middleware.access): every route not in
-its OPEN_ROUTES needs the access token or a session. /healthz is for the desktop app, a service
-manager and your proxy, and says nothing else: no version, no paths.
+its OPEN_ROUTES needs the access token or a session. Only the upload takes a body over
+server.max_request_bytes (horkos.server.middleware.limits). /healthz is for the desktop app, a
+service manager and your proxy, and says nothing else: no version, no paths.
 """
 
 from aiohttp import web
 
 from horkos.server.auth_routes import add_auth_routes
 from horkos.server.context import CONTEXT
+from horkos.server.file_routes import add_file_routes
 from horkos.server.message_routes import add_message_routes
 from horkos.server.problems import problem
 from horkos.server.repo_routes import add_repo_routes
@@ -63,3 +69,4 @@ def add_routes(app: web.Application) -> None:
     add_room_routes(app)
     add_thread_routes(app)
     add_message_routes(app)
+    add_file_routes(app)

@@ -31,7 +31,7 @@ The code leads to its section here. The id leads to the error's record in the lo
 | [Rooms](#rooms) | 9 |
 | [Threads](#threads) | 16 |
 | [Messages](#messages) | 5 |
-| [Files](#files) | 10 |
+| [Files](#files) | 14 |
 | [Checks](#check) | 7 |
 | [Sample repo](#sample) | 1 |
 | [Engines](#engine) | 10 |
@@ -2798,6 +2798,20 @@ What to do:
 
 - Rename the file as the message says, then send it again.
 
+### `files.content-missing` {#files-content-missing}
+
+**The file's bytes are missing.** The ledger records the file, but files/sha256/ doesn't hold its bytes, so it can't be downloaded. The start logs files.missing for each such file.
+
+Why it happens:
+
+- The files folder was removed, or restored from an older copy.
+- The disk lost the file.
+
+What to do:
+
+- Restore the state folder from a backup.
+- Horkos files check lists every missing file.
+
 ### `files.disk-full` {#files-disk-full}
 
 **The state folder's disk is full.** The disk ran out of space while the file was written, so nothing of it was kept.
@@ -2839,6 +2853,19 @@ What to do:
 - Save text as UTF-8.
 - Add the kind to files.kinds in horkos.yaml, then restart the server.
 
+### `files.incomplete` {#files-incomplete}
+
+**The upload ended early.** The body ended before as many bytes as its Content-Length said, so nothing was kept.
+
+Why it happens:
+
+- The connection dropped.
+- The file changed or was cut off as it was sent.
+
+What to do:
+
+- Send the whole file again.
+
 ### `files.key-reused` {#files-key-reused}
 
 **The Idempotency-Key recorded another file.** A retried upload must send the same room, the same bytes and the same name as the first.
@@ -2850,6 +2877,18 @@ Why it happens:
 What to do:
 
 - Send a new key for each new upload.
+
+### `files.length-required` {#files-length-required}
+
+**The upload has no Content-Length.** An upload's size is checked against files.max\_bytes and the room's quota before any byte is read, so it must say its length. A chunked body can't.
+
+Why it happens:
+
+- A client that streams the file without knowing its size.
+
+What to do:
+
+- Send the file's length in Content-Length.
 
 ### `files.name-mismatch` {#files-name-mismatch}
 
@@ -2864,6 +2903,19 @@ What to do:
 
 - Rename the file to the ending the message gives.
 - Upload the file you meant.
+
+### `files.not-found` {#files-not-found}
+
+**There's no such file.** A file is named by its id with the current files.id\_prefix, in any case, such as F-1042, or by its number alone. Anything else, or a number that isn't a file's, names no file.
+
+Why it happens:
+
+- A mistyped id.
+- The id of a message or a room.
+
+What to do:
+
+- List a room's files with GET /api/rooms/{room}/files.
 
 ### `files.room-ended` {#files-room-ended}
 

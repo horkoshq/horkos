@@ -37,8 +37,10 @@ The package, in the order an upload flows through it:
     evolve.py   evolve: the only code that turns file events into records
     service.py  FileService: the one writer, under rooms.serialized(), and its listeners
     start.py    start_files: open the store, rebuild the book, sweep, check, log
+    describe.py a file as JSON, the record a file reference names, and the download's headers
 
-The routes are P1.3-6c's, attachments on messages P1.3-6d's, and backups and the CLI P1.3-6e's.
+The routes are horkos.server.file_upload and horkos.server.file_routes; attachments on messages
+are P1.3-6d's, and backups and the CLI P1.3-6e's.
 """
 
 from horkos.files.decide import Record, Settings, check_fits, decide

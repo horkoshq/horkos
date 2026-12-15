@@ -1,9 +1,9 @@
 """log_context: what was in progress when a record was written, carried without passing it by hand.
 
-A record's `context` answers "where did this happen?": which request, room, agent, unit, turn,
-session or CLI command. Code enters `log_context(...)` where that work starts, and every record
-written inside, however deep, carries it. Nested contexts merge, the inner value winning for a
-key, and leaving one restores the outer.
+A record's `context` answers "where did this happen?": which request, room, thread, file (its id,
+never its name), agent, unit, turn, session or CLI command. Code enters `log_context(...)` where
+that work starts, and every record written inside, however deep, carries it. Nested contexts
+merge, the inner value winning for a key, and leaving one restores the outer.
 
 It's backed by a ContextVar, so it follows the work:
 - asyncio: "If no context is provided, the Task copies the current context and later runs its
@@ -23,7 +23,8 @@ from contextlib import contextmanager
 from contextvars import ContextVar, copy_context
 from types import MappingProxyType
 
-KEYS = ("request_id", "room", "thread", "agent", "unit", "turn", "session", "command", "trace_id")
+KEYS = ("request_id", "room", "thread", "file", "agent", "unit", "turn", "session", "command",
+        "trace_id")  # fmt: skip
 """The keys a context may hold, in the order a record shows them. trace_id is kept for tracing,
 named as OpenTelemetry names it outside its own protocol, so tracing can be added later."""
 
