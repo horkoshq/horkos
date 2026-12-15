@@ -10,6 +10,15 @@ It runs as each response is prepared (aiohttp's on_response_prepare), not as a w
 reaches every response: the refusals of the steps before it, 404 and 405, WebSocket handshakes and
 streamed responses. No setting turns a header off. The web app (P4.1) may add sources to the
 Content-Security-Policy through one hook, extend_csp(), and nothing else.
+
+A route that sends a file someone uploaded asks for the sandbox in one way only: it sets
+`response[SANDBOXED] = True` before preparing it. That response then gets SANDBOX_CSP instead of
+the room's page policy, and no extend_csp() addition: default-src 'none' loads nothing, and a
+sandbox with no flags sets every sandboxing flag, scripts, forms, popups and the origin's among
+them, so even a file opened in place can't run a script, load anything, or act as the room's
+origin. Sources, checked 15 Dec 2026: https://www.w3.org/TR/CSP3/#directive-sandbox,
+https://html.spec.whatwg.org/multipage/browsers.html#parse-a-sandboxing-directive and
+https://www.w3.org/TR/CSP3/#directive-default-src
 Sources, checked 12 Dec 2026: https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html,
 https://owasp.org/www-project-secure-headers/ and https://www.rfc-editor.org/rfc/rfc6797.html
 """
@@ -50,6 +59,10 @@ NO_ADDITIONS: dict[str, tuple[str, ...]] = {}
 CSP_SOURCES = web.AppKey("horkos.csp_sources", dict[str, tuple[str, ...]])
 """The sources extend_csp() added, by directive."""
 
+SANDBOXED = web.ResponseKey("horkos.sandboxed", bool)
+"""Set True on a response that sends a file's bytes, to give it SANDBOX_CSP."""
+SANDBOX_CSP = "default-src 'none'; sandbox"
+
 
 def extend_csp(app: web.Application, directive: str, *sources: str) -> None:
     """Add `sources` to `directive` of the app's Content-Security-Policy, before the app starts.
@@ -71,11 +84,15 @@ def content_security_policy(added: dict[str, tuple[str, ...]]) -> str:
 
 
 async def add_security_headers(request: web.Request, response: web.StreamResponse) -> None:
-    """The response-prepare hook: every header above, and no Server header."""
+    """The response-prepare hook: every header above, and no Server header; the sandbox's policy
+    for a response marked SANDBOXED."""
     headers = response.headers
     headers.popall("Server", None)
     added = request.app.get(CSP_SOURCES, NO_ADDITIONS)
-    headers["Content-Security-Policy"] = content_security_policy(added)
+    sandboxed = response.get(SANDBOXED, False)
+    headers["Content-Security-Policy"] = (
+        SANDBOX_CSP if sandboxed else content_security_policy(added)
+    )
     headers.update(STATIC)
     transport = request.transport
     if transport is not None and transport.get_extra_info("sslcontext") is not None:

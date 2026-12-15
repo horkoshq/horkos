@@ -14,6 +14,11 @@ target resource" that "the user might be able to resolve". The Idempotency-Key d
 Sources, checked 14 Dec 2026: https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.14,
 https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.10 and
 https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/.
+
+The routes add four (P1.3-6c): an upload with no Content-Length is 411 Length Required, "the
+server refuses to accept the request without a defined Content-Length" (15.5.12); one that ends
+short of its length is 400; and a file reference that names no record, or a record whose bytes
+are gone, is 404. Source, checked 15 Dec 2026: https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.12.
 """
 
 from collections.abc import Iterable
@@ -107,3 +112,31 @@ def key_reused(record: str) -> FileRefused:
     return FileRefused(f"This Idempotency-Key recorded {record}, with a different room, file or "
                        "name.", "send a new key for a new upload, and reuse a key only to retry "
                        "the same upload.", "files.key-reused", 409)  # fmt: skip
+
+
+def no_name() -> FileRefused:
+    return bad_name("The upload has no name.", "send it as ?name=, such as ?name=notes.txt.")
+
+
+def length_required() -> FileRefused:
+    return FileRefused("The upload has no Content-Length, so its size can't be checked first.",
+                       "send the file's length in Content-Length, not as a chunked body.",
+                       "files.length-required", 411)  # fmt: skip
+
+
+def incomplete(got: int, length: int) -> FileRefused:
+    return FileRefused(f"The upload ended after {got} of {length} bytes.",
+                       "send the whole file again.", "files.incomplete", 400)  # fmt: skip
+
+
+def not_found(reference: str, prefix: str) -> FileRefused:
+    shown = reference if len(reference) <= 64 and reference.isprintable() else "with that name"
+    return FileRefused(f"There's no file {shown}.", f"use a file's id, such as {prefix}-1042, or "
+                       "its number: GET /api/rooms/{room}/files lists a room's files.",
+                       "files.not-found", 404)  # fmt: skip
+
+
+def content_missing(file: str) -> FileRefused:
+    return FileRefused(f"{file} is recorded, but its bytes aren't in the state folder.",
+                       "restore the state folder from a backup; horkos files check lists every "
+                       "missing file.", "files.content-missing", 404)  # fmt: skip

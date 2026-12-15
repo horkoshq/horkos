@@ -21,6 +21,7 @@ from horkos.server.context import (
     ServerContext,
     WebSockets,
 )
+from horkos.server.file_upload import UPLOAD
 from horkos.server.middleware.access import access
 from horkos.server.middleware.errors import errors
 from horkos.server.middleware.host_check import host_check
@@ -37,7 +38,7 @@ def create_app(context: ServerContext, sessions: Sessions) -> web.Application:
     """The app for `context`, accepting the credentials in `sessions`. Every request passes
     request_id, proxy, host_check, origin_check, access and limits, in that order, then the route
     inside errors; every response gets its request id and the security headers as it is
-    prepared."""
+    prepared. Only the upload route, named files.upload, takes bodies up to files.max_bytes."""
     server = context.config.config.server
     app = web.Application(
         middlewares=[
@@ -46,7 +47,7 @@ def create_app(context: ServerContext, sessions: Sessions) -> web.Application:
             host_check(server),
             origin_check(server),
             access(server),
-            limits(server),
+            limits(server, {UPLOAD: context.config.config.files.max_bytes}),
             errors,
         ],
         client_max_size=server.max_request_bytes,

@@ -101,3 +101,5 @@ Each log record's `event` names what kind of thing happened. Names are stable: f
 | `files.swept` | info | horkos.files | At start, stored files no record names were removed: how many, and their bytes. They're left by uploads refused after their bytes were kept. |
 | `files.missing` | warning | horkos.files | At start, files the ledger records aren't in files/sha256/: how many. The server starts; restore the state folder from a backup to get them back. |
 | `files.listener_failed` | error | horkos.files | Code told of a recorded file raised: the error, the room and the file's id. The record stands, and the next listener is still told. |
+| `files.upload_refused` | info | horkos.files | An upload was refused: the code, the status, the bytes read so far, and the room. Nothing of it was recorded. Never its name. |
+| `files.content_missing` | error | horkos.files | A download found its file recorded but its bytes gone from files/sha256/: the file's id and an error id. Restore the state folder from a backup. |

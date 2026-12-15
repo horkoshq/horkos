@@ -30,5 +30,9 @@ FILE_EVENTS: tuple[tuple[str, FileLevel, str], ...] = (
      "how many. The server starts; restore the state folder from a backup to get them back."),
     ("files.listener_failed", "error", "Code told of a recorded file raised: the error, the room "
      "and the file's id. The record stands, and the next listener is still told."),
+    ("files.upload_refused", "info", "An upload was refused: the code, the status, the bytes "
+     "read so far, and the room. Nothing of it was recorded. Never its name."),
+    ("files.content_missing", "error", "A download found its file recorded but its bytes gone "
+     "from files/sha256/: the file's id and an error id. Restore the state folder from a backup."),
 )
 # fmt: on

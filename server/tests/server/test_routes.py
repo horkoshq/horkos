@@ -57,4 +57,8 @@ def test_the_shipped_app_has_only_these_routes(tmp_path: Path) -> None:
         ("GET", THREAD + "/messages"), ("HEAD", THREAD + "/messages"),
         ("POST", THREAD + "/messages"),
         ("GET", "/api/messages/{message}"), ("HEAD", "/api/messages/{message}"),
+        ("GET", "/api/rooms/{room}/files"), ("HEAD", "/api/rooms/{room}/files"),
+        ("POST", "/api/rooms/{room}/files"), ("GET", "/api/files/{file}"),
+        ("HEAD", "/api/files/{file}"), ("GET", "/api/files/{file}/content"),
+        ("HEAD", "/api/files/{file}/content"),
     }  # fmt: skip
