@@ -50,13 +50,13 @@ Each log record's `event` names what kind of thing happened. Names are stable: f
 | `python.unraisable` | error | horkos.process | Python ignored an exception it couldn't raise, such as one in \_\_del\_\_. |
 | `python.warning` | warning | horkos.process | Python issued a warning, such as a deprecation. |
 | `library.logged` | any | aiohttp | A library such as aiohttp logged a record of its own. |
-| `backup.created` | info | horkos.backups | A backup was made and verified: its path, project, event count, last seq, whether it's encrypted and how long it took. Never a key or passphrase. |
+| `backup.created` | info | horkos.backups | A backup was made and verified: its path, project, events, last seq, files and file\_bytes, if encrypted, how long. Never a key, passphrase or file name. |
 | `backup.verified` | info | horkos.backups | horkos backup verify passed every check on a backup: its path, project, event count and how long it took. |
 | `restore.started` | info | horkos.backups | A restore began, after its preview was confirmed: the backup, its project and events, and the current ledger's events. |
-| `restore.completed` | info | horkos.backups | A restore finished: the backup, its events, the pre-restore backup's path and how long it took. |
+| `restore.completed` | info | horkos.backups | A restore finished: the backup, its events, its files held, filled from this folder and missing, the pre-restore backup's path and how long it took. |
 | `restore.rolled_back` | error | horkos.backups | A restore failed part way and was rolled back: the backup, what was put back, and the cause. |
 | `restore.recovered` | warning | horkos.backups | A restore the machine stopped part way was rolled back when the state lock was next taken: the backup, what was put back, the pre-restore backup. |
-| `restore.undone` | info | horkos.backups | horkos restore --undo put back the state before the last restore: the pre-restore backup used, its events, and the new pre-restore backup. |
+| `restore.undone` | info | horkos.backups | horkos restore --undo put back the state before the last restore: the pre-restore backup used, its events and files, and the new pre-restore backup. |
 | `backup.auto_scheduled` | info | horkos.backups | The server's automatic backups are on: the next due time, the folder, and whether it's on the same disk as the state folder. |
 | `backup.auto_started` | info | horkos.backups | An automatic backup began: the folder, the project, and the ledger's last seq. |
 | `backup.auto_skipped` | info | horkos.backups | An automatic backup wasn't made, and nothing needs you: the reason, unchanged (no new event since the last one), not-due, or cancelled (the server stopped mid-backup). |
@@ -65,6 +65,7 @@ Each log record's `event` names what kind of thing happened. Names are stable: f
 | `backup.auto_recovered` | info | horkos.backups | An automatic backup succeeded after failures: how many failed in a row. |
 | `backup.auto_pruned` | info | horkos.backups | An expired automatic backup was deleted: its name, its age in days and the rule. Only this project's automatic backups ever are. |
 | `backup.auto_abandoned` | warning | horkos.backups | The server stopped while an automatic backup was still running past server.shutdown\_timeout: it leaves only a .partial file or a work folder, which the next run removes. |
+| `backup.files_skipped` | warning | horkos.backups | A backup left out files its ledger records, and was still made: how many were missing from files/sha256/ and how many damaged. Their records stay. Never a hash list or a file name: the manifest's held\_files names them by SHA-256. |
 | `backup.leftovers_removed` | info | horkos.backups | An automatic run removed a .partial file or a work folder a killed backup left: the paths. Only ever while holding backup.lock. |
 | `auth.token_created` | info | horkos.auth | The server made its access token and wrote the token file: the file's path, never the token. |
 | `auth.token_rotated` | info | horkos.auth | horkos token rotate made a new access token: how many browser sessions it ended. Never a value. |

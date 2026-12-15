@@ -9,13 +9,14 @@ from typing import NamedTuple, cast
 import pytest
 
 from horkos.backups.automatic import checks, run
-from horkos.backups.automatic.checks import needed_space, same_disk
+from horkos.backups.automatic.checks import MARGIN, needed_space, same_disk
+from horkos.backups.automatic.dry_run import dry_run
 from horkos.backups.automatic.job import Outcome
 from horkos.backups.automatic.run import run_scheduled
 from horkos.backups.automatic.status_file import read_status
 from horkos.backups.errors import BackupError
 from tests.backups.automatic.kit import Clock, automatic, clock, job_of
-from tests.backups.kit import Built, build
+from tests.backups.kit import Built, add_files, build
 from tests.log_kit import Logs, Record
 
 __all__ = ["clock"]
@@ -148,6 +149,18 @@ def test_low_disk_skips_and_deletes_nothing_to_make_room(
 def test_the_space_needed_is_twice_the_last_backup_or_the_ledger_plus_100_mib() -> None:
     assert needed_space(10, 999) == 20 + 100 * 1024**2
     assert needed_space(None, 999) == 1998 + 100 * 1024**2
+
+
+def test_the_first_backups_space_check_counts_the_stored_files(built: Built, clock: Clock) -> None:
+    """The danger: a first backup that fills the disk midway, since it holds every recorded file
+    and only the ledger was counted."""
+    add_files(built, b"x" * 300_000)
+    job = job_of(built, named=False)
+    ledger = sum(
+        p.stat().st_size for p in built.state.glob("ledger.db*") if not p.name.endswith("shm")
+    )
+    needed = dry_run(job, [], clock(), clock()).needed
+    assert needed == 2 * (ledger + 300_000) + MARGIN
 
 
 def test_the_same_disk_is_told_apart_from_another(

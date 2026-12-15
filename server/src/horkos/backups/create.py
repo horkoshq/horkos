@@ -9,9 +9,11 @@
     5. give it its final name with os.replace.
 
 No partial backup ever has a final name: on any failure the temporary file and the work folder
-are removed, and the error says nothing was changed. It takes no state lock, so it runs beside a
-running server; backup.lock in the state folder serializes backups (lock.py), so a manual one and
-an automatic one never collide. --output - writes the verified archive to stdout.
+are removed, and the error says nothing was changed. Only the work folder: a file member's path is
+the stored file itself (file_reader.py), so never remove a member's path here. It takes no state
+lock, so it runs beside a running server; backup.lock in the state folder serializes backups
+(lock.py), so a manual one and an automatic one never collide. --output - writes the verified
+archive to stdout.
 
 `cancelled`, when given, is asked between the stages: after the snapshot, after the archive,
 after encryption, and before the rename. When it says yes, the backup stops there, cleans up as
@@ -25,19 +27,18 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import BinaryIO
 
-from horkos import __version__
 from horkos.backups import disk
-from horkos.backups.archive import kind_of, name_for, send, write_archive
-from horkos.backups.contents import CONFIG, INCLUDED, LEDGER, LOGS_PREFIX, Member, Sources
+from horkos.backups.archive import name_for, send, write_archive
+from horkos.backups.contents import INCLUDED, Member, Sources
 from horkos.backups.encrypt import Keys, encrypt
 from horkos.backups.errors import BackupCancelled, BackupError
 from horkos.backups.lock import backup_lock
-from horkos.backups.manifest import FORMAT, FileEntry, Manifest, ProjectFacts
+from horkos.backups.made import log_created, manifest_for
+from horkos.backups.manifest import ProjectFacts
 from horkos.backups.readers import READERS
-from horkos.backups.snapshot import read_facts
 from horkos.backups.verify import Verified, verify_backup
+from horkos.files import ReplayError
 from horkos.ledger import LedgerError
-from horkos.logs import event
 
 type Cancelled = Callable[[], bool]
 
@@ -76,9 +77,9 @@ def create_backup(
         work = disk.work_folder(sources.state)
         partial: Path | None = None
         try:
-            members = [member for each in INCLUDED for member in READERS[each.name](sources, work)]
+            found = [item for each in INCLUDED for item in READERS[each.name](sources, work)]
             stage("the snapshot")
-            manifest = _manifest(project, members)
+            manifest = manifest_for(project, found, utc_now())
             name = target.name or name_for(
                 target.folder, target.prefix, manifest.created, keys is not None
             )
@@ -86,7 +87,7 @@ def create_backup(
             partial = folder / f".{name}.partial"
             plain = partial if keys is None and target.stdout is None else work / "plain"
             with disk.new_private(plain) as file:
-                write_archive(file, manifest, members)
+                write_archive(file, manifest, [m for m in found if isinstance(m, Member)])
                 disk.sync_file(file)
             stage("the archive")
             checking = keys
@@ -103,7 +104,7 @@ def create_backup(
             else:
                 disk.replace(partial, folder / name)
                 verified = replace(verified, path=folder / name)
-        except (OSError, LedgerError) as error:
+        except (OSError, LedgerError, ReplayError) as error:
             raise BackupError(
                 f"The backup failed: {str(getattr(error, 'what', None) or error).rstrip('.')}.",
                 "check that the disk has room and you can write to the folder. "
@@ -114,36 +115,5 @@ def create_backup(
             if partial is not None:
                 disk.remove(partial)
             disk.remove_tree(work)
-    _created(verified, target.stdout is not None, time.monotonic() - started)
+    log_created(verified, target.stdout is not None, time.monotonic() - started)
     return verified
-
-
-def _created(verified: Verified, to_stdout: bool, took: float) -> None:
-    facts, where = verified.manifest.ledger, "stdout" if to_stdout else str(verified.path)
-    event(
-        "backup.created",
-        f"Backed up {facts.events} events to {where}, verified.",
-        path=where,
-        project=verified.manifest.project.id,
-        events=facts.events,
-        last_seq=facts.last_seq,
-        encrypted=verified.encrypted,
-        kind="manual" if to_stdout else kind_of(verified.path.name),
-        duration_s=round(took, 3),
-    )
-
-
-def _manifest(project: ProjectFacts, members: list[Member]) -> Manifest:
-    facts = read_facts(next(each.path for each in members if each.name == LEDGER))
-    files = tuple(FileEntry(each.name, each.size, each.sha256) for each in members)
-    names = [each.name for each in members]
-    return Manifest(
-        FORMAT,
-        __version__,
-        utc_now(),
-        project,
-        facts,
-        any(n.startswith(CONFIG) for n in names),
-        any(n.startswith(LOGS_PREFIX) for n in names),
-        files,
-    )

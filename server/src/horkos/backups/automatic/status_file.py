@@ -11,7 +11,7 @@ was made (schedule.py); this file only explains it, and adds what the folder can
 unchanged room's skip, the failures to wait after, and which encrypted backups and which
 .partial file are this project's own. A missing or damaged file is rebuilt from the folder
 (rebuild.py), with no failures and no encrypted backups of its own. It describes this machine,
-not the room, so no backup holds it (backups.contents.EXCLUDED).
+not the room, so no backup holds it (backups.excluded.EXCLUDED).
 """
 
 import json

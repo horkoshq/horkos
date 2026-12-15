@@ -3,6 +3,8 @@ pre-restore backup and the journal's done (horkos.backups.restore runs them in o
 
 stage extracts only the state files, into .restore-<id>/staged/, through the same checks as verify,
 then checks the staged ledger again: the copy about to go in place must match what was verified.
+The files go to staged/files/, filled from this folder where the backup lacks one
+(file_restore.py), and files/ is always an item: an empty one when there's nothing to hold.
 project.json keeps this state folder's identity, its config folder and attach time, so the project
 still finds its folder after a restore, even of a backup made on another machine. checkpoint folds
 the current ledger's WAL into ledger.db first, so ledger.db alone is the whole ledger when it's
@@ -18,41 +20,45 @@ from horkos.backups import disk
 from horkos.backups.contents import LEDGER, PROJECT
 from horkos.backups.errors import BackupError, VerifyFailed
 from horkos.backups.extract import walk
+from horkos.backups.file_restore import FileCounts, fill, fillable, target_in
 from horkos.backups.journal import Item
 from horkos.backups.manifest import Manifest
 from horkos.backups.snapshot import integrity, ledger_problems, read_facts
 from horkos.backups.verify import Verified
+from horkos.files.store import FOLDER
 from horkos.ledger import LedgerError, quick_check
 from horkos.ledger.connect import file_uri, open_reader
 from horkos.state import LEDGER_NAME
 from horkos.state.projects import PROJECT_FILE, read_project, write_project
 
 
-def stage(verified: Verified, staged: Path, state: Path) -> list[str]:
-    """Extract the state files into `staged`, check the ledger again, and give project.json this
-    state folder's identity. Returns the names to swap."""
-    total = sum(each.size for each in verified.manifest.files)
+def stage(verified: Verified, staged: Path, state: Path) -> tuple[list[str], FileCounts]:
+    """Extract the state files into `staged`, fill the files from this folder, check the ledger
+    again, and give project.json this state folder's identity. Returns the names to swap, and
+    the files' counts."""
+    wanted = fillable(verified, state)
+    total = sum(e.size for e in verified.manifest.files) + sum(verified.recorded[w] for w in wanted)
     if shutil.disk_usage(state).free < total:
         raise BackupError(
             f"The disk holding {state} has less room than the backup's {total} bytes.",
             "free some space, then try again.",
             code="restore.no-room",
         )
-    names = {LEDGER: staged / LEDGER_NAME, PROJECT: staged / PROJECT_FILE}
-    walk(verified.plain, staged, names.get)
+    names, files = {LEDGER: staged / LEDGER_NAME, PROJECT: staged / PROJECT_FILE}, staged / FOLDER
+    walk(verified.plain, staged, lambda name: names.get(name) or target_in(files)(name))
+    counts = fill(verified, state, disk.private_folder(files), wanted)
     ledger, manifest = staged / LEDGER_NAME, verified.manifest
     problems = integrity(ledger) or ledger_problems(ledger)
     if problems or read_facts(ledger) != manifest.ledger:
         raise VerifyFailed("ledger-checks", (problems or ["it differs"])[0], str(ledger))
     theirs, ours = read_project(staged), read_project(state)
-    if theirs is None or ours is None:
-        disk.remove(staged / PROJECT_FILE)
-        return [LEDGER_NAME]
     disk.remove(staged / PROJECT_FILE)
+    if theirs is None or ours is None:
+        return [LEDGER_NAME, FOLDER], counts
     write_project(
         replace(theirs, folder=staged, config_folder=ours.config_folder, attached=ours.attached)
     )
-    return [LEDGER_NAME, PROJECT_FILE]
+    return [LEDGER_NAME, PROJECT_FILE, FOLDER], counts
 
 
 def checkpoint(ledger: Path) -> None:

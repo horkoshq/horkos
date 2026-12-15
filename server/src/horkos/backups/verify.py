@@ -7,7 +7,7 @@ failure each prevents is in CHECKS. Each runs in an owner-only work folder that 
 the decrypted archive and the extracted ledger never stay on disk.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from horkos.backups import contents
@@ -15,8 +15,11 @@ from horkos.backups.age import kind
 from horkos.backups.encrypt import Keys, decrypt
 from horkos.backups.errors import BackupError, VerifyFailed
 from horkos.backups.extract import walk
+from horkos.backups.file_reader import recorded
+from horkos.backups.files_match import files_problem
 from horkos.backups.manifest import Manifest
 from horkos.backups.snapshot import integrity, ledger_problems, read_facts
+from horkos.files import ReplayError
 from horkos.ledger import SCHEMA_VERSION, LedgerError
 
 CHECKS: dict[str, str] = {
@@ -36,6 +39,8 @@ CHECKS: dict[str, str] = {
     "ledger-checks": "The ledger passes horkos ledger check's full check.",
     "ledger-matches": "The ledger's schema version, event count, first and last seq and last time "
     "are the manifest's.",
+    "files-match": "The archive holds exactly the files its ledger records, less those the "
+    "manifest says were left out, each under its own SHA-256.",
 }
 """Every check, in the order it runs, with what it makes sure of."""
 
@@ -51,6 +56,8 @@ class Verified:
     Only while that work folder and file are there: create_backup's caller gets `path`."""
     encrypted: bool
     checks: tuple[str, ...]
+    recorded: dict[str, int] = field(default_factory=dict[str, int])
+    """The size of each file its ledger records, by SHA-256: what a restore must put back."""
 
 
 def open_plain(path: Path, keys: Keys | None, work: Path) -> tuple[Path, bool]:
@@ -107,5 +114,11 @@ def verify_backup(path: Path, keys: Keys | None, work: Path) -> Verified:
             f"{found.last_seq}; the manifest says {manifest.ledger.events} to seq "
             f"{manifest.ledger.last_seq}.",
         )
+    try:
+        files = recorded(ledger)
+    except (LedgerError, ReplayError) as error:
+        raise fail("files-match", f"its ledger's file records can't be read: {error}") from error
+    if problem := files_problem(manifest, files):
+        raise fail("files-match", problem)
     ran = tuple(name for name in CHECKS if encrypted or name != "decrypt")
-    return Verified(path, manifest, plain, encrypted, ran)
+    return Verified(path, manifest, plain, encrypted, ran, files)

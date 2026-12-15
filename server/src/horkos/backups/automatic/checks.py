@@ -9,9 +9,10 @@
   allowed, since the default is exactly that, and never hidden. os.stat().st_dev is the "Identifier
   of the device on which this file resides"; Python's docs don't say what it is on Windows, so
   there the drive or volume of the two paths is compared too.
-- Free space: at least twice the last automatic backup's size plus 100 MiB, or twice the ledger's
-  size plus 100 MiB before the first, by shutil.disk_usage's `free`. Never delete a backup to make
-  room: that's how people lose their last good copy (backup.auto-low-disk).
+- Free space: at least twice the last automatic backup's size plus 100 MiB, or before the first,
+  twice the ledger's and the stored files' size plus 100 MiB, by shutil.disk_usage's `free`.
+  Never delete a backup to make room: that's how people lose their last good copy
+  (backup.auto-low-disk).
 - The keys: keys encrypts to backups.encrypt_to; passphrase reads backup-passphrase from the
   secrets store, never from a prompt, since no one is there (backup.auto-no-passphrase); none
   leaves it plain. Without backups.automatic.encrypt: keys when encrypt_to is set, else none.
@@ -88,9 +89,9 @@ def check_folder(place: Place) -> None:
         )
 
 
-def needed_space(last_size: int | None, ledger_size: int) -> int:
+def needed_space(last_size: int | None, state_size: int) -> int:
     """The free space a run needs, in bytes, as the module docstring says."""
-    return 2 * (ledger_size if last_size is None else last_size) + MARGIN
+    return 2 * (state_size if last_size is None else last_size) + MARGIN
 
 
 def check_space(folder: Path, needed: int) -> None:

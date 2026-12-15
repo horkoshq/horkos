@@ -5,7 +5,7 @@ description: "What a Horkos backup holds, how to make, encrypt, verify and test 
 
 # Backups
 
-`horkos backup` puts a project's room in one file: its ledger, its `project.json` and a snapshot of its config. Each backup is checked before it gets its final name. `horkos restore` puts one back, all or nothing. A backup you haven't restored isn't a backup, so this guide also shows how to test one.
+`horkos backup` puts a project's room in one file: its ledger, the files its rooms hold, its `project.json` and a snapshot of its config. Each backup is checked before it gets its final name. `horkos restore` puts one back, all or nothing. A backup you haven't restored isn't a backup, so this guide also shows how to test one.
 
 ## What a backup holds
 
@@ -13,10 +13,11 @@ description: "What a Horkos backup holds, how to make, encrypt, verify and test 
 | --- | --- |
 | `state/ledger.db` | The [ledger](../reference/ledger.md): everything that happened in the room. A consistent copy made through SQLite's online backup, from a read-only connection, so a running server keeps writing while it's taken. |
 | `state/project.json` | Which project the state folder belongs to. |
+| `state/files/sha256/…` | Every file the backup's ledger records, once each by its SHA-256: the room's uploads and attachments. |
 | `config/` | A snapshot of `horkos.yaml` and every role file it names, for reference. A restore never writes them back: they usually live in git. Leave it out with `--no-config`. |
 | `logs/` | Only with `--with-logs`. Logs are large, and a support request asks for them separately. |
 
-Each backup also holds `manifest.json`, first: the format, the Horkos version, the project, the ledger's schema version, event count and last event, and every file's size and SHA-256. Its own SHA-256 is the last file, `manifest.sha256`, so a damaged manifest is caught too.
+Each backup also holds `manifest.json`, first: the format, the Horkos version, the project, the ledger's schema version, event count and last event, every file's size and SHA-256, and `held_files`: how many files it holds, their bytes, and the SHA-256 of each recorded file it left out. Its own SHA-256 is the last file, `manifest.sha256`, so a damaged manifest is caught too.
 
 Never included:
 
@@ -25,6 +26,20 @@ Never included:
 - The room's access token, which belongs to this machine.
 - The ledger's `-wal` and `-shm` files: the copy is one whole file without them.
 - Migration backups (`ledger.db.v1.bak`), the `backups/` folder itself and restore leftovers.
+- Uploads in progress, in `files/incoming/`: an upload that hasn't finished isn't a file yet; it's recorded only once it has.
+- Stored files no record names: the bytes of a refused or unfinished upload. The server removes them at its next start.
+
+### Files
+
+A backup holds exactly the files its own ledger records, each once by its SHA-256, so a restore puts back a ledger and every file it names, together. Which files is decided from the ledger copy inside the backup, not the live one, so a backup taken while people upload still matches its ledger. Two rooms holding the same bytes is one file in the backup. Each file is read from `files/sha256/` where it is: nothing there is copied, moved or changed, and an upload in progress keeps going.
+
+A recorded file that's missing from `files/sha256/`, or there with other bytes, is left out, and the backup is still made: one lost file never leaves the room with no backup at all. The manifest names each one left out by its SHA-256, never by its name, and the backup warns:
+
+```text
+Warning: 1 file the ledger records was left out: it's missing from files/sha256/. Its record stays; a restore can take it from this folder if it comes back.
+```
+
+The log has `backup.files_skipped` with the counts. A backup made by this Horkos is format 2, and an older Horkos refuses it with "update Horkos". Backups made before backups held files, format 1, still verify and restore.
 
 ## Making a backup
 
@@ -34,6 +49,7 @@ Backup       /home/dana/.local/state/horkos/projects/acme-4efcd6/backups/acme-20
 Size         3.8 KiB
 Events       40, to seq 40
 Last event   2026-12-13 18:01:42 UTC
+Files        12 files (48.2 MiB)
 Encrypted    no
 
 Verified. Run horkos backup verify /home/dana/.local/state/horkos/projects/acme-4efcd6/backups/acme-20261213T180142Z.horkos-backup to check it again.
@@ -89,6 +105,7 @@ To read or restore such a backup, bring the private key back and name it with `-
 ✓ schema-version     The ledger's schema is one this Horkos reads or migrates.
 ✓ ledger-checks      The ledger passes horkos ledger check's full check.
 ✓ ledger-matches     The ledger's schema version, event count, first and last seq and last time are the manifest's.
+✓ files-match        The archive holds exactly the files its ledger records, less those the manifest says were left out, each under its own SHA-256.
 ```
 
 An encrypted backup is decrypted first, into a temporary file only you can read, deleted afterwards. That adds a `decrypt` check.
@@ -119,7 +136,8 @@ Backup     acme-20261213T180142Z.horkos-backup, made 2026-12-13 18:01 UTC
            40 events, the last at 2026-12-13 18:01 UTC
 Current    52 events, the last at 2026-12-13 18:20 UTC
            This backup is 19 minutes older than your ledger: 12 events made since it will be replaced.
-Replaces   ledger.db and project.json in /home/dana/.local/state/horkos/projects/acme-4efcd6
+Files      12 in the backup, 0 taken from this folder, 0 missing from both
+Replaces   ledger.db, project.json and files/ in /home/dana/.local/state/horkos/projects/acme-4efcd6
 First      a pre-restore backup, in /home/dana/.local/state/horkos/projects/acme-4efcd6/backups
 Type Acme to replace this ledger with the backup, or press Enter to cancel:
 ```
@@ -133,7 +151,9 @@ Before anything changes, Horkos:
 3. takes the state folder's lock, so no server can start during the restore;
 4. makes a backup of the current state, `pre-restore-<time>.horkos-backup` in the backups folder, and verifies it. It's encrypted only when `backups.encrypt_to` is set: then undoing needs your private key, which is safer but less handy.
 
-Then it extracts the backup into `.restore-<id>/staged/` in the state folder, checks the staged ledger again, and swaps `ledger.db` and `project.json` one at a time, moving each current one into `.restore-<id>/previous/`. A journal, `.restore-<id>/journal.json`, is written and synced before each step. A final check opens the restored ledger, then the folder is removed. If any step fails, every file moved is put back, the state is exactly as it was, and the error says what happened. The pre-restore backup is still there as a second safety net.
+Then it extracts the backup into `.restore-<id>/staged/` in the state folder, checks the staged ledger again, and swaps `ledger.db`, `project.json` and the `files/` folder one at a time, moving each current one into `.restore-<id>/previous/`. A journal, `.restore-<id>/journal.json`, is written and synced before each step. A final check opens the restored ledger, then the folder is removed. If any step fails, every file moved is put back, the state is exactly as it was, and the error says what happened. The pre-restore backup is still there as a second safety net.
+
+The files go into `staged/files/`. For each file the backup's ledger records that the backup doesn't hold, because it was left out or because the backup was made before backups held files, Horkos takes it from this state folder's `files/sha256/` when it's there with the right bytes: a file is named by its bytes, so the same hash is the same file. The preview counts them: "Files: 12 in the backup, 2 taken from this folder, 1 missing from both: its record stays, and downloading it will fail." A file in neither place doesn't stop the restore: its record comes back, downloading it answers `files.content-missing`, and the server logs `files.missing` when it starts.
 
 The config is never restored: the output says whether the backup's config snapshot differs from your files. A ledger with an older schema is upgraded by the server's usual migration on its next start. Secrets aren't in backups: the output lists the project's secrets that aren't set here.
 

@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 
+from horkos.access.formats import ACCESS_TOKEN
 from horkos.backups import (
     BackupError,
     Keys,
@@ -31,11 +32,13 @@ from horkos.secrets import SecretValue
 from horkos.state import StateLock
 from tests.backups.kit import (
     Built,
+    add_files,
     age_key,
     age_or_skip,
     backup,
     build,
     events,
+    files_bytes,
     rebuilt,
     regular,
     state_bytes,
@@ -100,7 +103,7 @@ def test_a_newer_format_or_schema_is_refused(built: Built, older: Path, what: st
 
     def newer(document: dict[str, object]) -> None:
         if what == "format":
-            document["format"] = 2
+            document["format"] = 3
         else:
             ledger = document["ledger"]
             assert isinstance(ledger, dict)
@@ -243,15 +246,17 @@ def _fail_on(write: int) -> object:
 
 
 STEPS = ["after the pre-restore backup", "mid-staging", "at the checkpoint", "at the final check",
-         *(f"after journal write {n}" for n in range(1, 7))]  # fmt: skip
+         *(f"after journal write {n}" for n in range(1, 9))]  # fmt: skip
 
 
 @pytest.mark.parametrize("step", STEPS)
 def test_a_failure_at_any_step_rolls_back_byte_for_byte(
     built: Built, older: Path, step: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A restore that stops part way must leave exactly what was there, never a mix."""
-    before = state_bytes(built.state)
+    """A restore that stops part way must leave exactly what was there, never a mix: the files
+    folder too, put back in place of the one placed for it."""
+    add_files(built, b"# current\n")
+    before, files = state_bytes(built.state), files_bytes(built.state)
 
     def boom(*_: object) -> None:
         raise OSError(f"injected {step}")
@@ -277,6 +282,7 @@ def test_a_failure_at_any_step_rolls_back_byte_for_byte(
         restore(built.request(older), yes)
     assert "rolled back" in caught.value.what
     assert state_bytes(built.state) == before
+    assert files_bytes(built.state) == files
     assert not list(built.state.glob(".restore-*"))
     pre = sorted((built.state / "backups").glob("pre-restore-*"))
     assert len(pre) == 1
@@ -305,9 +311,9 @@ def test_a_failed_rollback_keeps_the_journal_for_the_next_lock(
     assert not list(built.state.glob(".restore-*"))
 
 
-CRASH_WRITES = 6
-"""A restore of two items writes its journal six times: the start, then moved-aside and placed
-for each item, then done."""
+CRASH_WRITES = 8
+"""A restore of three items, ledger.db, project.json and files/, writes its journal eight times:
+the start, then moved-aside and placed for each item, then done."""
 
 
 def _crash(built: Built, backup_path: Path, step: int) -> None:
@@ -320,11 +326,14 @@ def _crash(built: Built, backup_path: Path, step: int) -> None:
 
 
 @pytest.mark.parametrize("step", range(1, CRASH_WRITES + 1))
-def test_a_crash_at_any_swap_step_recovers_to_one_whole_state(
-    built: Built, older: Path, step: int
-) -> None:
-    """A power cut mid-restore must leave the old state or the new one when Horkos next starts."""
-    before = state_bytes(built.state)
+def test_a_crash_at_any_swap_step_recovers_to_one_whole_state(built: Built, step: int) -> None:
+    """A power cut mid-restore must leave the old state or the new one when Horkos next starts,
+    the files folder with it: never a mix of two folders' files."""
+    add_files(built, b"# kept\n")
+    older = backup(built).path
+    built.add(7)
+    add_files(built, b"# added since\n")
+    before, files = state_bytes(built.state), files_bytes(built.state)
     _crash(built, older, step)
     assert len(list(built.state.glob(".restore-*/journal.json"))) == 1
     with acquire_after_kill(built.state, "serve"):  # As horkos serve takes it.
@@ -333,9 +342,14 @@ def test_a_crash_at_any_swap_step_recovers_to_one_whole_state(
     assert not list(built.state.glob(".restore-*"))
     if step < CRASH_WRITES:
         assert after == before  # The old state, byte for byte.
+        assert files_bytes(built.state) == files
     else:
         assert after["ledger.db"] == dict(_members(older))[c.LEDGER]  # The new one, whole.
         assert set(after) == {"ledger.db", "project.json"}
+        held = {
+            name.removeprefix(c.FILES) for name, _ in _members(older) if name.startswith(c.FILES)
+        }
+        assert set(files_bytes(built.state)) == held
 
 
 def test_undo_brings_back_the_exact_state_and_undoing_it_brings_back_the_restore(
@@ -387,11 +401,11 @@ def test_no_secret_passphrase_or_token_reaches_an_archive_or_the_logs(
     passphrase = "pp-" + os.urandom(12).hex()
     monkeypatch.setenv("HORKOS_SECRET_ACME_KEY", secret)
     built = build(tmp_path)
-    (built.state / c.ACCESS_TOKEN).write_text(secret, encoding="utf-8")
+    (built.state / ACCESS_TOKEN).write_text(secret, encoding="utf-8")
     (built.state / "logs").mkdir()
     plain = backup(built, with_logs=True).path
     names = [name for name, _ in _members(plain)]
-    assert c.ACCESS_TOKEN not in " ".join(names)
+    assert ACCESS_TOKEN not in " ".join(names)
     assert all(secret.encode() not in data for _, data in _members(plain))
     seen: list[list[str]] = []
     real = subprocess.run
@@ -405,7 +419,7 @@ def test_no_secret_passphrase_or_token_reaches_an_archive_or_the_logs(
     restore(built.request(locked, Keys(passphrase=SecretValue(passphrase))), yes)
     assert seen
     assert not [arg for command in seen for arg in command if passphrase in arg]
-    token = built.state / c.ACCESS_TOKEN
+    token = built.state / ACCESS_TOKEN
     every = b"".join(p.read_bytes() for p in tmp_path.rglob("*") if p.is_file() and p != token)
     assert passphrase.encode() not in every
     assert secret.encode() not in every

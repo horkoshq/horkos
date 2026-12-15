@@ -23,7 +23,7 @@ from pathlib import Path
 from horkos.backups.archive import automatic_prefix, name_for
 from horkos.backups.automatic.checks import check_folder, check_space, keys_for, needed_space
 from horkos.backups.automatic.dry_run import dry_run as _dry_run
-from horkos.backups.automatic.dry_run import ledger_size
+from horkos.backups.automatic.dry_run import state_size
 from horkos.backups.automatic.job import Job, Outcome
 from horkos.backups.automatic.leftovers import remove_leftovers
 from horkos.backups.automatic.rebuild import rebuilt
@@ -88,7 +88,7 @@ def run_scheduled(
             if _unchanged(status, found, last_seq):
                 done = replace(status, last_attempt=Attempt(clock, "skipped", "unchanged"))
                 return _finish(job, done, skipped(job, "unchanged", due(job, done, found, clock)))
-            check_space(folder, needed_space(_last_size(found), ledger_size(job)))
+            check_space(folder, needed_space(_last_size(found), state_size(job)))
             keys = keys_for(job.auto, job.encrypt_to, project)
             event("backup.auto_started", f"Making an automatic backup in {folder}.",
                   folder=folder, project=project, last_seq=last_seq)  # fmt: skip

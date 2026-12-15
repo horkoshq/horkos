@@ -13,13 +13,14 @@ from hypothesis import strategies as st
 from horkos.backups.manifest import (
     FORMAT,
     FileEntry,
+    HeldFiles,
     LedgerFacts,
     Manifest,
     ManifestError,
     ProjectFacts,
     digest_line,
-    parse,
 )
+from horkos.backups.manifest_read import parse
 
 SHA = "ab" * 32
 MADE = Manifest(
@@ -31,6 +32,7 @@ MADE = Manifest(
     includes_config=True,
     includes_logs=False,
     files=(FileEntry("state/ledger.db", 4096, SHA), FileEntry("config/horkos.yaml", 30, "cd" * 32)),
+    held_files=HeldFiles(12, 50_540_544, ("3f" * 32,), ()),
 )
 
 
@@ -56,7 +58,19 @@ def test_the_manifest_is_written_as_sorted_utf8_json_with_a_z_time_and_one_newli
 
 
 def test_a_manifest_reads_back_exactly_as_it_was_written() -> None:
+    """Format 2's held_files must come back whole: a restore and verify trust its hashes."""
+    assert document()["held_files"] == {"count": 12, "bytes": 50_540_544, "missing": ["3f" * 32],
+                                        "damaged": []}  # fmt: skip
     assert parse(MADE.to_bytes()) == MADE
+
+
+def test_a_format_1_manifest_reads_as_made_before_backups_held_files() -> None:
+    """Backups made before this Horkos must still verify and restore, holding no files."""
+    old = {k: v for k, v in document().items() if k != "held_files"} | {"format": 1}
+    found = parse(json.dumps(old).encode())
+    assert found.format == 1
+    assert found.held_files is None
+    assert found.files == MADE.files
 
 
 @given(
@@ -71,6 +85,7 @@ def test_any_manifest_reads_back_exactly(
     made = Manifest(
         FORMAT, "9.9", created, ProjectFacts(None, name, None),
         LedgerFacts(1, size, 0, size, last_time), False, True, (FileEntry("logs/a", size, SHA),),
+        HeldFiles(0, 0),
     )  # fmt: skip
     assert parse(made.to_bytes()) == made
 
@@ -97,7 +112,8 @@ def test_the_digest_line_is_what_sha256sum_writes() -> None:
 def test_a_newer_format_is_told_apart_so_the_refusal_can_say_to_update() -> None:
     error = refused(document() | {"format": FORMAT + 1})
     assert error.newer
-    assert str(error) == f"it's format {FORMAT + 1}; this Horkos reads {FORMAT}."
+    assert FORMAT + 1 == 3
+    assert str(error) == "it's format 3; this Horkos reads 1 to 2."
 
 
 @pytest.mark.parametrize(
@@ -120,6 +136,10 @@ def test_a_newer_format_is_told_apart_so_the_refusal_can_say_to_update() -> None
         (document() | {"horkos_version": 1}, "horkos_version is missing or isn't a string."),
         (document() | {"includes_logs": 0}, "includes_logs is missing or isn't true or false."),
         (document() | {"includes_config": None}, "includes_config is missing"),
+        (
+            document() | {"held_files": {"count": 1, "bytes": 1, "missing": ["F"], "damaged": []}},
+            "held_files.missing holds something that isn't a SHA-256.",
+        ),
     ],
 )
 def test_anything_not_exactly_as_written_is_refused(

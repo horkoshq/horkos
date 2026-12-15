@@ -42,17 +42,19 @@ def test_a_restore_writes_its_journal_at_each_step_and_ends_done(
         assert journal.backup == str(older)
 
     monkeypatch.setattr(journal_module, "AFTER_WRITE", watch)
-    pre = run(prepare(built.request(older)))
+    pre, _ = run(prepare(built.request(older)))
     assert pre is not None
     assert pre.name.startswith("pre-restore-")
     assert pre.parent.name == "backups"
     assert written == [
-        ("swapping", ("pending", "pending")),
-        ("swapping", ("moved-aside", "pending")),
-        ("swapping", ("placed", "pending")),
-        ("swapping", ("placed", "moved-aside")),
-        ("swapping", ("placed", "placed")),
-        ("done", ("placed", "placed")),
+        ("swapping", ("pending", "pending", "pending")),
+        ("swapping", ("moved-aside", "pending", "pending")),
+        ("swapping", ("placed", "pending", "pending")),
+        ("swapping", ("placed", "moved-aside", "pending")),
+        ("swapping", ("placed", "placed", "pending")),
+        ("swapping", ("placed", "placed", "moved-aside")),
+        ("swapping", ("placed", "placed", "placed")),
+        ("done", ("placed", "placed", "placed")),
     ]
     assert [e.seq for e in events(built.ledger)] == [1, 2, 3, 4, 5]
     assert not list(built.state.glob(".restore-*"))
@@ -65,7 +67,7 @@ def test_a_restore_writes_its_journal_at_each_step_and_ends_done(
 def test_a_folder_with_no_ledger_needs_no_pre_restore_backup(built: Built, older: Path) -> None:
     for name in (LEDGER_NAME, f"{LEDGER_NAME}-wal", f"{LEDGER_NAME}-shm"):
         (built.state / name).unlink(missing_ok=True)
-    assert run(prepare(built.request(older))) is None
+    assert run(prepare(built.request(older)))[0] is None
     assert [e.seq for e in events(built.ledger)] == [1, 2, 3, 4, 5]
     assert not list((built.state / "backups").glob("pre-restore-*"))
 
@@ -75,7 +77,7 @@ def test_the_pre_restore_backup_is_encrypted_to_the_configured_keys(
 ) -> None:
     _, public = age_key(built.root)
     request = replace(built.request(older), encrypt_to=(public,))
-    pre = run(prepare(request))
+    pre, _ = run(prepare(request))
     assert pre is not None
     assert pre.name.endswith(".horkos-backup.age")
     assert kind(pre) == "keys"
@@ -98,7 +100,8 @@ def test_an_interrupt_mid_swap_is_rolled_back_and_raised_as_it_is(
     fields = logs.one("restore.rolled_back")["fields"]
     assert fields == {
         "backup": str(older), "project": "acme-0a1b2c", "events": 5,
-        "actions": ["put back project.json", "put back ledger.db"], "cause": "KeyboardInterrupt",
+        "actions": ["removed the restored files", "put back project.json", "put back ledger.db"],
+        "cause": "KeyboardInterrupt",
         "pre_restore": str(pre),
     }  # fmt: skip
 

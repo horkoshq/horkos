@@ -10,13 +10,14 @@ Five promises, each kept by one place and proved by tests/backups:
 4. Nothing is extracted outside staging: every member is checked by name, type and size against
    the manifest before a byte is written, and only listed files are written (extract.py).
 5. No secrets or passphrases in archives, logs or arguments: secrets are excluded by name, and a
-   passphrase reaches age only through its environment (contents.py, keys.py, encrypt.py).
+   passphrase reaches age only through its environment (excluded.py, keys.py, encrypt.py).
 """
 
-from horkos.backups.contents import EXCLUDED, INCLUDED, Sources
+from horkos.backups.contents import INCLUDED, Sources
 from horkos.backups.create import Target, create_backup
 from horkos.backups.encrypt import Keys
 from horkos.backups.errors import BackupError, RestoreFailed, VerifyFailed
+from horkos.backups.excluded import EXCLUDED
 from horkos.backups.listing import list_backups
 from horkos.backups.manifest import Manifest
 from horkos.backups.prepare import Request

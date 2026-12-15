@@ -1,6 +1,6 @@
-"""The automatic backups' events (P1.1-8), registered by events.py in the backups area: here so
-the registry stays a module of its own size. Each row is the name, the level and the description,
-as events.register takes them."""
+"""The automatic backups' events (P1.1-8), and backup.files_skipped, registered by events.py in
+the backups area: here so the registry stays a module of its own size. Each row is the name, the
+level and the description, as events.register takes them."""
 
 from typing import Literal
 
@@ -28,6 +28,9 @@ AUTO_BACKUP_EVENTS: tuple[tuple[str, AutoLevel, str], ...] = (
     ("backup.auto_abandoned", "warning", "The server stopped while an automatic backup was "
       "still running past server.shutdown_timeout: it leaves only a .partial file or a work "
       "folder, which the next run removes."),
+    ("backup.files_skipped", "warning", "A backup left out files its ledger records, and was "
+      "still made: how many were missing from files/sha256/ and how many damaged. Their records "
+      "stay. Never a hash list or a file name: the manifest's held_files names them by SHA-256."),
     ("backup.leftovers_removed", "info", "An automatic run removed a .partial file or a "
       "work folder a killed backup left: the paths. Only ever while holding backup.lock."),
 )

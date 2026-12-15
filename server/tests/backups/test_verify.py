@@ -89,7 +89,7 @@ def test_a_sound_backup_passes_every_check_but_decrypt(made: Path, work: Path) -
 
 def test_the_checks_run_in_order_from_decrypt_to_the_ledgers_facts() -> None:
     assert next(iter(CHECKS)) == "decrypt"
-    assert list(CHECKS)[-1] == "ledger-matches"
+    assert list(CHECKS)[-1] == "files-match"
     assert all(text.endswith(".") for text in CHECKS.values())
 
 

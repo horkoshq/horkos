@@ -130,7 +130,8 @@ def test_every_reader_gives_only_names_a_backup_holds(built: Built, work: Path) 
     (built.state / "logs").mkdir()
     (built.state / "logs" / "horkos.jsonl").write_bytes(b"{}\n")
     sources = built.sources(with_logs=True)
-    names = [m.name for reader in readers.READERS.values() for m in reader(sources, work)]
+    found = [m for reader in readers.READERS.values() for m in reader(sources, work)]
+    names = [m.name for m in found if isinstance(m, Member)]
     assert names == [
         c.LEDGER,
         c.PROJECT,

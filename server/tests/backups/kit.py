@@ -20,9 +20,11 @@ from horkos.backups.contents import DIGEST, LEDGER, MANIFEST, PROJECT
 from horkos.backups.manifest import ProjectFacts, digest_line
 from horkos.backups.prepare import Request
 from horkos.ledger import LedgerReader, LedgerStore, StoredEvent, iter_events
+from horkos.rooms import Create
 from horkos.state import LEDGER_NAME
 from horkos.state.projects import PROJECT_FILE, Project, write_project
-from tests.ledger.helpers import fill
+from tests.files.records_kit import WHO, record, services
+from tests.ledger.helpers import FakeClock, fill
 
 NOW = datetime(2026, 12, 13, 9, 30, tzinfo=UTC)
 CONFIG = "version: 1\nproject:\n  name: Acme\n"
@@ -55,6 +57,31 @@ class Built:
         """Append `count` more events."""
         with LedgerStore.open(self.ledger) as store:
             fill(store, count)
+
+
+def add_files(built: Built, *contents: bytes, room: str = "R-1") -> list[str]:
+    """Record each of `contents` in `room`, made first if it's missing, as an upload does: the
+    bytes kept in files/sha256/, then the record in the ledger. Returns their SHA-256."""
+    clock, found = FakeClock(), list[str]()
+    with LedgerStore.open(built.ledger, clock=clock) as ledger:
+        books = services(ledger, built.state, 10**9, clock)
+        while books.rooms.book.find(room) is None:
+            books.rooms.handle(Create(**WHO))
+        for data in contents:
+            with books.files.store.upload("plan.md") as upload:
+                upload.write(data)
+                stored = upload.finish()
+            books.files.handle(record(room, stored))
+            found.append(stored.sha256)
+    return found
+
+
+def files_bytes(state: Path) -> dict[str, bytes]:
+    """Every file under the state folder's files/, by its path there, with its exact bytes."""
+    folder = state / "files"
+    return {
+        p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*") if p.is_file()
+    }
 
 
 def build(root: Path, events: int = 5, name: str = "acme-0a1b2c") -> Built:

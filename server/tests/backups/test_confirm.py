@@ -73,12 +73,13 @@ def test_the_preview_in_words(built: Built, losing: Prepared) -> None:
     assert (
         "This backup is less than a minute older than your ledger: 3 events made since it" in text
     )
-    assert f"ledger.db and project.json in {built.state}" in text
+    assert f"ledger.db, project.json and files/ in {built.state}" in text
     assert f"a pre-restore backup, in {built.state / 'backups'}" in text
     assert "another project" not in text
     assert preview == {
         "command": "horkos restore", "backup": str(losing.request.backup), "events": 5,
-        "current_events": 8, "dangerous": True,
+        "current_events": 8, "dangerous": True, "files_held": 0, "files_filled": 0,
+        "files_missing": 0,
         "difference": "This backup is less than a minute older than your ledger: 3 events made "
                       "since it will be replaced.",
     }  # fmt: skip

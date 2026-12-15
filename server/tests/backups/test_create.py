@@ -61,7 +61,10 @@ def test_a_backup_is_verified_then_given_its_final_name(built: Built, logs: Logs
     assert not made.manifest.includes_logs
     assert verify_backup(made.path, None, built.root).manifest == made.manifest
     record = fields(logs.one("backup.created"))
-    assert logs.one("backup.created")["message"] == f"Backed up 6 events to {made.path}, verified."
+    assert (
+        logs.one("backup.created")["message"]
+        == f"Backed up 6 events and no files to {made.path}, verified."
+    )
     assert (record["path"], record["project"], record["events"], record["last_seq"]) == (
         str(made.path), built.state.name, 6, 6,
     )  # fmt: skip

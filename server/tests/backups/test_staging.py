@@ -43,11 +43,11 @@ def test_another_projects_backup_keeps_this_folders_config_and_attach_time(
     write_project(Project(other.state, other.config, "Other", THEN, THEN))
     staged = built.state / ".restore-1" / "staged"
     staged.mkdir(parents=True)
-    assert stage(verified(other), staged, built.state) == [LEDGER_NAME, "project.json"]
+    assert stage(verified(other), staged, built.state)[0] == [LEDGER_NAME, "project.json", "files"]
     assert len(events(staged / LEDGER_NAME)) == 2
     found = read_project(staged)
     assert found == Project(staged, built.config, "Other", THEN, NOW)
-    assert sorted(p.name for p in staged.iterdir()) == [LEDGER_NAME, "project.json"]
+    assert sorted(p.name for p in staged.iterdir()) == ["files", LEDGER_NAME, "project.json"]
 
 
 def test_without_a_current_project_json_only_the_ledger_is_swapped(built: Built) -> None:
@@ -55,8 +55,8 @@ def test_without_a_current_project_json_only_the_ledger_is_swapped(built: Built)
     (built.state / "project.json").unlink()
     staged = built.state / "staged"
     staged.mkdir()
-    assert stage(made, staged, built.state) == [LEDGER_NAME]
-    assert [p.name for p in staged.iterdir()] == [LEDGER_NAME]
+    assert stage(made, staged, built.state)[0] == [LEDGER_NAME, "files"]
+    assert sorted(p.name for p in staged.iterdir()) == ["files", LEDGER_NAME]
 
 
 def test_a_backup_without_project_json_swaps_only_the_ledger(built: Built) -> None:
@@ -65,7 +65,7 @@ def test_a_backup_without_project_json_swaps_only_the_ledger(built: Built) -> No
     write_project(Project(built.state, built.config, "Acme", NOW, NOW))
     staged = built.state / "staged"
     staged.mkdir()
-    assert stage(made, staged, built.state) == [LEDGER_NAME]
+    assert stage(made, staged, built.state)[0] == [LEDGER_NAME, "files"]
 
 
 def damaged(_: Path) -> list[str]:
@@ -103,7 +103,7 @@ def test_a_disk_without_room_for_the_backup_is_refused_before_writing(
     )
     assert not list(staged.iterdir())
     free[0] = total
-    assert stage(made, staged, built.state)
+    assert stage(made, staged, built.state)[0]
 
 
 @pytest.mark.parametrize("problem", ["integrity", "facts"])

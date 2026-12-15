@@ -18,6 +18,7 @@ from horkos.backups import disk
 from horkos.backups.create import Target, create_backup
 from horkos.backups.encrypt import Keys
 from horkos.backups.errors import BackupError, RestoreFailed
+from horkos.backups.file_restore import FileCounts
 from horkos.backups.journal import PREFIX, Item, Journal, roll_back, swap
 from horkos.backups.manifest import Manifest
 from horkos.backups.prepare import Prepared, Request, locked
@@ -27,9 +28,9 @@ from horkos.logs import event
 from horkos.state import LEDGER_NAME
 
 
-def run(prepared: Prepared) -> Path | None:
+def run(prepared: Prepared) -> tuple[Path | None, FileCounts]:
     """Restore, as the module docstring says. Returns the pre-restore backup, or None when the
-    state folder had no ledger to keep."""
+    state folder had no ledger to keep, and the files' counts."""
     request, manifest = prepared.request, prepared.verified.manifest
     state = request.sources.state
     with locked(state):
@@ -38,9 +39,9 @@ def run(prepared: Prepared) -> Path | None:
         folder = state / f"{PREFIX}{secrets.token_hex(4)}"
         journal: Journal | None = None
         try:
-            names = stage(prepared.verified, disk.private_folder(folder / "staged"), state)
+            names, files = stage(prepared.verified, disk.private_folder(folder / "staged"), state)
             checkpoint(request.sources.ledger)
-            items = [Item(name, (state / name).is_file()) for name in names]
+            items = [Item(name, (state / name).exists()) for name in names]
             journal = Journal(
                 folder, folder.name[len(PREFIX) :], str(request.backup), str(pre or ""), items
             )
@@ -52,7 +53,7 @@ def run(prepared: Prepared) -> Path | None:
         except BaseException as error:
             _undo(folder, journal, request, error, pre, manifest)
         disk.remove_tree(folder)
-    return pre
+    return pre, files
 
 
 def _undo(

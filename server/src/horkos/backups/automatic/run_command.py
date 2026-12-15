@@ -22,6 +22,7 @@ from horkos.backups.automatic.run import run_scheduled
 from horkos.backups.automatic.screen import due_words
 from horkos.backups.create import utc_now
 from horkos.backups.errors import BackupError, fail
+from horkos.backups.made import NONE, files_words, held_counts, skipped_lines
 from horkos.config.commands import ConfigOption
 from horkos.ledger.commands.stats import file_size
 from horkos.logs.errors import fix_of, message_of
@@ -62,6 +63,7 @@ def run_command(
             "pruned": [str(each.path) for each in outcome.pruned],
             "path": str(outcome.made.path) if outcome.made else None,
             "enabled": job.auto.enabled,
+            **(held_counts(outcome.made.manifest.held_files or NONE) if outcome.made else {}),
         }  # fmt: skip
         if outcome.outcome == "failed" and outcome.error is not None:
             what, fix = message_of(outcome.error), fix_of(outcome.error)
@@ -95,8 +97,9 @@ def _lines(outcome: Outcome, folder: object, dry_run: bool) -> list[str]:
         return [f"No backup was made: {why}. The next is due {due}."]
     made = outcome.made
     assert made is not None  # noqa: S101 - a made outcome always holds its backup.
-    facts = made.manifest.ledger
-    lines = [f"Made {made.path}: {facts.events:,} events, {file_size(made.path.stat().st_size)}, "
-             "verified."]  # fmt: skip
+    facts, held = made.manifest.ledger, made.manifest.held_files or NONE
+    lines = [f"Made {made.path}: {facts.events:,} events and {files_words(held)}, "
+             f"{file_size(made.path.stat().st_size)}, verified."]  # fmt: skip
+    lines += [f"Warning: {line}" for line in skipped_lines(held)]
     lines += [f"Deleted {each.path.name}: {each.rule}." for each in outcome.pruned]
     return [*lines, f"The next is due {due}."]
