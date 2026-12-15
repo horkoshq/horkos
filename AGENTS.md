@@ -17,6 +17,26 @@ Read the map before searching the repo.
    request, a ledger event and a command move through them, and where to add things.
 3. The [CONTRIBUTING.md](CONTRIBUTING.md) sections for what you're changing.
 
+## Skills
+
+A skill is a short, checked procedure for one job this repository does again and again, pointing
+to the rules and files it relies on instead of repeating them. Each is
+`.claude/skills/<name>/SKILL.md`; read the one whose job you're doing.
+
+- `ship-a-unit`: building a unit from its spec, start to pull request.
+- `review-a-change`: before finishing any change, and when reviewing a pull request.
+- `verify-tool-docs`: before configuring a tool, or relying on what a library, RFC or standard says.
+- `update-generated-files`: after changing anything a generated file is built from.
+- `write-tests`: writing or changing tests.
+- `write-docs`: writing or changing a page in `docs/` or a root Markdown file.
+- `change-the-ledger`: adding a ledger event type, changing a payload, or adding a stream.
+- `write-a-book`: adding state rebuilt from the ledger, such as rooms, threads or files.
+- `add-a-config-key`: adding a key or a section to `horkos.yaml`.
+- `add-an-error-code`: adding a refusal users can see.
+- `add-a-log-event`: logging something new.
+- `add-an-api-route`: adding an HTTP route to the room server.
+- `add-a-cli-command`: adding a `horkos` command.
+
 ## Hard rules
 
 Each rule names the check that enforces it. The rules themselves live in CONTRIBUTING.md.
@@ -44,6 +64,7 @@ Each rule names the check that enforces it. The rules themselves live in CONTRIB
 | --- | --- |
 | `just check` | Every check, test, lint and type check, and the docs build |
 | `just hooks-run` | Every pre-commit hook on every file |
+| `just check-skills` | Checks every skill: its front matter, length, links, paths and recipes, and its line here |
 | `just check-generated` | Runs `horkos check generated`: reruns each generated file's command, fails on a difference |
 | `just security` | The licence check and the dependency audit |
 | `just code-map` | Rewrites the code map from the code |
