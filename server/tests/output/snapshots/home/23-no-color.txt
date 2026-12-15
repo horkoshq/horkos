@@ -92,6 +92,14 @@
      horkos rooms end <room>
        End a room for
        good
+     horkos threads
+       List a room's
+       threads
+     horkos post <text>
+       Post a message
+     horkos read
+       Read a thread's
+       messages
      horkos open
        Sign a browser
        in to the room

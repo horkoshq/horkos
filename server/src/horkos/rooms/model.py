@@ -56,7 +56,9 @@ class Stamp:
 class Room:
     """One room. `id` is the prefix, a hyphen and `number`, which only goes up and is never
     reused. `created` says who opened it; `changed` is the last change of status, creation
-    included. `revision` is the seq of its latest event, renames included: its ETag."""
+    included. `revision` is the seq of its latest event, renames included: its ETag.
+    `created_seq` is the seq of its room.created, which never moves: the revision of its main
+    thread (horkos.threads). It isn't in the room's JSON."""
 
     id: str
     number: int
@@ -65,6 +67,7 @@ class Room:
     created: Stamp
     changed: Stamp
     revision: int
+    created_seq: int = 0
 
 
 @dataclass(frozen=True, slots=True)

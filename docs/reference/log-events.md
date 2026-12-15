@@ -84,3 +84,11 @@ Each log record's `event` names what kind of thing happened. Names are stable: f
 | `rooms.resumed` | info | horkos.rooms | A room was resumed: the room's id, by, via, and has\_reason. Never its title or reason. |
 | `rooms.ended` | info | horkos.rooms | A room was ended: the room's id, by, via, and has\_reason. Never its title or reason. |
 | `rooms.listener_failed` | error | horkos.rooms | Code told of a room change raised: the error and the room. The change stands, and the next listener is still told. |
+| `threads.loaded` | info | horkos.threads | The server read its threads from the ledger at start: how many are open and completed. Every room's main is a rule, so it isn't counted. |
+| `threads.opened` | info | horkos.threads | A thread was opened: the room and thread ids, by, via, and has\_reason. Never its title, tags or reason. |
+| `threads.renamed` | info | horkos.threads | A thread was renamed: the room and thread ids, by, via, and has\_reason. Never its title, tags or reason. |
+| `threads.tagged` | info | horkos.threads | A thread's tags were changed: the room and thread ids, by, via, and has\_reason. Never its title, tags or reason. |
+| `threads.completed` | info | horkos.threads | A thread was completed: the room and thread ids, by, via, and has\_reason. Never its title, tags or reason. |
+| `threads.reopened` | info | horkos.threads | A thread was reopened: the room and thread ids, by, via, and has\_reason. Never its title, tags or reason. |
+| `threads.listener_failed` | error | horkos.threads | Code told of a thread change or a post raised: the error, the room and the thread. The change stands, and the next listener is still told. |
+| `messages.posted` | info | horkos.threads | A message was posted: the room and thread ids, the message's id, by, via, and chars, its length. Never its text. |

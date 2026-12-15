@@ -10,7 +10,7 @@ import re
 import unicodedata
 from typing import Annotated
 
-from pydantic import AfterValidator, Field, StringConstraints
+from pydantic import AfterValidator, Field, Strict, StringConstraints
 from pydantic.config import JsonDict, JsonValue
 from pydantic_core import PydanticCustomError
 
@@ -224,3 +224,11 @@ Duration = Annotated[
 ]
 """How long between two things, such as 6h, 1d or 7d: a whole number of hours (h) or days (d),
 from 1 hour to 30 days. horkos.backups.automatic.schedule reads it as a timedelta."""
+
+
+TITLE_MOST = 200
+"""The highest limit on a title, in characters, for rooms and threads alike."""
+TitleChars = Annotated[int, Strict(), Field(ge=10, le=TITLE_MOST)]
+"""The longest title, in characters: rooms.title_max_chars and threads.title_max_chars."""
+ReasonChars = Annotated[int, Strict(), Field(ge=20, le=2000)]
+"""The longest reason for a change, in characters: rooms and threads."""

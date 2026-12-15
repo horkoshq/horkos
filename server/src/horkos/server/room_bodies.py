@@ -16,31 +16,21 @@ https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/ and
 https://docs.aiohttp.org/en/stable/web_reference.html
 """
 
-import json
 import re
 from dataclasses import dataclass, fields
-from typing import Any, cast
 
 from aiohttp import web
 
 from horkos.rooms.actions import Change, End, Pause, Rename, Resume
 from horkos.rooms.history import MAX_LIMIT
 from horkos.rooms.model import STATUS_ORDER, Status
+from horkos.server.request_bodies import BadRequestError, json_object
 
 KEY_SHAPE = re.compile(r"[\x21-\x7e]{1,64}")
 TAG = re.compile(r'(W/)?"([\x21\x23-\x7e]*)"')
 NUMBER = re.compile(r"[1-9][0-9]{0,18}")
 CHANGES: dict[str, type[Change]] = {"pause": Pause, "resume": Resume, "end": End}
-
-
-class BadRequestError(Exception):
-    """A request the rooms API can't read: 400 request.bad, with `detail`."""
-
-    code = "request.bad"
-
-    def __init__(self, detail: str) -> None:
-        super().__init__(detail)
-        self.detail = detail
+__all__ = ["BadRequestError", "json_object"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,18 +56,8 @@ async def read_body[T: (CreateBody, RenameBody, ReasonBody)](
     request: web.Request, model: type[T]
 ) -> T:
     """The body as `model`: each key of its type in TYPES, or None where its default is."""
-    raw = await request.read()
-    try:
-        data: object = json.loads(raw.decode("utf-8")) if raw.strip() else {}
-    except ValueError:  # JSONDecodeError and UnicodeDecodeError are both ValueErrors.
-        raise BadRequestError("The body isn't JSON in UTF-8.") from None
-    if not isinstance(data, dict):
-        raise BadRequestError("The body must be a JSON object.")
-    found = cast(dict[str, Any], data)
     known = {each.name: each for each in fields(model)}
-    if unknown := sorted(set(found) - set(known), key=str):
-        shown = ", ".join(name[:40] for name in unknown[:3])
-        raise BadRequestError(f"The body has a key this route doesn't take: {shown}.")
+    found = await json_object(request, set(known))
     for name, value in found.items():
         nullable = known[name].default is None
         if not (isinstance(value, TYPES[name]) or (value is None and nullable)):

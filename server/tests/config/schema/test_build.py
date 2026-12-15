@@ -84,5 +84,7 @@ def test_the_rules_it_cant_express_are_each_one_line() -> None:
         "role-in-use",
         "addresses-valid",
         "default-title-fits",
+        "main-title-fits",
+        "message-prefix-not-room-prefix",
     }
     assert all(line.endswith(".") and "\n" not in line for line in CANT_EXPRESS.values())

@@ -47,6 +47,9 @@ CANT_EXPRESS = {
     "default-title-fits": "rooms.default_title, filled in with a 19-digit room number and a "
     "date, is a title rooms accept: no control character, and no longer than "
     "rooms.title_max_chars.",
+    "main-title-fits": "threads.main_title is a title threads accept: no control character, and "
+    "no longer than threads.title_max_chars.",
+    "message-prefix-not-room-prefix": "messages.id_prefix isn't the same as rooms.id_prefix.",
     "addresses-valid": "Each IPv6 address in server.allowed_hosts and server.allowed_origins is "
     "a real address, and each entry of server.trusted_proxies is a real address or a CIDR "
     "range with no bits set after its prefix.",

@@ -33,7 +33,7 @@ A record holds these, in this order:
 | `level` | `debug`, `info`, `warning`, `error` or `critical`. [Log events](../reference/log-events.md#levels) says what each means. |
 | `event` | What kind of thing happened, such as `server.started` or `request.failed`. Names are stable, and [Log events](../reference/log-events.md) lists every one. |
 | `message` | One plain sentence, with the values that matter in it. |
-| `context` | What the work was about: `request_id`, `room`, `agent`, `unit`, `turn`, `session`, `command`. Only those that apply. |
+| `context` | What the work was about: `request_id`, `room`, `thread`, `agent`, `unit`, `turn`, `session`, `command`. Only those that apply. |
 | `fields` | The record's own values, such as `port` or `duration_ms`. |
 | `process` | The process id, and the part of Horkos that wrote it. |
 | `error` | On an error only: its `code`, its `id`, its `type`, the `cause_chain` from the outermost cause to the root, what it `affected`, the `action` Horkos took, the `fix`, the `docs` link and the `traceback`. |

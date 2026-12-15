@@ -23,7 +23,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar, copy_context
 from types import MappingProxyType
 
-KEYS = ("request_id", "room", "agent", "unit", "turn", "session", "command", "trace_id")
+KEYS = ("request_id", "room", "thread", "agent", "unit", "turn", "session", "command", "trace_id")
 """The keys a context may hold, in the order a record shows them. trace_id is kept for tracing,
 named as OpenTelemetry names it outside its own protocol, so tracing can be added later."""
 

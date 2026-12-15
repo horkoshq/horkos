@@ -23,7 +23,8 @@ AREAS = {
     "internal": "Unexpected errors", "input": "Input", "server": "Server",
     "request": "Requests", "auth": "Access token", "client": "CLI to server",
     "state": "State folder", "ledger": "Ledger", "secrets": "Secrets",
-    "config": "Configuration", "repos": "Repositories", "rooms": "Rooms", "check": "Checks",
+    "config": "Configuration", "repos": "Repositories", "rooms": "Rooms", "threads": "Threads",
+    "messages": "Messages", "check": "Checks",
     "sample": "Sample repo", "engine": "Engines",
     "logs": "Logs", "backup": "Backups", "restore": "Restores",
 }  # fmt: skip

@@ -4,6 +4,11 @@ Every piece of SQL here is a constant. A filter picks which pieces to join, neve
 and every value goes in as a parameter. Each filter column has its own index, and an index entry
 holds the row's seq, so finding a page of seqs reads only the index: EXPLAIN QUERY PLAN shows
 SEARCH ... USING COVERING INDEX. See tests/ledger/test_plans.py.
+
+A filter on a stream alone reads events_by_stream alone: the index is ordered by (stream, seq),
+so a stream's page, newest or oldest first, is a range of it with no sort, however long the
+ledger. Books keep one stream per thing for this, such as a thread's messages
+(messages:R-2/checkout-api), so reading one never touches another's events.
 """
 
 import re

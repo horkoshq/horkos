@@ -23,6 +23,7 @@ from horkos.ledger import Clock, LedgerError, LedgerStore, system_clock
 from horkos.logs import event
 from horkos.output import ExitCode
 from horkos.rooms import ReplayError, RoomService, start_rooms
+from horkos.threads import Settings, ThreadService, start_threads
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +41,8 @@ class ServerContext:
     """The state folder, for the automatic backups' scheduler; None in tests that need none."""
     rooms: RoomService = field(kw_only=True)
     """The rooms, and their one writer, loaded from the ledger by open_context."""
+    threads: ThreadService = field(kw_only=True)
+    """The threads and messages, and their one writer, which decides under the rooms' lock."""
 
 
 class ServeError(Exception):
@@ -64,8 +67,8 @@ class ServeError(Exception):
 
 
 def open_context(loaded: LoadedConfig, ledger: Path, state: Path | None = None) -> ServerContext:
-    """The context, with the ledger at `ledger` opened, created or migrated, and its rooms loaded
-    (horkos.rooms.start). The state folder's lock must be held already."""
+    """The context, with the ledger at `ledger` opened, created or migrated, and its rooms, then its
+    threads, loaded (horkos.rooms.start, horkos.threads.start). The state lock must be held."""
     try:
         store = LedgerStore.create(ledger, migrate="auto")
     except (LedgerError, OSError) as error:
@@ -79,13 +82,15 @@ def open_context(loaded: LoadedConfig, ledger: Path, state: Path | None = None) 
         event("ledger.migrated", f"Migrated the ledger from version {done.from_version} to "
               f"{done.to_version}; the backup is {done.backup}.", from_version=done.from_version,
               to_version=done.to_version, backup=done.backup)  # fmt: skip
-    try:  # Horkos never guesses a room's state: an impossible history stops the start.
+    try:  # Horkos never guesses a room's or a thread's state: an impossible history stops it.
         rooms = start_rooms(store, loaded.config.rooms, system_clock)
-    except (ReplayError, LedgerError) as error:
+        threads = start_threads(store, rooms, Settings.of(loaded.config), system_clock)
+    except (ReplayError, LedgerError) as error:  # Threads' ReplayError is one of the rooms'.
         store.close()
         failed = ExitCode.FAILED
         raise ServeError(error.what, error.fix, code=error.code, exit_code=failed) from error
-    return ServerContext(loaded, store, system_clock, __version__, state, rooms=rooms)
+    return ServerContext(loaded, store, system_clock, __version__, state, rooms=rooms,
+                         threads=threads)  # fmt: skip
 
 
 @dataclass(slots=True)
@@ -122,13 +127,9 @@ class WebSockets:
 
     async def close_all(self) -> None:
         """Close every open WebSocket with 1001, all at once."""
-        sockets = list(self._open)
-        await asyncio.gather(
-            *(
-                each.close(code=WSCloseCode.GOING_AWAY, message=b"Server stopping")
-                for each in sockets
-            )
-        )
+        closing = [each.close(code=WSCloseCode.GOING_AWAY, message=b"Server stopping")
+                   for each in list(self._open)]  # fmt: skip
+        await asyncio.gather(*closing)
 
 
 CONTEXT = web.AppKey("horkos.context", ServerContext)

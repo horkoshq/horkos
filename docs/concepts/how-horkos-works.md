@@ -31,9 +31,10 @@ A room is one stretch of work between you and your agents, from the moment you o
 
 Built now (P1.3-1): rooms themselves, with `horkos rooms` and the `/api/rooms` routes. The server opens the first room when it first starts, and `rooms.max_active` limits how many are active at once. See [Rooms](../reference/rooms.md).
 
+Built now (P1.3-2): threads and messages. Every room has a main thread; you open more for one topic each and complete them when they're done, and every message is a permanent, numbered post in one thread. A paused room keeps taking messages; an ended one takes none. See [Threads and messages](../reference/threads.md).
+
 What later units add to a room:
 
-- Threads and messages, kept while it's paused and refused once it has ended: P1.3-2.
 - The live view in the browser: P1.3-3.
 - Asks, whose timers stop while it's paused and which close when it ends: P1.6.
 - Agent sessions, which run while it's active, stop while it's paused and end with it: P1.8-2.

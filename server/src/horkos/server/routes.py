@@ -18,6 +18,17 @@ Later units add theirs to add_routes, so the whole surface of the server reads i
     POST   /api/rooms/{room}/pause  either      pause a room, with an optional reason
     POST   /api/rooms/{room}/resume either      resume a room, with an optional reason
     POST   /api/rooms/{room}/end    either      end a room for good, with a reason by default
+    GET    /api/rooms/{room}/threads                  either  a room's threads (thread_routes)
+    POST   /api/rooms/{room}/threads                  either  open a thread; Idempotency-Key
+    GET    /api/rooms/{room}/threads/{thread}         either  one thread, with its ETag
+    GET    /api/rooms/{room}/threads/{thread}/history either  its lifecycle, newest first
+    PATCH  /api/rooms/{room}/threads/{thread}         either  rename it; If-Match
+    POST   /api/rooms/{room}/threads/{thread}/tags    either  add and remove tags; If-Match
+    POST   /api/rooms/{room}/threads/{thread}/complete  either  complete it, with a reason
+    POST   /api/rooms/{room}/threads/{thread}/reopen  either  reopen it, with a reason
+    GET    /api/rooms/{room}/threads/{thread}/messages  either  its messages (message_routes)
+    POST   /api/rooms/{room}/threads/{thread}/messages  either  post one; Idempotency-Key
+    GET    /api/messages/{message}                    either  one message by id or number
 
 Who may call each is the access step's rule (horkos.server.middleware.access): every route not in
 its OPEN_ROUTES needs the access token or a session. /healthz is for the desktop app, a service
@@ -28,9 +39,11 @@ from aiohttp import web
 
 from horkos.server.auth_routes import add_auth_routes
 from horkos.server.context import CONTEXT
+from horkos.server.message_routes import add_message_routes
 from horkos.server.problems import problem
 from horkos.server.repo_routes import add_repo_routes
 from horkos.server.room_routes import add_room_routes
+from horkos.server.thread_routes import add_thread_routes
 
 HEALTH = "/healthz"
 
@@ -48,3 +61,5 @@ def add_routes(app: web.Application) -> None:
     add_auth_routes(app)
     add_repo_routes(app)
     add_room_routes(app)
+    add_thread_routes(app)
+    add_message_routes(app)

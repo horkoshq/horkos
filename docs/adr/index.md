@@ -45,5 +45,6 @@ An ADR whose decision no longer applies, with nothing to replace it, is marked D
 | [0008](0008-secrets.md) | Secrets | Accepted | 13 Dec 2026 |
 | [0009](0009-local-access-token.md) | Local access token | Accepted | 13 Dec 2026 |
 | [0010](0010-books-on-the-ledger.md) | Books on the ledger: pure decide and evolve, one service per book | Accepted | 14 Dec 2026 |
+| [0011](0011-one-lock-for-a-rooms-books.md) | One lock for the books of a room | Accepted | 14 Dec 2026 |
 
 Design choices, such as the fonts, colours and the GO confirmation, are recorded in the design system's [decision log](../design/decisions.md), not here.

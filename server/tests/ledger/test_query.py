@@ -32,6 +32,19 @@ def test_get(mixed: LedgerStore) -> None:
     assert mixed.get(99) is None
 
 
+def test_find_key(store: LedgerStore) -> None:
+    """A retry check finds the event its key wrote, and nothing for a key never used: the danger
+    is a lookup that matches events without a key, or the wrong one."""
+    store.append(event(1))
+    written = store.append(event(2, key="messages.post:abc"))
+    store.append(event(3, key="messages.post:abd"))
+    found = store.reader.find_key("messages.post:abc")
+    assert found is not None
+    assert (found.seq, found.key, found.payload) == (written.seq, written.key, written.payload)
+    assert store.reader.find_key("messages.post:ab") is None
+    assert store.reader.find_key("") is None
+
+
 def test_pages_newest_and_oldest_first(mixed: LedgerStore) -> None:
     page = mixed.page(limit=5)
     assert [each.seq for each in page.events] == [12, 11, 10, 9, 8]

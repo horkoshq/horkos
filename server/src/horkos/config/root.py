@@ -13,6 +13,7 @@ from horkos.config.sections.agents import Agent, Agents
 from horkos.config.sections.backups import BACKUPS_RULE_SCHEMA, BackupsSection
 from horkos.config.sections.engine import ClaudeCodeEngine, Engine
 from horkos.config.sections.logging import LoggingSection
+from horkos.config.sections.messages import MessagesSection
 from horkos.config.sections.models import ModelsSection
 from horkos.config.sections.operator import OperatorSection
 from horkos.config.sections.paths import PathsSection
@@ -20,6 +21,7 @@ from horkos.config.sections.project import ProjectSection
 from horkos.config.sections.repos import Repos
 from horkos.config.sections.rooms import RoomsSection
 from horkos.config.sections.server import ServerSection
+from horkos.config.sections.threads import ThreadsSection
 
 CURRENT_VERSION: Final = 2
 """The version of horkos.yaml's format that this Horkos reads. It counts changes to the file's
@@ -98,6 +100,16 @@ def _check_handle(handle: str, ids: list[str]) -> None:
         )
 
 
+def _check_message_prefix(messages: str, rooms: str) -> None:
+    if messages == rooms:
+        raise PydanticCustomError(
+            "message_prefix_is_room_prefix",
+            "messages.id_prefix and rooms.id_prefix are both {prefix}, so {prefix}-3 could name "
+            "a room or a message. Give messages another prefix, such as M.",
+            {"prefix": messages, "key_path": "messages.id_prefix"},
+        )
+
+
 AGENT_RULES_SCHEMA: JsonDict = {
     # _check_reserved: no agent's id is a reserved word.
     "allOf": [{"items": {"properties": {"id": {"not": {"enum": list(RESERVED_IDS)}}}}}],
@@ -151,6 +163,14 @@ class HorkosConfig(ConfigModel):
     """How rooms are named, how long their titles and reasons may be, how many can be active at
     once, whether the first one opens by itself, and which changes need a reason."""
 
+    threads: ThreadsSection = Field(default_factory=ThreadsSection)
+    """The conversations inside a room: the title of every room's main thread, how long titles,
+    ids and reasons may be, how many threads can be open, which tags they may carry, and which
+    changes need a reason."""
+
+    messages: MessagesSection = Field(default_factory=MessagesSection)
+    """The posts in a thread: how their ids are shown, and how long one may be."""
+
     agents: Agents = Field(json_schema_extra=AGENT_RULES_SCHEMA)
     """The agents in the room, each with the role file it follows."""
 
@@ -173,5 +193,6 @@ class HorkosConfig(ConfigModel):
         _check_unique(ids)
         _check_one_coordinator(self.agents)
         _check_handle(self.operator.handle, ids)
+        _check_message_prefix(self.messages.id_prefix, self.rooms.id_prefix)
         check_choices(self)
         return self

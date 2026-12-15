@@ -15,6 +15,7 @@ from tests.config.schema.cases_logging import LOGGING_CASES
 from tests.config.schema.cases_repos import REPOS_CASES
 from tests.config.schema.cases_rooms import ROOMS_CASES
 from tests.config.schema.cases_server import SERVER_CASES
+from tests.config.schema.cases_threads import THREADS_CASES
 
 __all__ = ["CASES", "Case"]
 
@@ -108,6 +109,7 @@ CASES: list[Case] = [
     *LOGGING_CASES,
     *BACKUPS_CASES,
     *ROOMS_CASES,
+    *THREADS_CASES,
     # agents
     bad("no agents", "agents", setting("agents", REMOVE)),
     bad("empty agents", "agents", agents()),

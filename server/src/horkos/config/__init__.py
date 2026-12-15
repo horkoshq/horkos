@@ -98,6 +98,7 @@ from horkos.config.sections.engine import (
     ManagedAgentsEngine,
 )
 from horkos.config.sections.logging import LoggingSection
+from horkos.config.sections.messages import MessagesSection
 from horkos.config.sections.models import Choice, ExtraModel, ModelsSection, Preset
 from horkos.config.sections.operator import OperatorSection
 from horkos.config.sections.paths import PathsSection
@@ -105,6 +106,7 @@ from horkos.config.sections.project import ProjectSection
 from horkos.config.sections.repos import RepoEntry, Repos, ReviewMode
 from horkos.config.sections.rooms import RoomsSection
 from horkos.config.sections.server import LOOPBACK_HOSTS, ServerSection, TlsFiles
+from horkos.config.sections.threads import ThreadsSection
 from horkos.config.types import DisplayName, EffortLevel, Identifier, ModelName, PresetName
 from horkos.config.writer import (
     MAX_ROLE_FILE_BYTES,
@@ -167,6 +169,7 @@ __all__ = [
     "LoadedConfig",
     "LoggingSection",
     "ManagedAgentsEngine",
+    "MessagesSection",
     "Migration",
     "ModelFacts",
     "ModelName",
@@ -189,6 +192,7 @@ __all__ = [
     "SetBy",
     "SetValue",
     "Source",
+    "ThreadsSection",
     "TlsFiles",
     "WriteError",
     "WriteRoleFile",
