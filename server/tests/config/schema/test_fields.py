@@ -82,6 +82,7 @@ def test_every_key_in_order() -> None:
         "messages",
         "messages.id_prefix",
         "messages.max_chars",
+        "messages.max_files",
         "files",
         "files.max_bytes",
         "files.kinds",

@@ -6,7 +6,8 @@ comes back. A message is one post in one thread: text written by one person (or,
 agent), numbered by the ledger and never changed. Threads are a book; messages are a log: threads
 follow ADR-0010 (a pure decide, a pure evolve, one service, rebuilt at start from thread.*
 events), while messages are never held in memory or replayed, but read from the ledger a page at
-a time, since deciding whether one may be posted needs only the room's status and the thread's.
+a time, since deciding whether one may be posted needs only the room's status and the thread's,
+and the room's file book for the files it attaches (horkos.threads.attachments).
 
 Thread and room decisions share one lock, the room service's (ADR-0011), so an ended room or a
 completed thread never takes a post, even under races.
@@ -18,6 +19,7 @@ The package, in the order a change flows through it:
     actions.py    OpenThread, RenameThread, TagThread, Complete, Reopen and Post, and Settings
     events.py     the thread.* and message.posted events, their streams, keys and ReplayError
     errors.py     ThreadError and each kind of refusal
+    attachments.py  the files a post attaches: the list's checks, the records', and their refusals
     decide.py     decide(rooms, threads, action, settings, now, previous): both orders of checks
     decision.py   what decide returns, and the checks its orders share
     lifecycle.py  rename, tag, complete and reopen, by the order of checks on a thread

@@ -1,17 +1,30 @@
-"""decide for a post: every check, the retry by Idempotency-Key, and the id the message takes.
-The danger in each is a message in the wrong place: an ended room, a completed thread, or twice."""
+"""decide for a post: every check, its attachments, the retry by Idempotency-Key, and the id the
+message takes. The danger in each is a message in the wrong place: an ended room, a completed
+thread, twice, or with a file it can't have."""
 
 from collections.abc import Generator
+from dataclasses import replace
 
 import pytest
 
-from horkos.ledger import StoredEvent
+from horkos.files import FileBook, FileRecord
+from horkos.ledger import StoredEvent, upcast
 from horkos.rooms import End
 from horkos.threads import Post
 from tests.threads import kit
 from tests.threads.books import code, decided, refusal, three_rooms, unchanged, written
 
 KEY = "messages.post:retry-1"
+
+
+def on_file(seq: int, room: str) -> FileRecord:
+    return FileRecord(f"F-{seq}", seq, room, "ab" * 32, 9, "image", "image/png", "bug.png",
+                      "dana", "token", 0)  # fmt: skip
+
+
+FILES = (FileBook().with_record(on_file(12, "R-1")).with_record(on_file(13, "R-1"))
+         .with_record(on_file(14, "R-2")))  # fmt: skip
+"""F-12 and F-13 in R-1, F-14 in R-2."""
 
 
 @pytest.fixture
@@ -29,7 +42,60 @@ def test_a_post_to_an_open_thread_of_a_live_room(books: kit.Books, room: str, th
     assert (event.type, event.stream, event.actor) == (
         "message.posted", f"messages:{room_id}/{thread.lower()}", "dana")  # fmt: skip
     assert event.payload == {"room": room_id, "thread": thread.lower(), "text": "  Hello",
-                             "via": "token"}  # fmt: skip
+                             "files": [], "via": "token"}  # fmt: skip
+    assert event.version == 2
+
+
+def test_a_post_with_files_holds_their_seqs_in_the_order_sent(books: kit.Books) -> None:
+    """The ledger keeps seqs, never ids with today's prefix, in the order the client chose."""
+    post = kit.post("R-1", "main", "Hi", files=("f-13", "12"))
+    event = written(decided(books, post, files=FILES))
+    assert (event.version, event.payload["files"]) == (2, [13, 12])
+
+
+def test_too_many_files(books: kit.Books) -> None:
+    """A message is read whole, so its attachments have a ceiling; 0 turns them off."""
+    three = kit.post("R-1", "main", "Hi", files=("12", "13", "14"))
+    assert refusal(decided(books, three, None, {"max_files": 2}, FILES)) == (
+        "messages.too-many-files",
+        422,
+        "A message takes at most 2 files, and this one has 3.",
+    )
+    one = kit.post("R-1", "main", "Hi", files=("12",))
+    assert refusal(decided(books, one, None, {"max_files": 0}, FILES)) == (
+        "messages.too-many-files", 422,
+        "This server takes no attachments: messages.max_files is 0.")  # fmt: skip
+
+
+def test_a_file_that_isnt_there(books: kit.Books) -> None:
+    """A reference that isn't one might be a file's name, so it's never echoed."""
+    name = decided(books, kit.post("R-1", "main", "Hi", files=("bug.png",)), files=FILES)
+    assert refusal(name) == ("messages.unknown-file", 422,
+                             "There's no file by that reference to attach.")  # fmt: skip
+    missing = decided(books, kit.post("R-1", "main", "Hi", files=("F-99",)), files=FILES)
+    assert refusal(missing) == ("messages.unknown-file", 422, "There's no file F-99 to attach.")
+    assert missing.error.fix == ("upload it to the room first (POST /api/rooms/R-1/files), "  # type: ignore[union-attr]
+                                 "then attach the id it returns.")  # fmt: skip
+
+
+def test_one_file_named_twice(books: kit.Books) -> None:
+    found = decided(books, kit.post("R-1", "main", "Hi", files=("F-12", "12")), files=FILES)
+    assert refusal(found) == ("messages.duplicate-file", 422, "F-12 is attached twice.")
+
+
+def test_another_rooms_file(books: kit.Books) -> None:
+    """A message pointing into another room would let one room read another's files."""
+    found = decided(books, kit.post("R-1", "main", "Hi", files=("12", "F-14")), files=FILES)
+    assert refusal(found) == ("messages.file-elsewhere", 422, "F-14 belongs to R-2, not R-1.")
+    assert found.error.extra == {"file": "F-14", "room": "R-2"}  # type: ignore[union-attr]
+
+
+def test_the_order_of_the_attachment_checks(books: kit.Books) -> None:
+    """Two problems always get one answer: statuses before records, text before the list."""
+    ended = kit.post("R-3", "main", "late", files=("F-99",))
+    assert code(decided(books, ended, files=FILES)) == "messages.room-ended"
+    both = kit.post("R-1", "main", "\n", files=("12", "13"))
+    assert code(decided(books, both, None, {"max_files": 1}, FILES)) == "messages.bad-text"
 
 
 def test_an_ended_room_takes_no_message_in_any_thread(books: kit.Books) -> None:
@@ -88,8 +154,27 @@ def test_a_reused_key_with_another_post_is_refused(books: kit.Books, other: Post
     assert refusal(decided(books, other, first)) == (
         "messages.key-reused",
         409,
-        f"This Idempotency-Key posted M-{first.seq}, with a different room, thread or text.",
+        f"This Idempotency-Key posted M-{first.seq}, with a different room, thread, text or files.",
     )
+
+
+def test_a_retry_compares_the_files(books: kit.Books) -> None:
+    """A key reused with other files is another request; the same files give the message back."""
+    books.threads.file_book = lambda: FILES
+    first = books.threads.handle(kit.post("R-1", "main", "Hi", files=("12", "13"), key=KEY)).posted
+    same = kit.post("R-1", "main", "Hi", files=("F-12", "f-13"), key=KEY)
+    assert unchanged(decided(books, same, first, files=FILES))
+    for files in (("13", "12"), ("12",), ()):
+        other = kit.post("R-1", "main", "Hi", files=files, key=KEY)
+        assert code(decided(books, other, first, files=FILES)) == "messages.key-reused"
+
+
+def test_a_retry_of_a_version_1_post(books: kit.Books) -> None:
+    """A post made before attachments existed, read through the upcaster, still comes back."""
+    first = stored(books)
+    old = {name: value for name, value in first.payload.items() if name != "files"}
+    previous = upcast(replace(first, version=1, payload=old, recorded_version=1))
+    assert unchanged(decided(books, kit.post("R-1", "main", "Hello", key=KEY), previous))
 
 
 def test_a_key_on_an_event_that_isnt_a_message_is_reused(books: kit.Books) -> None:

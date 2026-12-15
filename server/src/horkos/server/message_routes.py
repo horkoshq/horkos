@@ -10,6 +10,10 @@ A page is newest first: `limit` is 1 to 200, 50 by default, and `before` a seq, 
 cursor of the page before. {message} is a message's id with the current messages.id_prefix in
 any case (M-1042, m-1042), or its number alone (1042). A message is permanent: there's no route
 to edit or delete one. Its text is Markdown as typed, returned as stored, never rendered here.
+A post's body may hold `files`, the ids of files already uploaded to its room
+(horkos.threads.attachments): ids, never bytes, so these routes keep the server's body limit.
+Every message's JSON shows its files as GET /api/files/{file} does, from the thread service's
+file book (horkos.threads.describe).
 Reading the ledger and posting both run in a worker thread (asyncio.to_thread). Sources, checked
 14 Dec 2026: https://www.rfc-editor.org/rfc/rfc9110.html (201 and Location) and
 https://docs.aiohttp.org/en/stable/web_reference.html (json_response, match_info).
@@ -40,9 +44,9 @@ async def list_messages(request: web.Request) -> web.Response:
     with log_context(room=thread.room, thread=thread.id):
         limit, before = room_bodies.page_query(request)
         reader = request.app[CONTEXT].ledger.reader
-        prefix = service(request).settings.messages.id_prefix
+        prefix, files = service(request).settings.messages.id_prefix, service(request).file_book()
         page = await asyncio.to_thread(message_page, reader, thread, limit, before)
-        messages = [message_json(each, prefix) for each in page.messages]
+        messages = [message_json(each, prefix, files) for each in page.messages]
         return web.json_response({"messages": messages, "cursor": page.cursor})
 
 
@@ -56,7 +60,7 @@ async def post_message(request: web.Request) -> web.Response:
         prefix = service(request).settings.messages.id_prefix
         posted = done.posted
         assert posted is not None  # noqa: S101 - every post's outcome holds its message.
-        body = {"message": message_json(posted, prefix)}
+        body = {"message": message_json(posted, prefix, service(request).file_book())}
         if not done.changed:
             return web.json_response(body)
         location = f"/api/messages/{message_id(prefix, posted.seq)}"
@@ -74,7 +78,8 @@ async def get_message(request: web.Request) -> web.Response:
         raise message_not_found(reference, prefix)
     room, thread = (str(stored.payload.get(name)) for name in ("room", "thread"))
     with log_context(room=room, thread=thread):
-        return web.json_response({"message": message_json(stored, prefix)})
+        found = message_json(stored, prefix, service(request).file_book())
+        return web.json_response({"message": found})
 
 
 def add_message_routes(app: web.Application) -> None:

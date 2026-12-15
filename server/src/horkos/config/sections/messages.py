@@ -1,8 +1,11 @@
-"""The messages section: how message ids are shown, and how long one message may be.
+"""The messages section: how message ids are shown, how long one message may be, and how many
+files one may attach.
 
 Every field has a default, so the section is optional. horkos.threads reads it; see
 docs/reference/threads.md. The rule across sections, that messages.id_prefix isn't
-rooms.id_prefix, is in HorkosConfig's validator (horkos.config.root).
+rooms.id_prefix, is in HorkosConfig's validator (horkos.config.root). Strict ints refuse "10":
+Strict() in Annotated with Field(ge=, le=), as the Pydantic 2.14 docs' strict mode page shows,
+checked 15 Dec 2026: https://docs.pydantic.dev/2.14/concepts/strict_mode/
 """
 
 import re
@@ -39,6 +42,7 @@ MessagePrefix = Annotated[
     ),
 ]
 MaxChars = Annotated[int, Strict(), Field(ge=100, le=200_000)]
+MaxFiles = Annotated[int, Strict(), Field(ge=0, le=50)]
 
 
 class MessagesSection(ConfigModel):
@@ -54,3 +58,8 @@ class MessagesSection(ConfigModel):
     """The longest message, in characters (code points), from 100 to 200000. The ledger takes at
     most 1 MiB per event, and a code point takes at most 4 bytes, so 200000 keeps every message
     well under it."""
+
+    max_files: MaxFiles = Field(default=10, examples=[10])
+    """The most files one message attaches, from 0 to 50; 0 turns attachments off. A message is
+    read whole, and a page of up to 200 messages shows every attached file's record, so the
+    ceiling keeps a page small enough to read at once."""

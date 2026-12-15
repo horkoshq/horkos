@@ -124,6 +124,7 @@ def test_every_key_path_has_a_source(tmp_path: Path) -> None:
         "messages": "default",
         "messages.id_prefix": "default",
         "messages.max_chars": "default",
+        "messages.max_files": "default",
         "files": "default",
         "files.max_bytes": "default",
         "files.kinds": "default",

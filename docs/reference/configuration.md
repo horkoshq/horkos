@@ -24,7 +24,7 @@ read [Configuration](../get-started/configuration.md). Editors check the file ag
 | [`backups`](#backups) | no | Where horkos backup writes, the age keys it encrypts to by default, and the schedule of automatic backups. |
 | [`rooms`](#rooms) | no | How rooms are named, how long their titles and reasons may be, how many can be active at once, whether the first one opens by itself, and which changes need a reason. |
 | [`threads`](#threads) | no | The conversations inside a room: the title of every room's main thread, how long titles, ids and reasons may be, how many threads can be open, which tags they may carry, and which changes need a reason. |
-| [`messages`](#messages) | no | The posts in a thread: how their ids are shown, and how long one may be. |
+| [`messages`](#messages) | no | The posts in a thread: how their ids are shown, how long one may be, and how many files one may attach. |
 | [`files`](#files) | no | The files people attach: the largest one kept, which kinds are kept, the longest name, what one room may hold, and how file ids are shown. |
 | [`agents`](#agents) | yes | The agents in the room, each with the role file it follows. |
 | [`engine`](#engine) | no | What runs the agents' sessions. It defaults to claude-code. |
@@ -806,7 +806,7 @@ The changes that must give a reason: any of complete and reopen, each listed onc
 
 ## messages
 
-The posts in a thread: how their ids are shown, and how long one may be.
+The posts in a thread: how their ids are shown, how long one may be, and how many files one may attach.
 
 - **Type:** section
 - **Required:** no
@@ -836,6 +836,19 @@ The longest message, in characters (code points), from 100 to 200000. The ledger
 ```yaml
 messages:
   max_chars: 20000
+```
+
+### `messages.max_files`
+
+The most files one message attaches, from 0 to 50; 0 turns attachments off. A message is read whole, and a page of up to 200 messages shows every attached file's record, so the ceiling keeps a page small enough to read at once.
+
+- **Type:** whole number, 0 to 50
+- **Default:** `10`
+- **Environment:** `HORKOS_MESSAGES__MAX_FILES`
+
+```yaml
+messages:
+  max_files: 10
 ```
 
 ## files
@@ -1457,6 +1470,7 @@ threads:
 messages:
   id_prefix: M
   max_chars: 20000
+  max_files: 10
 files:
   max_bytes: 26214400
   kinds:

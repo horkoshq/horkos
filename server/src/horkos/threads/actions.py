@@ -8,6 +8,8 @@ breaks a rule. Every one says who asks (`by`) and how they signed in (`via`).
 - `if_match` is None when no If-Match was sent, else the revisions the request accepts.
 - `key` is the ledger key that makes a retry safe: threads.open:<Idempotency-Key> on OpenThread,
   messages.post:<Idempotency-Key> on Post.
+- `files` on Post are file references as a person typed them, in the order sent: F-1042, f-1042
+  or 1042 (horkos.threads.attachments).
 """
 
 from dataclasses import dataclass
@@ -100,6 +102,7 @@ class Post(Action):
     room: str
     thread: str
     text: str
+    files: tuple[str, ...] = ()
     key: str | None = None
 
 

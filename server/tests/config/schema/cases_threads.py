@@ -89,6 +89,10 @@ THREADS_CASES: list[Case] = [
     message("max_chars 99", "max_chars", 99, valid=False),
     message("max_chars 200001", "max_chars", 200_001, valid=False),
     message("max_chars true", "max_chars", True, valid=False),
+    message("max_files 0", "max_files", 0),
+    message("max_files 50", "max_files", 50),
+    message("max_files 51", "max_files", 51, valid=False),
+    message("max_files as text", "max_files", "10", valid=False),
 ]
 """threads and messages: each key's valid values and each rule broken, the ones across keys and
 sections included: main_title fits title_max_chars, and messages don't take the rooms' prefix."""

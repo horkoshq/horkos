@@ -9,11 +9,16 @@ the request.
 - Idempotency-Key, on POST /api/rooms/{room}/threads and POST .../messages: 1 to 64 visible
   ASCII characters, read as rooms read it. Its name and its retry behaviour come from
   draft-ietf-httpapi-idempotency-key-header, an Internet-Draft, not an RFC: revision -09, 21 Nov
-  2026, still the latest. The draft suggests 422 for a key reused with a different request;
-  Horkos answers 409, threads.key-reused and messages.key-reused, as rooms answer: the request
-  conflicts with what the key already made.
+  2026, still the latest on 15 Dec 2026. The draft says a key reused "with a different request
+  payload" SHOULD get 422; Horkos answers 409, threads.key-reused and messages.key-reused, as
+  rooms answer: the request conflicts with what the key already made. A post's `files` are part
+  of its request, so a retry with other files is messages.key-reused.
 - If-Match (RFC 9110, section 13.1.1): "*", or strong entity tags naming a thread's revision.
-Sources, checked 14 Dec 2026: https://www.rfc-editor.org/rfc/rfc9110.html and
+- `files`, on POST .../messages: a list of file references, F-1042, f-1042 or 1042, in the order
+  sent; missing or [] attaches none. Ids only, never bytes, so the route keeps the server's body
+  limit: uploading is its own request (horkos.server.file_upload).
+Sources, checked 14 Dec 2026, the draft again 15 Dec 2026:
+https://www.rfc-editor.org/rfc/rfc9110.html and
 https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/
 """
 
@@ -27,7 +32,7 @@ from horkos.threads.model import ThreadStatus
 
 TEXT, LIST = "text", "a list of text"
 KINDS = {"title": TEXT, "id": TEXT, "reason": TEXT, "text": TEXT, "tags": LIST, "add": LIST,
-         "remove": LIST}  # fmt: skip
+         "remove": LIST, "files": LIST}  # fmt: skip
 __all__ = ["BadRequestError"]
 
 
@@ -61,8 +66,9 @@ async def read_open(request: web.Request, room: str, who: dict[str, str],
 
 async def read_post(request: web.Request, room: str, thread: str, who: dict[str, str],
                     key: str | None) -> Post:  # fmt: skip
-    found = await body(request, ("text",))
-    return Post(**who, room=room, thread=thread, text=found["text"], key=key)
+    found = await body(request, ("text",), ("files",))
+    return Post(**who, room=room, thread=thread, text=found["text"],
+                files=tuple(found.get("files", ())), key=key)  # fmt: skip
 
 
 type ThreadChange = RenameThread | TagThread | Change

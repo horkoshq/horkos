@@ -12,6 +12,7 @@ from horkos.cli import app
 from horkos.json_data import JsonData
 from horkos.ledger import NewEvent
 from horkos.rooms import Create, End
+from tests.files import records_kit
 from tests.server.kit import write_config
 from tests.threads import kit
 
@@ -141,6 +142,19 @@ def test_read_prints_a_page_oldest_to_newest_with_the_before_above(
     assert [m["seq"] for m in document["messages"]] == seqs[3:]
     assert document["before"] == f"M-{seqs[3]}"
     assert horkos(project, "read", "--before", "R-3")[0] == 2
+
+
+def test_read_json_shows_a_messages_files_with_no_server(project: Path, books: kit.Books) -> None:
+    """A script reading a thread with the server stopped must see the same attachments the API
+    shows, from the ledger alone: the file store is never opened or swept by a read."""
+    files = records_kit.services(books.store, project.parent / "store", 1000, books.clock).files
+    record = files.handle(records_kit.record("R-1", records_kit.stored("abc", "bug.png"))).record
+    books.threads.file_book = lambda: files.book
+    books.threads.handle(kit.post("R-1", "main", "See this", files=(record.id,)))
+    document = json.loads(horkos(project, "read", "--json")[1])
+    (shown,) = document["messages"][0]["files"]
+    assert (shown["id"], shown["name"], shown["room"]) == (record.id, "bug.png", "R-1")
+    assert not (project.parent / "state" / "files").exists()
 
 
 def test_read_shows_a_hand_made_escape_as_its_code_point(project: Path, books: kit.Books) -> None:

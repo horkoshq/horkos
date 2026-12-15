@@ -28,6 +28,7 @@ THREAD_EVENTS: tuple[tuple[str, ThreadLevel, str], ...] = (
 )
 MESSAGE_EVENTS: tuple[tuple[str, ThreadLevel, str], ...] = (
     ("messages.posted", "info", "A message was posted: the room and thread ids, the message's "
-     "id, by, via, and chars, its length. Never its text."),
+     "id, by, via, chars, its length, and files, how many it attaches. Never its text, and never "
+     "a file's id or name."),
 )
 # fmt: on

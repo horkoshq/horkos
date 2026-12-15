@@ -1,16 +1,19 @@
 """ThreadService: the one writer of thread and message events, and the only part of
 horkos.threads with I/O.
 
-It holds the current ThreadBook, the LedgerStore, the settings, the clock, the room service and
-the listeners. It has no lock of its own: every action decides under rooms.serialized(), the
-room service's re-entrant lock (ADR-0011), so the room's status it reads can't change before its
-event is written, and no post commits after its room's room.ended. For each action, under that
-lock, it:
-1. looks up a post's Idempotency-Key with reader.find_key, since messages aren't in memory;
-2. decides against rooms.book and the current ThreadBook (horkos.threads.decide);
+It holds the current ThreadBook, the LedgerStore, the settings, the clock, the room service,
+`file_book` and the listeners. It has no lock of its own: every action decides under
+rooms.serialized(), the room service's re-entrant lock (ADR-0011), so the room's status it reads
+can't change before its event is written, and no post commits after its room's room.ended. The
+file service decides under the same lock, so the file book a post reads can't change before its
+message is written. `file_book` is a callable, not the file service, so threads depend on the
+file book's shape only. For each action, under that lock, it:
+1. looks up a post's Idempotency-Key with reader.find_key, since messages aren't in memory, and
+   upcasts what it finds, as stored, so a retry of a version 1 post compares against `files: []`;
+2. decides against rooms.book, the current ThreadBook and file_book() (horkos.threads.decide);
 3. writes the event in one store.transaction();
 4. evolves the book with the stored event and swaps the reference, unless it's a message;
-5. logs the change, with ids and never text;
+5. logs the change, with ids and counts, never text, file names or file ids;
 6. tells each listener, in order, still under the lock;
 7. returns the Outcome. A refusal raises ThreadError or RoomError, and nothing is written.
 
@@ -27,7 +30,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import cast
 
-from horkos.ledger import Clock, LedgerStore, StoredEvent
+from horkos.files.model import FileBook
+from horkos.ledger import Clock, LedgerStore, StoredEvent, upcast
 from horkos.logs import event as log_event
 from horkos.logs import log_error
 from horkos.rooms import RoomService
@@ -75,9 +79,10 @@ class ThreadService:
     """The threads of one ledger, the messages posted to them, and the one way to change both."""
 
     def __init__(self, store: LedgerStore, rooms: RoomService, settings: Settings, clock: Clock,
-                 book: ThreadBook = EMPTY) -> None:  # fmt: skip
+                 book: ThreadBook = EMPTY, *,
+                 file_book: Callable[[], FileBook]) -> None:  # fmt: skip
         self.store, self.rooms, self.settings, self._clock = store, rooms, settings, clock
-        self._book = book
+        self._book, self.file_book = book, file_book
         self._listeners: list[Listener] = []
 
     @property
@@ -96,9 +101,11 @@ class ThreadService:
         with self.rooms.serialized():
             previous = None
             if isinstance(action, Post) and action.key is not None:
-                previous = self.store.reader.find_key(action.key)
+                found = self.store.reader.find_key(action.key)
+                previous = None if found is None else upcast(found)
             now = datetime.fromtimestamp(self._clock() / 1_000_000, UTC)
-            decision = decide(self.rooms.book, self._book, action, self.settings, now, previous)
+            decision = decide(self.rooms.book, self._book, action, self.settings, now, previous,
+                              files=self.file_book())  # fmt: skip
             if isinstance(decision, Refused):
                 raise decision.error
             if isinstance(decision, Unchanged):
@@ -121,7 +128,8 @@ class ThreadService:
         shown = message_id(self.settings.messages.id_prefix, stored.seq)
         log_event("messages.posted", f"Posted {shown} to {thread.ref}, by {stored.actor}.",
                   room=thread.room, thread=thread.id, message=shown, by=stored.actor,
-                  via=stored.payload["via"], chars=len(str(stored.payload["text"])))  # fmt: skip
+                  via=stored.payload["via"], chars=len(str(stored.payload["text"])),
+                  files=len(cast(list[int], stored.payload["files"])))  # fmt: skip
         self._tell(ThreadChange(stored, thread, thread))
         return Outcome(thread, True, f"Posted {shown} to {thread.ref}.", stored, stored)
 

@@ -95,7 +95,7 @@ def full_example() -> dict[str, Any]:
             "reason_max_chars": 500,
             "reason_required": ["complete"],
         },
-        "messages": {"id_prefix": "M", "max_chars": 20000},
+        "messages": {"id_prefix": "M", "max_chars": 20000, "max_files": 10},
         "files": {
             "max_bytes": 26214400,
             "kinds": ["image", "pdf", "text"],

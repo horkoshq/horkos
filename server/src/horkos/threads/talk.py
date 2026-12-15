@@ -8,7 +8,8 @@ sends a fresh Idempotency-Key and retries once after a failed connection, so it 
 read reads the ledger, with or without the server. It prints a page oldest to newest: each
 message's header line (its id, who posted it and when, in local time), then its text indented by
 two spaces, made safe for the terminal (horkos.threads.printing). Above the page, it gives the
---before that reads the page before.
+--before that reads the page before. With --json, each message holds its files as the API shows
+them; the printed page shows them from P1.3-6e.
 """
 
 import secrets
@@ -80,7 +81,8 @@ def read_command(out: Console, room: RoomOption = None, thread: ThreadOption = "
     older = f"{command} --before {message_id(prefix, page.cursor)}" if page.cursor else None
     if out.json_mode:
         out.json({"command": "horkos read", "ok": True, "thread": found.ref,
-                  "messages": [message_json(each, prefix) for each in reversed(page.messages)],
+                  "messages": [message_json(each, prefix, books.files)
+                               for each in reversed(page.messages)],
                   "before": message_id(prefix, page.cursor) if page.cursor else None})  # fmt: skip
         return
     if not page.messages:
