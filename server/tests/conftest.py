@@ -8,6 +8,7 @@ import pytest
 from hypothesis import HealthCheck, settings
 
 from tests.log_kit import Logs
+from tests.shard_kit import keep_shard, parse_shard
 
 # Typer forces a color terminal when one of these is set, and GitHub Actions sets GITHUB_ACTIONS.
 # Typer reads them when it is first imported, so they are cleared here, before any test imports it.
@@ -47,6 +48,23 @@ settings.register_profile(
     suppress_health_check=[HealthCheck.too_slow],
 )
 settings.load_profile("ci")
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """`--shard K/N` runs only shard K of N, as CI's Windows legs do: see tests/shard_kit.py."""
+    parser.addoption("--shard", metavar="K/N", help="run only shard K of N of the tests")
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Refuse a bad `--shard` before any test is collected."""
+    value = config.getoption("shard")
+    if value is not None:
+        parse_shard(value)
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Keep only the shard's tests, when `--shard` names one."""
+    keep_shard(config, items)
 
 
 @pytest.fixture(autouse=True)

@@ -231,9 +231,10 @@ server-fmt:
 server-typecheck:
     {{ uv_run }} pyright
 
-# Run the server tests with branch coverage, failing under 90%
-server-test:
-    {{ uv_run }} pytest
+# Run the server tests with branch coverage, failing under 90%. Extra arguments go to pytest, as
+# CI's Windows legs pass `--no-cov --shard 1/3` (see server/tests/shard_kit.py).
+server-test *args:
+    {{ uv_run }} pytest {{ args }}
 
 # Build the server wheel and sdist into server/dist/
 server-build:

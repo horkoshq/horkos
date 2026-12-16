@@ -32,8 +32,10 @@ name: CI
 # .github/ before approving. The job names keep `macos-latest`, so no required check changes.
 #
 # Each job's timeout holds its slowest measured run on every system at least four times over,
-# Windows included: Server 2.5 minutes, Web 1, Desktop 3.5 with a cold Cargo cache, Hooks 2.5
-# and Tooling 3 with cold hook environments.
+# Windows included. The slowest runs, from the last 16 successful runs as of 15 Dec 2026, which
+# include the first run with the Windows shards: Server 4.8 minutes (a Windows shard; unsharded,
+# Windows took up to 10), Web 1.1, Desktop 3.5 with a cold Cargo cache, Hooks 2.5 with cold hook
+# environments, and Tooling 4.1 (Windows x64).
 
 on:
   pull_request:
@@ -54,13 +56,15 @@ defaults:
 
 jobs:
   server:
-    name: Server (${{ matrix.os }}, Python ${{ matrix.python }})
+    name: >-
+      Server (${{ matrix.os }}, Python ${{ matrix.python }}${{ matrix.shard
+      && format(', shard {0}', matrix.shard) || '' }})
     runs-on: >-
       ${{ matrix.os == 'macos-latest'
       && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository)
       && 'depot-macos-latest' || matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
     # Both Python versions run on Linux. macOS and Windows run only the newer one: a difference
@@ -68,18 +72,32 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, macos-latest]
         python: ["3.12", "3.13"]
         exclude:
           - os: macos-latest
             python: "3.12"
-          - os: windows-latest
-            python: "3.12"
-        # One leg uploads the coverage report: it shows which lines the tests cover, not where.
         include:
+          # One leg uploads the coverage report: it shows which lines the tests cover, not where.
           - os: ubuntu-latest
             python: "3.12"
             coverage: true
+          # Windows splits the tests into three shards, one leg each, as server/tests/shard_kit.py
+          # does: on one windows-latest runner they took over 5 minutes, the slowest job here.
+          # The shards run without coverage, since fail_under can't pass on part of the suite;
+          # the Linux and macOS legs keep the coverage gate. Each include makes its own leg: an
+          # include that would overwrite an original matrix value adds a new combination instead.
+          # Source, checked 15 Dec 2026: "jobs.<job_id>.strategy.matrix.include" in
+          # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+          - os: windows-latest
+            python: "3.13"
+            shard: 1/3
+          - os: windows-latest
+            python: "3.13"
+            shard: 2/3
+          - os: windows-latest
+            python: "3.13"
+            shard: 3/3
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -136,14 +154,17 @@ jobs:
           uv run --no-project python scripts/install-age.py "${RUNNER_TEMP}/age/bin"
           echo "${RUNNER_TEMP}/age/bin" >>"${GITHUB_PATH}"
 
-      - name: Test with coverage
+      - name: Test${{ !matrix.shard && ' with coverage' || '' }}
         env:
           HORKOS_KEYCHAIN_TESTS: require
           HORKOS_AGE_TESTS: require
+          SHARD: ${{ matrix.shard }}
         run: |
           if [[ "$RUNNER_OS" == "Linux" ]]; then
             dbus-run-session -- scripts/ci/with-unlocked-keyring.sh \
               scripts/ci/without-workflow-commands.sh just server-test
+          elif [[ -n "$SHARD" ]]; then
+            scripts/ci/without-workflow-commands.sh just server-test --no-cov --shard "$SHARD"
           else
             scripts/ci/without-workflow-commands.sh just server-test
           fi
@@ -337,7 +358,7 @@ jobs:
       && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository)
       && 'depot-macos-latest' || matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
     strategy:
