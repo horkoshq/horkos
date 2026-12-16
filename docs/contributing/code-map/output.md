@@ -11,7 +11,7 @@ The CLI output kit: how every `horkos` command prints.
 
 **Depends on:** none.
 
-**Used by:** access, backups, checks, cli, config, engines, hooks_cli, ledger, logs, repos, rooms, sample, secrets, server, state, templates, threads.
+**Used by:** access, backups, checks, cli, config, engines, files, hooks_cli, ledger, logs, repos, rooms, sample, secrets, server, state, templates, threads.
 
 **Tests:** [`server/tests/output/`](https://github.com/horkoshq/horkos/tree/main/server/tests/output/)
 

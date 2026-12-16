@@ -225,3 +225,39 @@ def test_an_impossible_history_stops_a_read(project: Path, books: kit.Books) -> 
     assert code == 1
     assert "it opens R-1/api again" in err
     assert err.splitlines()[-1] == "code: threads.bad-history"
+
+
+def test_read_prints_each_attachment_under_its_message_safely(
+    project: Path, books: kit.Books
+) -> None:
+    """The danger: attachments a reader never sees, or a file name, text a person typed, holding
+    an ESC or a bidi control that drives the operator's terminal."""
+    files = records_kit.services(books.store, project.parent / "store", 10**6, books.clock).files
+    shot = files.handle(records_kit.record("R-1", records_kit.stored("a" * 49357, "shot.png")))
+    named = records_kit.stored("b" * 2150, "trace\x1b[2J‮.txt")
+    trace = files.handle(records_kit.record("R-1", named))
+    books.threads.file_book = lambda: files.book
+    books.threads.handle(kit.post("R-1", "main", "The retry path fails here.",
+                                  files=(shot.record.id, trace.record.id)))  # fmt: skip
+    code, out, _ = horkos(project, "read")
+    lines = out.splitlines()
+    assert code == 0
+    assert lines[1:4] == [
+        "  The retry path fails here.",
+        f"  ↳ {shot.record.id}  shot.png  ·  image, 48.2 KiB",
+        f"  ↳ {trace.record.id}  trace[U+001B][2J[U+202E].txt  ·  image, 2.1 KiB",
+    ]
+    assert "\x1b" not in out
+    assert f"  -> {shot.record.id}  shot.png  |  image, 48.2 KiB" in horkos(
+        project, "read", "--ascii")[1].splitlines()  # fmt: skip
+
+
+def test_read_shows_a_file_with_no_record(project: Path, books: kit.Books) -> None:
+    """The danger: a ledger changed by hand, naming a file no record holds, crashing a read or
+    showing nothing where the attachment should be."""
+    payload: dict[str, JsonData] = {"room": "R-1", "thread": "main", "text": "See", "via": "token",
+                                    "files": [9999]}  # fmt: skip
+    books.store.append(NewEvent("messages:R-1/main", "message.posted", "eve", payload, 2))
+    assert "  ↳ F-9999  (no record)" in horkos(project, "read")[1].splitlines()
+    document = json.loads(horkos(project, "read", "--json")[1])
+    assert document["messages"][0]["files"] == [{"id": "F-9999", "seq": 9999, "missing": True}]

@@ -3,19 +3,21 @@
 post goes through the server, as every change does. Its text is TEXT, or standard input when TEXT
 is - or left out and standard input isn't a terminal, so `printf '...' | horkos post` works. It
 sends a fresh Idempotency-Key and retries once after a failed connection, so it never posts twice.
---thread defaults to main, and --room to the only active room.
+--thread defaults to main, and --room to the only active room. --file, given once per file,
+attaches files: each is checked here, then uploaded, and only then is the message posted, once,
+so a message never carries some of the files asked for (horkos.threads.attach).
 
 read reads the ledger, with or without the server. It prints a page oldest to newest: each
 message's header line (its id, who posted it and when, in local time), then its text indented by
-two spaces, made safe for the terminal (horkos.threads.printing). Above the page, it gives the
---before that reads the page before. With --json, each message holds its files as the API shows
-them; the printed page shows them from P1.3-6e.
+two spaces, then a line for each file it attaches, all made safe for the terminal
+(horkos.threads.printing). Above the page, it gives the --before that reads the page before. With
+--json, each message holds its files as the API shows them.
 """
 
 import secrets
 import sys
 from contextlib import nullcontext
-from typing import Annotated
+from typing import Annotated, Any, cast
 
 import typer
 
@@ -24,9 +26,10 @@ from horkos.output import Console, ToneName, tone_item
 from horkos.output.terminal import is_tty
 from horkos.rooms.commands import by_words, when
 from horkos.rooms.session import Session
+from horkos.threads.attach import attached_words, checked, upload_all, within_limits
 from horkos.threads.describe import message_id, message_json
 from horkos.threads.messages import MAX_LIMIT, MessagePage, message_page, message_seq
-from horkos.threads.printing import print_text
+from horkos.threads.printing import print_files, print_text
 from horkos.threads.remote import path, room_for
 from horkos.threads.where import RoomOption, read_books, read_room, read_thread, split
 
@@ -38,24 +41,33 @@ LimitOption = Annotated[int, typer.Option("--limit", min=1, max=MAX_LIMIT,
                         help="How many messages to show.")]  # fmt: skip
 BEFORE = "Show messages before this one: its id, such as M-1042, or its number."
 BeforeOption = Annotated[str | None, typer.Option("--before", help=BEFORE, show_default=False)]
+FILE = ("Attach this file; give --file again for each file. Every file is uploaded first, then "
+        "the message is posted once: if one fails, nothing is posted.")  # fmt: skip
+FileOption = Annotated[list[str] | None, typer.Option("--file", help=FILE, show_default=False,
+                       metavar="<path>")]  # fmt: skip
 
 
 def post_command(out: Console, text: TextArgument = None, room: RoomOption = None,
-                 thread: ThreadOption = "main", config: ConfigOption = None,
-                 ledger: LedgerOption = None) -> None:  # fmt: skip
+                 thread: ThreadOption = "main", file: FileOption = None,
+                 config: ConfigOption = None, ledger: LedgerOption = None) -> None:  # fmt: skip
     """Post a message to a thread: permanent, numbered by the ledger, never edited."""
     if text == "-" or (text is None and not is_tty(sys.stdin)):
         text = sys.stdin.read()
     elif text is None:
         raise typer.BadParameter("give the message as TEXT, or pipe it in on standard input.")
-    session = Session(out, config, ledger)
-    named, thread_id = split(thread)
-    room_id = room_for(session, room, named)
+    body: dict[str, Any] = {"text": text}
+    with checked(file or []) as files:
+        session = Session(out, config, ledger)
+        within_limits(session, files)
+        named, thread_id = split(thread)
+        room_id = room_for(session, room, named)
+        if files:
+            body["files"] = [each["id"] for each in upload_all(session, room_id, files)]
     key = {"Idempotency-Key": secrets.token_urlsafe(32)}
     route = path(room_id, thread_id, "messages")
-    message = session.send("POST", route, {"text": text}, key, retry=True)["message"]
+    message = session.send("POST", route, body, key, retry=True)["message"]
     ref = f"{message['room']}/{message['thread']}"
-    line = f"Posted {message['id']} to {ref}."
+    line = f"Posted {message['id']} to {ref}{attached_words(message.get('files', []))}."
     if out.json_mode:
         out.json({"command": "horkos post", "ok": True, "message": message, "summary": line})
         return
@@ -99,5 +111,6 @@ def read_command(out: Console, room: RoomOption = None, thread: ThreadOption = "
         shown = message_id(prefix, each.seq).ljust(width)  # Each header alone, aligned as one.
         out.items([tone_item(ToneName.NEUTRAL, shown, when(each.time), title=who)])
         print_text(out, str(each.payload.get("text")))
+        print_files(out, cast(list[int], each.payload.get("files", [])), books.files)
     count = len(page.messages)
     out.summary(f"{count} message{'' if count == 1 else 's'} in {found.ref}, oldest first.")

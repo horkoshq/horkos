@@ -1,5 +1,5 @@
-"""A file as the routes show it: its JSON, the record a file reference names, and the headers its
-download is sent with (horkos.server.file_routes).
+"""A file as the routes and commands show it: its JSON, its size in words, the record a file
+reference names, and the headers its download is sent with (horkos.server.file_routes).
 
 A file reference is the id with the current files.id_prefix in any case (F-1042, f-1042), or the
 number alone (1042). Anything else, or a seq that isn't a file record, is files.not-found.
@@ -34,6 +34,7 @@ from horkos.ledger import iso_time
 NUMBER = re.compile(r"[1-9][0-9]{0,18}")
 ATTR_CHAR = "!#$&+-.^_`|~"
 """RFC 8187's attr-char beyond letters and digits, which quote() never escapes."""
+UNITS = ("B", "KiB", "MiB", "GiB", "TiB")
 UNSAFE = re.compile(r'[^\x20-\x7e]|["\\;]')
 """What the ASCII fallback name replaces with _."""
 
@@ -43,6 +44,16 @@ def file_json(record: FileRecord) -> dict[str, JsonData]:
             "size": record.size, "kind": record.kind, "media_type": record.media_type,
             "sha256": record.sha256, "by": record.by, "via": record.via,
             "at": iso_time(record.at), "content": f"/api/files/{record.id}/content"}  # fmt: skip
+
+
+def size_words(size: int) -> str:
+    """`size` in plain units, to one decimal place: 512 B, 48.2 KiB, 1 GiB."""
+    value, unit = float(size), "B"
+    for unit in UNITS:
+        if value < 1024 or unit == UNITS[-1]:
+            break
+        value /= 1024
+    return f"{size} B" if unit == "B" else f"{value:.1f}".removesuffix(".0") + f" {unit}"
 
 
 def file_seq(reference: str, prefix: str) -> int | None:

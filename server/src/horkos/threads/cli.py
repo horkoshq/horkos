@@ -40,7 +40,10 @@ def register(app: typer.Typer) -> None:
         _add(threads_app, name, function, text)
     app.add_typer(threads_app, name="threads")
     command(app, "post", help="Post a message to a thread, main by default, through the running "
-            "server. TEXT, or standard input. --room defaults to the only active room.",
+            "server. TEXT, or standard input. --room defaults to the only active room. --file "
+            "attaches a file, given once per file: each is checked, then uploaded, then the "
+            "message is posted once, so a failure posts nothing. Example: horkos post --file "
+            "shot.png --file trace.txt \"The retry path fails here.\"",
             group=EVERY_DAY, description="Post a message",
             usage="horkos post <text>")(talk.post_command)  # fmt: skip
     command(app, "read", help="Read a thread's messages, main by default, a page at a time, "

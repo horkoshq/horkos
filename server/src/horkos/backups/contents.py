@@ -10,9 +10,9 @@
       manifest.sha256    last: the manifest's own SHA-256, so a damaged manifest is caught too
 
 INCLUDED is the one list of what goes in, each entry with its reason; readers.py has the reader
-that gathers each one's files, and the archive is built from those alone. Later units add their
-data the same way: files (P1.3-6e) and memory (P5.5) each add one entry and its reader, since
-verify checks every member against the manifest whatever it holds. excluded.py names what never
+that gathers each one's files, and the archive is built from those alone. Files came in that way,
+as one entry and its reader, and memory (P5.5) will too, since verify checks every member against
+the manifest whatever it holds. excluded.py names what never
 goes in, and why. The size caps stop a decompression bomb: a small archive that would fill the
 disk when read.
 """

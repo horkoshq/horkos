@@ -44,6 +44,8 @@ class Books:
     files: FileBook
     settings: Settings
     ledger: Path
+    files_section: FilesSection
+    """The files section, for its quota; its defaults when no config was read."""
 
 
 def settings_of(loaded: LoadedConfig | None) -> Settings:
@@ -57,15 +59,17 @@ def read_books(out: Console, ledger: LedgerOption, config: ConfigOption) -> Book
     """The books, rebuilt from the ledger read-only; empty ones when there's no ledger yet."""
     loaded = load(out, config) if ledger is None else None
     settings = settings_of(loaded)
-    prefix = (loaded.config.files if loaded else FilesSection()).id_prefix
+    section = loaded.config.files if loaded else FilesSection()
+    prefix = section.id_prefix
     path = ledger_path(out, ledger, config)
     if not path.is_file():
-        return Books(NO_ROOMS, EMPTY, FileBook(prefix), settings, path)
+        return Books(NO_ROOMS, EMPTY, FileBook(prefix), settings, path, section)
     with open_ledger(out, ledger, config) as reader:
         try:
             rooms = load_book(reader)
             threads = load_threads(reader, rooms)
-            return Books(rooms, threads, load_files(reader, rooms, prefix), settings, path)
+            files = load_files(reader, rooms, prefix)
+            return Books(rooms, threads, files, settings, path, section)
         except (RoomReplayError, ReplayError) as error:
             out.fail(error.what, error.fix, error_code=error.code)
 

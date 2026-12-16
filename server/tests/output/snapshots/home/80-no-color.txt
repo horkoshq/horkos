@@ -40,6 +40,7 @@
      horkos threads                 List a room's threads
      horkos post <text>             Post a message
      horkos read                    Read a thread's messages
+     horkos files                   List a room's files and its usage
      horkos open                    Sign a browser in to the room
      horkos logs                    Read the logs, or one error in full
      horkos backup                  Make a verified backup
@@ -59,6 +60,7 @@
                                     commit rules
      horkos repos check             Check each repo's folder, remote and push
                                     branch
+     horkos files check             Check every recorded file is whole
    Try and test
      horkos fake run <script>       Run a fake engine script and see each event
      horkos sample create <path>    Create a made-up project repo to try Horkos

@@ -41,7 +41,7 @@ The `horkos ledger` commands: list, show, stats, export, path and check, which o
 
 **Depends on:** backup_names, config, logs, output, state.
 
-**Used by:** backups, cli, rooms, state, threads.
+**Used by:** backups, cli, files, rooms, state, threads.
 
 **Tests:** [`server/tests/ledger/commands/`](https://github.com/horkoshq/horkos/tree/main/server/tests/ledger/commands/)
 

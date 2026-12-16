@@ -9,9 +9,9 @@ description: "horkos.files: every file kept for a room is recorded in the ledger
 
 Every file kept for a room is recorded in the ledger with who uploaded it, when and under what name, so a file's id always means the same bytes, and each room's quota counts each…
 
-**Depends on:** config, durable, json_data, ledger, logs, rooms, state, text_rules.
+**Depends on:** config, durable, json_data, ledger, logs, output, rooms, state, text_rules, threads.
 
-**Used by:** backups, server, threads.
+**Used by:** backups, cli, server, threads.
 
 **Tests:** [`server/tests/files/`](https://github.com/horkoshq/horkos/tree/main/server/tests/files/)
 
@@ -29,4 +29,8 @@ Every file kept for a room is recorded in the ledger with who uploaded it, when 
 | [`files/evolve.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/files/evolve.py) | evolve(book, event, rooms): the files after one more event. | `evolve` | json_data, ledger, rooms |
 | [`files/service.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/files/service.py) | FileService: the one writer of file events, and the owner of the file store. | `FileChange`, `Outcome`, `FileService` | ledger, logs, rooms |
 | [`files/start.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/files/start.py) | start_files: the file service as the server starts it, and load_files, the rebuild it uses. | `load_files`, `start_files` | config, ledger, logs, rooms |
-| [`files/describe.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/files/describe.py) | A file as the routes show it: its JSON, the record a file reference names, and the headers its download is sent with (horkos.server.file_routes). | `file_json`, `file_seq`, `find_file`, `fallback_name`, `download_headers` | json_data, ledger |
+| [`files/describe.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/files/describe.py) | A file as the routes and commands show it: its JSON, its size in words, the record a file reference names, and the headers its download is sent with (horkos.server.file_routes). | `file_json`, `size_words`, `file_seq`, `find_file`, `fallback_name`, `download_headers` | json_data, ledger |
+| [`files/check.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/files/check.py) | The store checked against the ledger, read-only: which recorded files are missing or damaged, and what the store holds that no record names. | `stored_path`, `check_stored`, `Problem`, `StoreCheck`, `check_store` | none |
+| [`files/commands.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/files/commands.py) | Every file job has a command: attach files as you post, see what a room holds, and check that every recorded file is still whole, all printed safely and in JSON too. | `files_command`, `file_item`, `list_files` | ledger, output, rooms, threads |
+| [`files/check_command.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/files/check_command.py) | horkos files check: every recorded file checked against the store, read-only, and what it found. | `check_command` | ledger, output, threads |
+| [`files/cli.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/files/cli.py) | Adds horkos files and horkos files check to the root app and the home screen. | `register` | output |
