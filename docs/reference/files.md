@@ -175,13 +175,13 @@ The body is the raw bytes, one file per request: no form data. The name is a que
 1. The name: none is `422 files.bad-name`, `The upload has no name.`; otherwise the name rules above, `422 files.bad-name`.
 2. The `Idempotency-Key`'s shape, when sent: 1 to 64 visible ASCII characters, or `400 request.bad`.
 3. The length: no Content-Length, as with a chunked body, is `411 files.length-required`; one over `files.max_bytes` is `413 files.too-large`.
-4. The room, from its usage and status now: `404 rooms.not-found`, `409 files.room-ended` or `413 files.room-full`.
+4. The room, from its usage and status now: `404 rooms.not-found`, `409 files.room-ended` or `413 files.room-full`. An `Idempotency-Key` that made a record of this room and this length skips the status and the quota, so its retry reaches step 6.
 5. The bytes, streamed into the store and checked as they arrive: `422 files.empty`, `415 files.format-refused`, `422 files.name-mismatch` or `507 files.disk-full`. A body shorter than its Content-Length is `400 files.incomplete`, and nothing of it is kept.
 6. The record, decided under the room lock: the room, the retry check, the room's status, the same file already there, and the quota again. Only this step counts: two uploads can both pass step 4, and one still be refused here.
 
 Steps 1 to 4 run before any byte of the body is read, so an upload that can't be kept is refused before it costs disk or time. Bytes kept for an upload that step 6 then refuses belong to no record, and the server removes them at its next start.
 
-**Retries.** Send an `Idempotency-Key` and a retry is safe: the same key, room, bytes and name gives back the record it made, with 200, and writes nothing. The same key with a different room, file or name is `409 files.key-reused`. Without a key, the same bytes under the same name in the same room also give 200 with the record already there, such as `F-2`. Step 4 runs first, though: a retry to a room that has ended since, or that hasn't the space for the file's whole size, is refused as a new upload would be.
+**Retries.** Send an `Idempotency-Key` and a retry is safe: the same key, room, bytes and name gives back the record it made, with 200, and writes nothing. The same key with a different room, file or name is `409 files.key-reused`. That holds even after the room has ended or filled: the key skips step 4's checks, and step 6 answers. Without a key, the same bytes under the same name in the same room also give 200 with the record already there, such as `F-2`. Step 4 can't know the bytes yet, though, so it counts the file's whole size: sent again to a room without the space for it, the same file is refused with `files.room-full`.
 
 **A download's headers.** Every download is a download, never a page:
 

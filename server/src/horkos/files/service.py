@@ -81,11 +81,11 @@ class FileService:
         with self.rooms.serialized():
             self._listeners.append(listener)
 
-    def check_fits(self, room: str, size: int) -> None:
+    def check_fits(self, room: str, size: int, key: str | None = None) -> None:
         """Raise what a file of `size` bytes, new to `room`, would be refused with now, before
-        any byte is read; nothing when it would fit. A pre-check only, without the lock: the
-        decision is handle's (horkos.files.decide)."""
-        check_fits(self.rooms.book, self._book, room, size, self.settings)
+        any byte is read; nothing when it would fit, or when `key` made a record of this room and
+        size. A pre-check only, without the lock: the decision is handle's (horkos.files.decide)."""
+        check_fits(self.rooms.book, self._book, room, size, self.settings, key)
 
     def handle(self, action: Record) -> Outcome:
         """Decide `action`, write its event if it has one, and tell the listeners. Raises

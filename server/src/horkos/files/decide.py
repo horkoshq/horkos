@@ -24,6 +24,14 @@ it with the request's Content-Length before reading a byte, so an upload that ca
 refused before it costs any disk. It's a pre-check, never a decision: two uploads can both pass
 it and one still be refused after its bytes are kept, because step 5, under the room lock
 (horkos.files.service), is the only check that counts.
+
+A key the book has seen, sent to the same room with the same size as its record, skips 3 and 5,
+so step 2 keeps its promise through the route: a retry gets its record back, or files.key-reused
+when its bytes or name differ, even after its room ended or filled. Only a retry's own size
+passes, so a reused key can't carry another file past the quota; a refused one's bytes stay
+until the next start's sweep, as any refused upload's do. Without a key, the pre-check can't know
+the bytes yet, so it counts the whole size: the same bytes under the same name, sent again to a
+room too full for them, are refused with files.room-full before step 4 could find them.
 """
 
 from dataclasses import dataclass
@@ -101,10 +109,15 @@ def _fits(files: FileBook, room: Room, size: int, settings: Settings) -> None:
         raise errors.room_full(room.id, usage, quota, size)
 
 
-def check_fits(rooms: RoomBook, files: FileBook, room: str, size: int, settings: Settings) -> None:
-    """Nothing when a file of `size` bytes, new to the room, would be recorded now; otherwise
-    the RoomError or FileRefused decide would refuse it with. A pre-check only: see above."""
+def check_fits(rooms: RoomBook, files: FileBook, room: str, size: int, settings: Settings,
+               key: str | None = None) -> None:  # fmt: skip
+    """Nothing when a file of `size` bytes, new to the room, would be recorded now, or when `key`
+    (files.upload:<Idempotency-Key>) made a record of this room and size, which decide answers;
+    otherwise the RoomError or FileRefused decide would refuse it with. A pre-check: see above."""
     found = _room(rooms, room)
+    made = None if key is None else files.keys.get(key)
+    if made is not None and (made.room, made.size) == (found.id, size):
+        return
     _open(found)
     _fits(files, found, size, settings)
 

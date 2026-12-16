@@ -14,7 +14,16 @@ from pathlib import Path
 
 import pytest
 
-from horkos.files import FileBook, FileRefused, ReplayError, Settings, check_fits, decide, evolve
+from horkos.files import (
+    FileBook,
+    FileRefused,
+    ReplayError,
+    Settings,
+    check_fits,
+    decide,
+    evolve,
+    upload_key,
+)
 from horkos.files.decide import Decision, Refused, Unchanged, Write
 from horkos.files.upload import Stored
 from horkos.ledger import StoredEvent
@@ -126,6 +135,23 @@ def test_check_fits_refuses_as_decide_would_before_any_byte(books: Books) -> Non
         assert caught.value.code == code
     check_fits(rooms, files, "R-1", 400, QUOTA)
     books.files.check_fits("R-2", 1000)
+
+
+def test_check_fits_leaves_only_a_retry_of_a_seen_key_to_decide(books: Books) -> None:
+    """The danger: a retry refused before decide's retry check can give its record back, as
+    files.room-ended or files.room-full; or a seen key carrying another room's or another size's
+    file past the room's status and quota, or answering for a room that isn't there."""
+    rooms, files = books.rooms.book, books.files.book
+    check_fits(rooms, files, "R-3", 100, QUOTA, upload_key("k3"))
+    check_fits(rooms, files, "r-1", 600, QUOTA, upload_key("k1"))
+    for room, size, key, code in (("R-9", 600, "k1", "rooms.not-found"),
+                                  ("R-3", 101, "k3", "files.room-ended"),
+                                  ("R-3", 600, "k1", "files.room-ended"),
+                                  ("R-1", 601, "k1", "files.room-full"),
+                                  ("R-3", 100, "unseen", "files.room-ended")):  # fmt: skip
+        with pytest.raises((RoomError, FileRefused)) as caught:
+            check_fits(rooms, files, room, size, QUOTA, upload_key(key))
+        assert caught.value.code == code
 
 
 def test_decide_is_pure(books: Books) -> None:
