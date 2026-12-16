@@ -31,7 +31,7 @@ Never included:
 
 ### Files
 
-A backup holds exactly the files its own ledger records, each once by its SHA-256, so a restore puts back a ledger and every file it names, together. Which files is decided from the ledger copy inside the backup, not the live one, so a backup taken while people upload still matches its ledger. Two rooms holding the same bytes is one file in the backup. Each file is read from `files/sha256/` where it is: nothing there is copied, moved or changed, and an upload in progress keeps going.
+A backup holds exactly the [files](../reference/files.md) its own ledger records, each once by its SHA-256, so a restore puts back a ledger and every file it names, together. Which files is decided from the ledger copy inside the backup, not the live one, so a backup taken while people upload still matches its ledger. Two rooms holding the same bytes is one file in the backup. Each file is read from `files/sha256/` where it is: nothing there is copied, moved or changed, and an upload in progress keeps going.
 
 A recorded file that's missing from `files/sha256/`, or there with other bytes, is left out, and the backup is still made: one lost file never leaves the room with no backup at all. The manifest names each one left out by its SHA-256, never by its name, and the backup warns:
 

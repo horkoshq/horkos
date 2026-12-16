@@ -122,7 +122,7 @@ Text is Markdown as typed, stored and returned as it is. The server never render
 
 ## Attachments
 
-A file is uploaded to a room first, then a message attaches it by id, so a message never carries bytes, only the ids of files its room already holds:
+A [file](files.md) is uploaded to a room first, then a message attaches it by id, so a message never carries bytes, only the ids of files its room already holds:
 
 ```text
 POST /api/rooms/R-2/files?name=checkout%20bug.png     the bytes     201 {"file": {"id": "F-1042", ...}}
