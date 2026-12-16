@@ -33,6 +33,8 @@ Built now (P1.3-1): rooms themselves, with `horkos rooms` and the `/api/rooms` r
 
 Built now (P1.3-2): threads and messages. Every room has a main thread; you open more for one topic each and complete them when they're done, and every message is a permanent, numbered post in one thread. A paused room keeps taking messages; an ended one takes none. See [Threads and messages](../reference/threads.md).
 
+Built now (P1.3-6): files. A room holds the screenshots, logs and PDFs handed to it, each kept once by its bytes, recorded in the ledger and attached to messages by id. See [Files](../reference/files.md).
+
 What later units add to a room:
 
 - The live view in the browser: P1.3-3.
