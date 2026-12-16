@@ -71,8 +71,8 @@ FILE_ENTRIES: tuple[tuple[str, ErrorCode], ...] = (
           "of a message or a room."), ("list a room's files with GET /api/rooms/{room}/files.",)),
     entry("files.content-missing", "The file's bytes are missing", "The ledger records the "
           "file, but files/sha256/ doesn't hold its bytes, so it can't be downloaded. The start "
-          "logs files.missing for each such file.", ("The files folder was removed, or restored "
-          "from an older copy.", "The disk lost the file."),
+          "logs files.missing once, with how many are missing.", ("The files folder was "
+          "removed, or restored from an older copy.", "The disk lost the file."),
           ("restore the state folder from a backup.", "horkos files check lists every missing "
            "file.")),
     entry("files.bad-history", "The ledger's file history is impossible", "The file events in "

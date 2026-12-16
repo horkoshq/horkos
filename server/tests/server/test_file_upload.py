@@ -118,6 +118,21 @@ async def test_a_full_room_and_an_ended_room_refuse_before_the_body_is_read(
 
 
 @pytest.mark.asyncio
+async def test_a_retried_key_gets_its_file_after_the_room_ended(tmp_path: Path) -> None:
+    """The danger: an upload that landed just before its room ended, retried after a timeout,
+    told the room ended instead of getting its file; or its key carrying another file in."""
+    async with client_for(threads_app(tmp_path)) as client:
+        first = await upload(client, "a.png", PNG, **{"Idempotency-Key": "up-1"})
+        await client.post("/api/rooms/R-1/end", json={"reason": "Done"})
+        again = await upload(client, "a.png", PNG, **{"Idempotency-Key": "up-1"})
+        renamed = await upload(client, "b.png", PNG, **{"Idempotency-Key": "up-1"})
+        other = await upload(client, "b.pdf", PDF, **{"Idempotency-Key": "up-1"})
+        assert (first[0], again[0], again[1]) == (201, 200, first[1])
+        assert (renamed[0], renamed[1]["code"]) == (409, "files.key-reused")
+        assert (other[0], other[1]["code"]) == (409, "files.room-ended")
+
+
+@pytest.mark.asyncio
 async def test_html_is_kept_as_plain_text(tmp_path: Path) -> None:
     async with client_for(threads_app(tmp_path)) as client:
         file = await uploaded(client, "page.html", b"<script>alert(1)</script>\n")

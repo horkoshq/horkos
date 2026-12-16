@@ -16,7 +16,8 @@ logs a query string, and no log record holds the name, since it's what a person 
 Idempotency-Key, 1 to 64 visible ASCII characters, makes a retry safe (draft -09, 21 Nov 2026).
 
 Answers: 201 {"file"} with Location: /api/files/F-1042 for a new record; 200 {"file"} when
-nothing changed, for a retried key or the same bytes under the same name in the same room; or a
+nothing changed, for a retried key or the same bytes under the same name in the same room (unless
+step 4 finds no room for the file's size: without a key, it can't know the bytes yet); or a
 problem detail with its code and fix. The order of checks is fixed, so two problems always get
 the same answer, and steps 1 to 4 run before any byte of the body is read:
 1. The name: none is 422 files.bad-name ("The upload has no name."); otherwise the store's name
@@ -26,7 +27,9 @@ the same answer, and steps 1 to 4 run before any byte of the body is read:
    files.max_bytes is 413 files.too-large. The limits step lets this route's body past its
    1 MiB limit and leaves this check to it (horkos.server.middleware.limits).
 4. The pre-check, FileService.check_fits: 404 rooms.not-found, 409 files.room-ended or 413
-   files.room-full. A pre-check only: step 7 decides.
+   files.room-full. A pre-check only: step 7 decides. An Idempotency-Key that made a record of
+   this room and this Content-Length skips the room's status and quota, so a retry reaches step
+   7's retry check and gets its record back, even after the room ended.
 5. Stream into the store: store.upload(name), then each 256 KiB chunk of request.content written
    in a worker thread, then finish() in one. A refusal from the store is its own status and code:
    415 files.format-refused, 422 files.name-mismatch, 422 files.empty or 507 files.disk-full.
@@ -108,12 +111,12 @@ async def upload_file(request: web.Request) -> web.Response:
             name = clean_file_name(sent, settings.name_max_chars)
             key = room_bodies.idempotency_key(request)
             length = _length(request, settings.max_bytes)
-            files.check_fits(reference, length)
+            ledger_key = key and upload_key(key)
+            files.check_fits(reference, length, ledger_key)
             with files.store.upload(name) as upload:
                 await _stream(request, upload, length)
                 stored = await asyncio.to_thread(upload.finish)
-            action = Record(room=reference, stored=stored, key=key and upload_key(key),
-                            **who(request))  # fmt: skip
+            action = Record(room=reference, stored=stored, key=ledger_key, **who(request))
             done = await asyncio.to_thread(files.handle, action)
         except (FileRefused, RoomError, room_bodies.BadRequestError) as error:
             bad = isinstance(error, room_bodies.BadRequestError)

@@ -2851,7 +2851,7 @@ What to do:
 
 ### `files.content-missing` {#files-content-missing}
 
-**The file's bytes are missing.** The ledger records the file, but files/sha256/ doesn't hold its bytes, so it can't be downloaded. The start logs files.missing for each such file.
+**The file's bytes are missing.** The ledger records the file, but files/sha256/ doesn't hold its bytes, so it can't be downloaded. The start logs files.missing once, with how many are missing.
 
 Why it happens:
 
