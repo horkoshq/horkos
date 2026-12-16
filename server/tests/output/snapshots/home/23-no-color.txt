@@ -100,6 +100,10 @@
      horkos read
        Read a thread's
        messages
+     horkos files
+       List a room's
+       files and its
+       usage
      horkos open
        Sign a browser
        in to the room
@@ -152,6 +156,10 @@
        repo's folder,
        remote and push
        branch
+     horkos files check
+       Check every
+       recorded file is
+       whole
    Try and test
      horkos fake run <script>
        Run a fake

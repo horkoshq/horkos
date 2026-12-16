@@ -32,6 +32,7 @@
      \e[36mhorkos threads\e[0m                 List a room's threads
      \e[36mhorkos post <text>\e[0m             Post a message
      \e[36mhorkos read\e[0m                    Read a thread's messages
+     \e[36mhorkos files\e[0m                   List a room's files and its usage
      \e[36mhorkos open\e[0m                    Sign a browser in to the room
      \e[36mhorkos logs\e[0m                    Read the logs, or one error in full
      \e[36mhorkos backup\e[0m                  Make a verified backup
@@ -51,6 +52,7 @@
                                     commit rules
      \e[36mhorkos repos check\e[0m             Check each repo's folder, remote and push
                                     branch
+     \e[36mhorkos files check\e[0m             Check every recorded file is whole
    Try and test
      \e[36mhorkos fake run <script>\e[0m       Run a fake engine script and see each event
      \e[36mhorkos sample create <path>\e[0m    Create a made-up project repo to try Horkos

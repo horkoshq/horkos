@@ -5,12 +5,13 @@ fix, exit 1. A refusal by a rule (409, 412 or 422) ends it with the server's wor
 4; anything else that fails, a missing room included, exit 1.
 """
 
-from typing import Any
+from collections.abc import Callable
+from typing import Any, BinaryIO
 from urllib.parse import quote
 
 from horkos.access import AccessError
 from horkos.access.commands import client, room
-from horkos.client import ClientError, RoomClient
+from horkos.client import ClientError, Reply, RoomClient
 from horkos.output import Console, ExitCode
 from horkos.state.locate import ConfigOption, LedgerOption, fail
 
@@ -44,13 +45,25 @@ class Session:
         retry: bool = False,
     ) -> dict[str, Any]:
         """The reply's data, or the command ends with the server's refusal and its fix."""
+        return self._ask(lambda: self.talk.call(method, route, body, headers), retry)
+
+    def upload(self, route: str, file: BinaryIO, headers: dict[str, str], *, retry: bool = False,
+               name: str = "", fix: str = "") -> dict[str, Any]:  # fmt: skip
+        """`file` POSTed to `route` as the body (RoomClient.upload): the reply's data, or the
+        command ends with the server's refusal, `name: ` before its words and `fix` after its."""
+        return self._ask(lambda: self.talk.send_file(route, file, headers), retry, name, fix)
+
+    def _ask(self, call: Callable[[], Reply], retry: bool, name: str = "",
+             fix: str = "") -> dict[str, Any]:  # fmt: skip
         try:
-            return self.talk.call(method, route, body, headers).data
+            return call().data
         except ClientError as error:
             if retry and error.status == 0 and error.code == "client.cant-connect":
-                return self.send(method, route, body, headers)
+                return self._ask(call, False, name, fix)
             code = ExitCode.REFUSED if error.status in REFUSALS else ExitCode.FAILED
-            fail(self.out, error.what, error.fix, code, error_code=error.code)
+            what = f"{name}: {error.what}" if name else error.what
+            fail(self.out, what, f"{error.fix} {fix}" if fix else error.fix, code,
+                 error_code=error.code)  # fmt: skip
         except AccessError as error:
             fail(self.out, error.what, error.fix, ExitCode.FAILED, error_code=error.code)
 

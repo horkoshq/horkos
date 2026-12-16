@@ -10,7 +10,7 @@ events against is complete, and while it holds the state folder's lock. It:
    files.swept with the count and the bytes, when there were any;
 4. counts every file a record names that the store doesn't have, and logs it once as
    files.missing, a warning, and starts anyway: refusing to start over one lost file would take
-   the whole room down. P1.3-6c answers 404 for it, and P1.3-6e's horkos files check reports it;
+   the whole room down. Its downloads answer 404, and horkos files check reports it;
 5. logs files.loaded: "Read 12 files in 3 rooms, 48.2 MiB.", each distinct file counted once.
 
 Why the sweep runs only here: an upload's bytes are kept before its record is written, and a

@@ -149,6 +149,8 @@ def test_the_checks_are_registered_in_the_checks_group() -> None:
         ("horkos threads", "Every day"),
         ("horkos post <text>", "Every day"),
         ("horkos read", "Every day"),
+        ("horkos files", "Every day"),
+        ("horkos files check", CHECKS),
         ("horkos serve", GET_STARTED),
         ("horkos stop", GET_STARTED),
         ("horkos open", "Every day"),

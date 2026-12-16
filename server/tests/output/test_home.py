@@ -198,6 +198,7 @@ def test_bare_horkos_json_lists_the_groups_and_commands() -> None:
         {"command": "horkos threads", "description": "List a room's threads"},
         {"command": "horkos post <text>", "description": "Post a message"},
         {"command": "horkos read", "description": "Read a thread's messages"},
+        {"command": "horkos files", "description": "List a room's files and its usage"},
         {"command": "horkos open", "description": "Sign a browser in to the room"},
         {"command": "horkos logs", "description": "Read the logs, or one error in full"},
         {"command": "horkos backup", "description": "Make a verified backup"},

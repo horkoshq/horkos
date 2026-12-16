@@ -24,7 +24,7 @@ a person typed ever touches the disk. incoming/ is in the same files/ folder, so
 sha256/ is os.replace on one file system, which is atomic. A backup holds each file its ledger
 records (horkos.backups.file_reader).
 
-The package, in the order an upload flows through it:
+The package, in the order an upload flows through it, then what checks and shows the files:
 
     store.py    FileStore: open, upload, path_of, open_file, has, verify, hashes and remove
     upload.py   Upload, written chunk by chunk, then finished or left, and Stored, what it kept
@@ -37,10 +37,17 @@ The package, in the order an upload flows through it:
     evolve.py   evolve: the only code that turns file events into records
     service.py  FileService: the one writer, under rooms.serialized(), and its listeners
     start.py    start_files: open the store, rebuild the book, sweep, check, log
-    describe.py a file as JSON, the record a file reference names, and the download's headers
+    describe.py a file as JSON, its size in words, the record a file reference names, and the
+                download's headers
+    check.py    the store checked against the ledger, read-only: one copy, backups' too
+    commands.py horkos files: a room's files and its usage, from the ledger
+    check_command.py  horkos files check: missing, damaged and unrecorded files
+    cli.py      registers both commands
 
 The routes are horkos.server.file_upload and horkos.server.file_routes; attachments on messages
-are P1.3-6d's, backups P1.3-6e's, and the CLI P1.3-6f's.
+are horkos.threads.attachments, posted with files by horkos post --file
+(horkos.threads.attach); and backups hold each file their ledger records
+(horkos.backups.file_reader).
 """
 
 from horkos.files.decide import Record, Settings, check_fits, decide

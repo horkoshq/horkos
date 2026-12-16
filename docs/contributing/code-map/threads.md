@@ -11,7 +11,7 @@ Threads and messages, and the one writer of their events.
 
 **Depends on:** config, files, json_data, ledger, logs, output, rooms, state, text_rules.
 
-**Used by:** cli, server.
+**Used by:** cli, files, server.
 
 **Tests:** [`server/tests/threads/`](https://github.com/horkoshq/horkos/tree/main/server/tests/threads/)
 
@@ -40,5 +40,6 @@ Threads and messages, and the one writer of their events.
 | [`threads/changes.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/threads/changes.py) | horkos threads new, rename, tag, complete and reopen: each change goes through the server. | `new_command`, `rename_command`, `tag_command`, `change`, `complete_command`, `reopen_command` | output, rooms, state |
 | [`threads/remote.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/threads/remote.py) | What the commands that change threads or post share: the room a change is for, the API paths, and the one result line, through the rooms' Session (horkos.rooms.session). | `room_for`, `path`, `done`, `target` | rooms |
 | [`threads/talk.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/threads/talk.py) | horkos post and horkos read: say something in a thread, and read back what was said. | `post_command`, `read_command` | ledger, output, rooms |
-| [`threads/printing.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/threads/printing.py) | Message text printed in a terminal, so that no text in the ledger can drive it. | `shown`, `print_text` | output, text_rules |
+| [`threads/printing.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/threads/printing.py) | Message text printed in a terminal, so that no text in the ledger can drive it. | `shown`, `print_text`, `print_files` | files, output, text_rules |
 | [`threads/cli.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/threads/cli.py) | Adds horkos threads and its commands, horkos post and horkos read, to the root app and the home screen. | `register` | output |
+| [`threads/attach.py`](https://github.com/horkoshq/horkos/blob/main/server/src/horkos/threads/attach.py) | horkos post --file: every file checked here first, then each uploaded, then one post. | `checked`, `within_limits`, `upload_all`, `attached_words` | files, output, rooms, state |

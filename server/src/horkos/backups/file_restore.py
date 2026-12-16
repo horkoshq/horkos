@@ -21,9 +21,9 @@ from pathlib import Path
 
 from horkos.backups.contents import FILES
 from horkos.backups.disk import CHUNK, new_private, private_folder, remove, sync_file
-from horkos.backups.file_reader import check_stored, stored_path
 from horkos.backups.files_match import held_by_hash
 from horkos.backups.verify import Verified
+from horkos.files.check import check_stored, stored_path
 
 
 @dataclass(frozen=True, slots=True)

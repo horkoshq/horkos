@@ -58,7 +58,7 @@ horkos threads rename <thread> <title> [--room R]
 horkos threads tag <thread> [--add T]... [--remove T]... [--room R]
 horkos threads complete <thread> [--room R] [--reason R]
 horkos threads reopen <thread> [--room R] [--reason R]
-horkos post [TEXT] [--room R] [--thread T]            T defaults to main; TEXT or standard input
+horkos post [TEXT] [--room R] [--thread T] [--file PATH]...   T defaults to main; TEXT or standard input
 horkos read [--room R] [--thread T] [--limit 20] [--before M-1042]
 ```
 
@@ -135,7 +135,42 @@ POST /api/rooms/R-2/threads/checkout-api/messages
 - **Permanent and exact.** A file record is permanent like a message, so the ids a message holds always name the same bytes, name and size. Nothing is copied into the message.
 - **Text is still required:** every message says something, and an agent reads the text first.
 
-`files` is a list of file references, each as the file routes take one: `F-1042`, `f-1042` or `1042`. It's kept in the order sent; missing or `[]` attaches none; at most `messages.max_files`, and each file once. Each attachment is shown as `GET /api/files/{file}` shows it, so a client shows it as it shows a room's file list. `horkos read --json` shows them too, with or without the server; the printed `horkos read` and `horkos post --file` come with P1.3-6e.
+`files` is a list of file references, each as the file routes take one: `F-1042`, `f-1042` or `1042`. It's kept in the order sent; missing or `[]` attaches none; at most `messages.max_files`, and each file once. Each attachment is shown as `GET /api/files/{file}` shows it, so a client shows it as it shows a room's file list.
+
+### From the terminal
+
+`horkos post --file` attaches files, `--file` given once per file. It does both steps for you, all or nothing:
+
+```console
+$ horkos post --thread checkout-api --file shot.png --file trace.txt "The retry path fails here."
+Posted M-1050 to R-1/checkout-api with 2 files: F-1042 shot.png, F-1043 trace.txt. Run horkos read --room R-1 --thread checkout-api to read the thread.
+```
+
+1. **Every path is checked first,** before any request: it exists, is a regular file (not a folder, link or device), and can be read. If one isn't, the command names it and exits 2, and nothing is sent.
+2. **The limits,** when the command reads `horkos.yaml`: each file within `files.max_bytes`, and the count within `messages.max_files`, refused in the server's own words before any upload.
+3. **Each file is uploaded** in the order given, under its own name as on disk, streamed from disk with a fresh `Idempotency-Key`, and retried once if the connection drops, so it's never recorded twice.
+4. **The message is posted once,** attaching every file in that order.
+
+If an upload is refused, say a program given as a file, the command stops with the server's words, after the file's name, and posts nothing. The files uploaded before it stay as the room's files: `horkos files` lists them, each counts once toward the room's quota, and posting again attaches them without a second copy:
+
+```console
+$ horkos post --file shot.png --file tool.txt "Look"
+error: tool.txt: The file looks like a program.
+fix: send PNG, JPEG, GIF or WebP images, PDFs and UTF-8 text, the formats files.kinds keeps. The files uploaded before it stay in the room's files; post again to attach them.
+code: files.format-refused
+```
+
+`horkos read` prints each file under its message's text, its name made safe as the text is. `horkos read --json` holds each file's JSON, with or without the server:
+
+```console
+$ horkos read --thread checkout-api
+· M-1050  15 Dec 2026 15:10  by dana (token)
+  The retry path fails here.
+  ↳ F-1042  shot.png  ·  image, 48.2 KiB
+  ↳ F-1043  trace.txt  ·  text, 2.1 KiB
+```
+
+A file no record names, in a ledger changed by hand, shows as `↳ F-1042  (no record)`, and as `{"id": "F-1042", "seq": 1042, "missing": true}` in JSON.
 
 ## The threads and messages sections
 
@@ -225,7 +260,7 @@ Each thread has two streams, its history and its messages, so each is read throu
 ## What threads and messages don't do
 
 - **No editing or deleting** a message: deleting a room's content is P5.9-4.
-- **No attachments in the printed `horkos read`, and no `horkos post --file`, yet:** P1.3-6e. **Attachments in the web app:** P4.2-1 and P4.2-2b.
+- **No downloading from the terminal:** `GET /api/files/{file}/content` downloads a file. **Attachments in the web app:** P4.2-1 and P4.2-2b.
 - **No mentions or delivery to agents yet:** P1.5-1. **No agents posting yet:** P1.4-2.
 - **No live updates yet:** P1.3-3.
 - **No rendering on the server:** text is stored and returned as typed.
@@ -254,4 +289,4 @@ Each thread has two streams, its history and its messages, so each is read throu
 | `messages.file-elsewhere` | The file belongs to another room. | Upload it to this room, then attach the new id. |
 | `threads.bad-history` | The server won't start: the thread events can't have happened. | Run `horkos ledger check`, and report the event's seq. |
 
-Every code has its own section in [Errors](errors.md#threads).
+Every code has its own section in [Errors](errors.md#threads). An upload `horkos post --file` makes can be refused with a `files.*` code too, such as `files.format-refused` or `files.room-full`: each is in [Errors](errors.md#files).

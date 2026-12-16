@@ -15,6 +15,7 @@ from horkos.backups.cli import register as register_backups
 from horkos.checks.cli import check_app
 from horkos.config.commands import config_app
 from horkos.engines.fake.commands import fake_app
+from horkos.files.cli import register as register_files
 from horkos.hooks_cli import hooks_app
 from horkos.ledger.commands import ledger_app
 from horkos.logs.commands import register as register_logs
@@ -48,6 +49,7 @@ app.add_typer(config_app, name="config")
 register_repos(app)
 register_rooms(app)
 register_threads(app)
+register_files(app)
 app.add_typer(roles_app, name="roles")
 app.add_typer(check_app, name="check")
 app.add_typer(hooks_app, name="hooks")
